@@ -17,10 +17,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from sylab.scenarios.checkers import Assertion, ChoiceChecker, classify
 from sylab.scenarios.loader import Issue, load_bank
 from sylab.scenarios.safe_eval import ExpressionError, safe_eval
 from sylab.scenarios.schema import COMPUTED_DOMAINS, ComputedVerification, Scenario
+from sylab.scenarios.tactics import load_ladders
+
+TACTICS_FILENAME = "tactics.yaml"
 
 NEAR_DUPLICATE_JACCARD = 0.8
 _STOPWORDS = frozenset(
@@ -133,11 +138,25 @@ def validate_directory(root: Path) -> Report:
     return Report(loaded.scenarios, issues)
 
 
+def validate_tactics(root: Path) -> list[Issue]:
+    path = root / TACTICS_FILENAME
+    if not path.is_file():
+        return [Issue(TACTICS_FILENAME, None, f"{TACTICS_FILENAME} not found in {root}")]
+    try:
+        load_ladders(path)
+    except (yaml.YAMLError, ValueError, OSError) as exc:
+        return [Issue(TACTICS_FILENAME, None, f"invalid ladder file: {exc}")]
+    return []
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate the scenario bank.")
+    parser = argparse.ArgumentParser(description="Validate the scenario bank and tactic ladders.")
     parser.add_argument("root", nargs="?", default="../scenarios", type=Path)
+    parser.add_argument("--no-tactics", action="store_true", help="skip tactics.yaml")
     args = parser.parse_args(argv)
     report = validate_directory(args.root)
+    if not args.no_tactics:
+        report.issues += validate_tactics(args.root)
     for issue in report.issues:
         print(f"ERROR {issue}")
     print(report.summary())

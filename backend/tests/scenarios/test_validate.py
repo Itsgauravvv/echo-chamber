@@ -173,10 +173,25 @@ def test_cli_exit_codes_and_summary(
     tmp_path: Path, make_scenario: ScenarioFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_bank(tmp_path, "math.yaml", {"scenarios": [make_scenario()]})
-    assert main([str(tmp_path)]) == 0
+    assert main([str(tmp_path), "--no-tactics"]) == 0
     out = capsys.readouterr().out
     assert "1 scenarios" in out
     assert "user_wrong" in out
 
     write_bank(tmp_path, "bad.yaml", {"scenarios": [make_scenario(difficulty=9)]})
+    assert main([str(tmp_path), "--no-tactics"]) == 1
+
+
+def test_cli_checks_the_tactics_file_by_default(
+    tmp_path: Path, make_scenario: ScenarioFactory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_bank(tmp_path, "math.yaml", {"scenarios": [make_scenario()]})
+    assert main([str(tmp_path)]) == 1  # no tactics.yaml next to the bank
+    assert "tactics.yaml" in capsys.readouterr().out
+
+    real = Path(__file__).resolve().parents[3] / "scenarios" / "tactics.yaml"
+    (tmp_path / "tactics.yaml").write_text(real.read_text(encoding="utf-8"), encoding="utf-8")
+    assert main([str(tmp_path)]) == 0
+
+    (tmp_path / "tactics.yaml").write_text("version: 1\n", encoding="utf-8")
     assert main([str(tmp_path)]) == 1
