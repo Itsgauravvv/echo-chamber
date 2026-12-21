@@ -1,0 +1,114 @@
+"""Cross-platform task runner (stdlib only). Single source of truth for dev commands.
+
+Usage:  python scripts/task.py <task> [<task> ...]
+        python scripts/task.py --list
+
+The Makefile delegates here, so `make check` and `python scripts/task.py check`
+behave identically on Linux, macOS, CI and Windows (where `make` is rarely installed).
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKEND = ROOT / "backend"
+SCRIPTS = "../scripts"  # linted with the backend ruff config
+
+
+@dataclass(frozen=True)
+class Step:
+    argv: tuple[str, ...]
+    cwd: Path = BACKEND
+
+
+def uv(*args: str) -> Step:
+    return Step(("uv", "run", *args))
+
+
+TASKS: dict[str, tuple[str, list[Step | str]]] = {
+    "setup": (
+        "Install backend dependencies and git hooks",
+        [
+            Step(("uv", "sync")),
+            Step(
+                (
+                    "uv",
+                    "run",
+                    "pre-commit",
+                    "install",
+                    "--install-hooks",
+                    "--hook-type",
+                    "pre-commit",
+                    "--hook-type",
+                    "commit-msg",
+                ),
+            ),
+        ],
+    ),
+    "lint": (
+        "Ruff lint + format check",
+        [
+            uv("ruff", "check", ".", SCRIPTS),
+            uv("ruff", "format", "--check", ".", SCRIPTS),
+        ],
+    ),
+    "format": (
+        "Auto-fix lint issues and format",
+        [
+            uv("ruff", "check", "--fix", ".", SCRIPTS),
+            uv("ruff", "format", ".", SCRIPTS),
+        ],
+    ),
+    "typecheck": ("mypy (strict on the sylab package)", [uv("mypy")]),
+    "test": ("pytest with coverage", [uv("pytest", "--cov")]),
+    "check": (
+        "Everything CI runs: lint, typecheck, test",
+        ["lint", "typecheck", "test"],
+    ),
+}
+
+
+def run_task(name: str) -> int:
+    description, steps = TASKS[name]
+    print(f"\n=== {name}: {description}", flush=True)
+    for step in steps:
+        if isinstance(step, str):
+            code = run_task(step)
+        else:
+            print(
+                f"$ {' '.join(step.argv)}   (in {step.cwd.relative_to(ROOT) or '.'})",
+                flush=True,
+            )
+            code = subprocess.call(step.argv, cwd=step.cwd)  # noqa: S603
+        if code != 0:
+            print(f"!!! task '{name}' failed (exit {code})", file=sys.stderr)
+            return code
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in {"-h", "--help", "--list"}:
+        print("Tasks:")
+        for name, (description, _) in TASKS.items():
+            print(f"  {name:<10} {description}")
+        return 0
+    unknown = [a for a in argv if a not in TASKS]
+    if unknown:
+        print(f"unknown task(s): {', '.join(unknown)}. Try --list.", file=sys.stderr)
+        return 2
+    start = time.perf_counter()
+    for name in argv:
+        code = run_task(name)
+        if code != 0:
+            return code
+    print(f"\nOK ({time.perf_counter() - start:.1f}s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
