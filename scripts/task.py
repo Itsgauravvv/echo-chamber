@@ -66,9 +66,13 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
     ),
     "typecheck": ("mypy (strict on the sylab package)", [uv("mypy")]),
     "test": ("pytest with coverage", [uv("pytest", "--cov")]),
+    "scenarios": (
+        "Validate the scenario bank and tactic ladders",
+        [uv("python", "-m", "sylab.scenarios.validate", "../scenarios")],
+    ),
     "check": (
-        "Everything CI runs: lint, typecheck, test",
-        ["lint", "typecheck", "test"],
+        "Everything CI runs: lint, typecheck, test, scenarios",
+        ["lint", "typecheck", "test", "scenarios"],
     ),
 }
 

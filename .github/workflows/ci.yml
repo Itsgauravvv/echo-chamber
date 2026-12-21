@@ -36,8 +36,9 @@ jobs:
         run: uv run mypy
       - name: pytest with coverage
         run: uv run pytest --cov
+      - name: Validate scenario bank and tactic ladders
+        run: uv run python -m sylab.scenarios.validate ../scenarios
 
   # Added in later stages (kept out until they can pass):
-  #   scenarios  - validate scenario YAML files          (Stage 1)
   #   frontend   - lint, tsc, vitest, vite build         (Stage 10+)
   #   docker     - multi-stage image build               (Stage 16)
