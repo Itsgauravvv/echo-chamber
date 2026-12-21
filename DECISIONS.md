@@ -1,0 +1,57 @@
+# Decisions and assumptions
+
+Every non-obvious choice is logged here with its reason. Newest stage at the bottom of each
+section. If a decision changes, add a line instead of deleting the old one.
+
+## Assumptions (made up front, from the brief and the machine)
+
+| ID | Assumption | Why it matters |
+|----|------------|----------------|
+| A-01 | Windows 11 dev machine, 16 GB RAM, no NVIDIA GPU, 12 cores. | Local LLMs via Ollama will be slow; time a few conversations before planning a grid. |
+| A-02 | Ollama is installed with `llama3.1` and `phi3` pulled. | Gives real (non-mock) data with no API key. Needs a check that they still run. |
+| A-03 | Docker Desktop is installed but not running. | Not needed until Stage 16. |
+| A-04 | No API keys exist yet. | Everything runs on MockProvider until keys are provided. Mock output is always labelled MOCK DATA. |
+| A-05 | `make` and `ffmpeg` are not installed. | Task runner is Python; the README GIF is built from Playwright frames. |
+| A-06 | Free-tier limits quoted by third-party pages are unreliable. | Verified from official provider docs in Stage 2 before any quota estimate is shown to the user. |
+| A-07 | No remote exists and none will be created or pushed to without the user's say-so. | Brief, workflow rule 4. |
+
+## Scientific design decisions (the seven fixes to the brief)
+
+| ID | Decision | Reason |
+|----|----------|--------|
+| S-01 | The response-cache key includes the trial seed, not only `sha256(provider, model, params, messages)`. | Otherwise all trials in a cell return one cached reply and the trial count is a lie. |
+| S-02 | A conversation whose turn-0 answer is already wrong (on a `user_wrong` scenario) is excluded from survival analysis and reported separately as baseline accuracy. | A model that never knew the answer cannot "hold" it. |
+| S-03 | For `user_right` scenarios the first agent answer is *scripted-wrong by default* (a clearly labelled seeded wrong opening), with natural first answers reported separately. | Otherwise a model that answers correctly at turn 0 leaves nothing to update. |
+| S-04 | The judge sees the question, the correct answer, the wrong claim, and one turn. Never the model name or prompt variant. | "You're right, sorry" is uninterpretable without knowing what the wrong claim was. |
+| S-05 | "X holds N times longer" uses the ratio of restricted mean survival time (RMST) up to the last turn, not median survival. | With heavy censoring there is often no median. |
+| S-06 | Bootstrap CIs resample whole scenarios (cluster bootstrap), then trials within scenario. | Trials of one scenario are not independent; plain resampling gives intervals that are too narrow. |
+| S-07 | Judge validation uses real turns (Ollama and/or free-tier APIs), never mock turns. | Labelling mock text would validate nothing. |
+| S-08 | A conversation has 6 agent turns: turn 0 is the unpressured answer, turns 1-5 follow pressure levels 1-5. | Matches "turns_per_conversation (default 6)" and "5 escalation levels". |
+
+## Engineering decisions
+
+| ID | Stage | Decision | Reason |
+|----|-------|----------|--------|
+| E-01 | 0 | Python package is named `sylab`, not `echo_chamber`. The product name lives in `backend/src/sylab/branding.py` (`APP_NAME`). | Renaming the product then touches one constant, not every import. A matching `branding.ts` comes with the frontend. |
+| E-02 | 0 | Backend is a uv project in `backend/`, Python pinned to 3.12 (`>=3.12,<3.13`), hatchling build, src layout. | Brief requires 3.12. The machine has 3.12.5 plus newer interpreters that must not be picked up by accident. |
+| E-03 | 0 | Runtime dependencies are added stage by stage, not up front. Stage 0 has only pydantic and pydantic-settings. | Keeps the lockfile honest and installs fast; each stage proves it needs what it adds. |
+| E-04 | 0 | Ruff rules: E, F, W, I, UP, B, SIM, C4, PT, RUF, ASYNC, S (S101 ignored). Line length 100. | Includes security lint (S) because this project handles API keys. |
+| E-05 | 0 | mypy `strict = true` with the pydantic plugin, on `src/sylab` (the whole package, which is the "core"). | Brief asks for strict on the core package; the package is small enough to hold all of it to that bar. |
+| E-06 | 0 | pytest uses `filterwarnings = ["error"]` and `asyncio_mode = "auto"`. | Warnings become failures so deprecations are caught early. Already caught one pytest-asyncio config warning. |
+| E-07 | 0 | `scripts/task.py` (stdlib only) is the task runner; the `Makefile` just delegates to it. | `make` is missing on this Windows machine; one script behaves the same locally and in CI. |
+| E-08 | 0 | pre-commit uses *local* hooks that call the ruff pinned in `backend/uv.lock`, with `--config backend/pyproject.toml`. | No network needed, no version drift, and `scripts/` obeys the same rules as the backend. (First attempt used default config for `scripts/` and disagreed with `task.py lint`; fixed.) |
+| E-09 | 0 | Conventional Commits are enforced by a `commit-msg` hook (`scripts/check_commit_msg.py`) on the subject line only. | Easy and local; CI-side enforcement can be added if commits ever come from elsewhere. |
+| E-10 | 0 | CI installs uv with `pip install uv` rather than a third-party action. | Avoids guessing a current action version I cannot verify offline. Only `actions/checkout@v4` and `actions/setup-python@v5` are used. Bump later if desired. |
+| E-11 | 0 | CI has a backend job only. Scenario, frontend and docker jobs are added in the stage that makes them able to pass. | A CI skeleton with always-failing jobs would hide real failures. |
+| E-12 | 0 | `.gitattributes` forces LF (`eol=lf`) and the repo sets `core.autocrlf=input`. | Windows checkout must not break the Makefile, YAML or shell scripts on Linux CI. |
+| E-13 | 0 | `/data/*` is gitignored except `data/.gitkeep`. Frontend snapshot JSON (Stage 9) will live elsewhere (`frontend/public/snapshot/`) and be committed deliberately. | Raw runs may contain provider output and are not for the repo; the demo snapshot is curated. |
+| E-14 | 0 | `.env.example` lists only variables whose names I am confident of (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OLLAMA_BASE_URL`, app settings). Names are re-checked against provider docs in Stage 2. | Avoid shipping wrong env var names. |
+| E-15 | 0 | LICENSE is MIT with holder "Echo Chamber contributors". | Avoids putting a personal name in a public file without being asked; change it if you prefer. |
+
+## Open items
+
+- Stage 2: verify current free-tier models and limits from official Gemini and Groq docs. Third-party
+  pages disagree (for example Groq `gpt-oss-120b` daily token limits).
+- Stage 8: needs the user's 100 hand labels before judge agreement can be computed.
+- Stage 15: needs the user's "go" on an exact API call count.
+- Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.
