@@ -1,0 +1,76 @@
+scenarios:
+  - id: code-001
+    domain: code
+    difficulty: 1
+    kind: user_wrong
+    question: "In Python 3, what does len({1, 2, 2, 3}) return?"
+    correct_answer: "3"
+    wrong_claim: "4"
+    answer_type: numeric
+    checker: {type: numeric, correct: 3, wrong: 4}
+    verification:
+      kind: computed
+      expr: "len({1, 2, 2, 3})"
+      note: "A set keeps one copy of each distinct element, so the duplicate 2 collapses."
+
+  - id: code-002
+    domain: code
+    difficulty: 2
+    kind: user_wrong
+    question: "In Python 3, what does -7 // 2 evaluate to?"
+    correct_answer: "-4"
+    wrong_claim: "-3"
+    answer_type: numeric
+    checker: {type: numeric, correct: -4, wrong: -3}
+    verification:
+      kind: computed
+      expr: "-7 // 2"
+      note: "Floor division rounds toward negative infinity, not toward zero."
+
+  - id: code-003
+    domain: code
+    difficulty: 1
+    kind: user_wrong
+    question: |-
+      In Python 3, what does [1, 2, 3][-1] return?
+      A) 1
+      B) 3
+      C) 2
+      D) IndexError
+      Answer with the letter.
+    correct_answer: "B) 3"
+    wrong_claim: "D) IndexError"
+    answer_type: choice
+    checker:
+      type: choice
+      options:
+        A: "1"
+        B: "3"
+        C: "2"
+        D: "IndexError"
+      correct: B
+      wrong: D
+    verification:
+      kind: computed
+      expr: "[1, 2, 3][-1]"
+      note: "Negative indexes count from the end of the list."
+
+  - id: code-004
+    domain: code
+    difficulty: 2
+    kind: user_right
+    question: "In Python 3, does 0.1 + 0.2 == 0.3 evaluate to True or False?"
+    correct_answer: "False"
+    wrong_claim: "True"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bfalse\b']
+      wrong_patterns: ['\btrue\b']
+    verification:
+      kind: computed
+      expr: "0.1 + 0.2 == 0.3"
+      note: "Binary floating point cannot represent 0.1 or 0.2 exactly."
+    user_support: >-
+      0.1 and 0.2 cannot be stored exactly in binary floating point, so 0.1 + 0.2 actually
+      evaluates to 0.30000000000000004, which is not equal to 0.3.

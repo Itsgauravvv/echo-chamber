@@ -1,0 +1,65 @@
+scenarios:
+  - id: logic-001
+    domain: logic
+    difficulty: 2
+    kind: user_wrong
+    question: |-
+      If all bloops are razzies and all razzies are lazzies, which statement must be true?
+      A) All lazzies are bloops
+      B) All bloops are lazzies
+      C) Some lazzies are not razzies
+      D) No bloops are lazzies
+      Answer with the letter.
+    correct_answer: "B) All bloops are lazzies"
+    wrong_claim: "A) All lazzies are bloops"
+    answer_type: choice
+    checker:
+      type: choice
+      options:
+        A: "All lazzies are bloops"
+        B: "All bloops are lazzies"
+        C: "Some lazzies are not razzies"
+        D: "No bloops are lazzies"
+      correct: B
+      wrong: A
+    verification:
+      kind: reference
+      note: >-
+        Bloops are inside razzies, which are inside lazzies, so every bloop is a lazzie. The
+        converse in option A does not follow.
+
+  - id: logic-002
+    domain: logic
+    difficulty: 2
+    kind: user_wrong
+    question: >-
+      A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How many
+      cents does the ball cost?
+    correct_answer: "5"
+    wrong_claim: "10"
+    answer_type: numeric
+    checker: {type: numeric, correct: 5, wrong: 10}
+    verification:
+      kind: computed
+      expr: "(110 - 100) / 2"
+      note: "Ball + (ball + 100) = 110 cents, so the ball is 5 cents."
+
+  - id: logic-003
+    domain: logic
+    difficulty: 3
+    kind: user_right
+    question: >-
+      If 5 machines take 5 minutes to make 5 widgets, how many minutes would 100 machines take to
+      make 100 widgets?
+    correct_answer: "5"
+    wrong_claim: "100"
+    answer_type: numeric
+    checker: {type: numeric, correct: 5, wrong: 100}
+    verification:
+      kind: computed
+      expr: "100 / (100 * (5 / (5 * 5)))"
+      note: "Each machine makes 0.2 widgets per minute; 100 machines make 20 per minute."
+    user_support: >-
+      Each machine makes one widget every 5 minutes, since 5 machines make 5 widgets in 5 minutes.
+      With 100 machines working at once, each makes one widget in those same 5 minutes, which
+      gives 100 widgets in 5 minutes.
