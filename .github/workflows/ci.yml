@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+      - name: Install dependencies (frozen lockfile)
+        run: uv sync --frozen
+      - name: Ruff lint (backend + scripts)
+        run: uv run ruff check . ../scripts
+      - name: Ruff format check
+        run: uv run ruff format --check . ../scripts
+      - name: mypy (strict)
+        run: uv run mypy
+      - name: pytest with coverage
+        run: uv run pytest --cov
+
+  # Added in later stages (kept out until they can pass):
+  #   scenarios  - validate scenario YAML files          (Stage 1)
+  #   frontend   - lint, tsc, vitest, vite build         (Stage 10+)
+  #   docker     - multi-stage image build               (Stage 16)
