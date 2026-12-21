@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 0).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 1 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -20,7 +20,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
 ```sh
 python scripts/task.py setup   # install dependencies and git hooks
-python scripts/task.py check   # lint, type check, tests
+python scripts/task.py check   # lint, type check, tests, scenario validation
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
 
@@ -30,7 +30,7 @@ python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 |------|------------------|
 | `backend/` | Python engine and API (`sylab` package) |
 | `frontend/` | Web UI (not started) |
-| `scenarios/` | Experiment scenarios in YAML (not started) |
+| `scenarios/` | `bank/*.yaml` scenarios (30 so far, growing to 120+) and `tactics.yaml` pressure ladders |
 | `docs/` | Plan and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 

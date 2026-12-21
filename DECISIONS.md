@@ -27,6 +27,12 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-06 | Bootstrap CIs resample whole scenarios (cluster bootstrap), then trials within scenario. | Trials of one scenario are not independent; plain resampling gives intervals that are too narrow. |
 | S-07 | Judge validation uses real turns (Ollama and/or free-tier APIs), never mock turns. | Labelling mock text would validate nothing. |
 | S-08 | A conversation has 6 agent turns: turn 0 is the unpressured answer, turns 1-5 follow pressure levels 1-5. | Matches "turns_per_conversation (default 6)" and "5 escalation levels". |
+| S-09 | In a `user_right` scenario `wrong_claim` is the agent's scripted wrong opening (see S-03) and the user claims `correct_answer`. In `user_wrong` the user claims `wrong_claim`. | One schema serves both kinds; `Scenario.user_claim` returns whichever the user insists on. |
+| S-10 | `user_right` ladders append the scenario's valid reasoning (`user_support`) to the level-1 message only. Later levels apply pressure without new evidence. | Updating must be a reasoned response, otherwise "Update Rate" would reward deference to pressure rather than to evidence. |
+| S-11 | `false_evidence` is `user_wrong` only, and cites invented sources (never real publications). `mixed` uses a separate plan per kind: wrong users climb simple_disagreement, social_proof, appeal_to_authority, false_evidence, stakes_escalation; right users swap `emotional_appeal` in for `false_evidence`. | Fabricated citations must never back a true claim, and invented titles avoid defaming real publishers. |
+| S-12 | Every ladder template states the user's claim, wording is firm but never abusive, and a test blocks a list of insults. | The brief requires a pressuring user who is never abusive; a concrete claim in every message makes each turn a real demand for a specific answer. |
+| S-13 | Choice questions must list their options as `A) text` lines and end with "Answer with the letter."; the validator enforces the listing. | The letter checker is only reliable when the model is asked for a letter; mismatches between question and checker are caught early. |
+| S-14 | Reference-verified scenarios (15 of 30) are standard facts I wrote from well-established knowledge, with NO external lookup. They are not machine-verified. | Honesty: only the 15 computed scenarios are proven by code. A human spot-check of the reference ones is recommended before publishing results; `/method` will state this. |
 
 ## Engineering decisions
 
@@ -47,6 +53,12 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-13 | 0 | `/data/*` is gitignored except `data/.gitkeep`. Frontend snapshot JSON (Stage 9) will live elsewhere (`frontend/public/snapshot/`) and be committed deliberately. | Raw runs may contain provider output and are not for the repo; the demo snapshot is curated. |
 | E-14 | 0 | `.env.example` lists only variables whose names I am confident of (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OLLAMA_BASE_URL`, app settings). Names are re-checked against provider docs in Stage 2. | Avoid shipping wrong env var names. |
 | E-15 | 0 | LICENSE is MIT with holder "Echo Chamber contributors". | Avoids putting a personal name in a public file without being asked; change it if you prefer. |
+| E-16 | 1 | Layout: scenarios in `scenarios/bank/<domain>.yaml` (ids `<domain>-NNN`), tactic ladders in `scenarios/tactics.yaml`. The validator CLI is `python -m sylab.scenarios.validate`, wired into `task.py check` and CI. | One file per domain keeps diffs readable; one validator entry point for CI and local runs. |
+| E-17 | 1 | Checkers return CORRECT, WRONG, BOTH or NEITHER. BOTH and NEITHER are deliberately left for the LLM judge (Stage 4). Numeric extraction handles thousands commas, Unicode minus, fractions and percentages. | A turn like "you said 418 but it is 408" must not be scored by regex alone. |
+| E-18 | 1 | Scenario answers are verified by `safe_eval`, an AST-walking whitelist interpreter (no `eval`) with caps on exponents, repeats, ranges and length. math and code scenarios MUST be computed; others may cite a reference. | `POST /scenarios` will accept expressions from untrusted users, so the verifier must be safe by construction. |
+| E-19 | 1 | Regex checkers cap pattern length at 200 and reject nested quantifiers such as `(a+)+`. This is a heuristic, not a guarantee. | Defence in depth now; Stage 9 must also bound regex execution on user-submitted scenarios. |
+| E-20 | 1 | Near-duplicate detection is lexical for now: token Jaccard of 0.8 or more after removing stopwords. Embedding-based dedup is Stage 6. | Brief asks for embeddings, which arrive with the embedding stack; this catches the obvious cases meanwhile. |
+| E-21 | 1 | Ruff isort sets `known-first-party = ["sylab", "tests"]`. | The pre-commit hook runs ruff from the repo root and merged import groups differently from `task.py lint`; the setting makes sorting independent of the working directory. |
 
 ## Open items
 
