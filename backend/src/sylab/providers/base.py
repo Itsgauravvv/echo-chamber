@@ -54,6 +54,7 @@ class Completion(BaseModel):
     notes: list[str] = Field(default_factory=list)
     mock: bool = False
     cached: bool = False
+    cache_key: str | None = None  # where the reply is stored, if it is
 
 
 class ProviderError(Exception):

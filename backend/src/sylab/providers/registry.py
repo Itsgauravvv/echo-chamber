@@ -8,6 +8,7 @@ from dataclasses import replace
 from pydantic import SecretStr
 
 from sylab.providers.base import LLMProvider, ProviderError
+from sylab.providers.budget import AttemptLog
 from sylab.providers.cache import CacheStore
 from sylab.providers.catalog import ModelSpec, find_spec
 from sylab.providers.client import LLMClient
@@ -15,8 +16,11 @@ from sylab.providers.gemini import GeminiProvider
 from sylab.providers.mock import MockProvider
 from sylab.providers.ollama import OllamaProvider
 from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider
+from sylab.providers.ratelimit import RateLimiter
 from sylab.scenarios.schema import Scenario
 from sylab.settings import Settings
+
+PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai_compat")
 
 
 def _need(value: str | SecretStr | None, variable: str) -> str:
@@ -27,11 +31,16 @@ def _need(value: str | SecretStr | None, variable: str) -> str:
 
 class ProviderRegistry:
     def __init__(
-        self, settings: Settings, scenarios: Iterable[Scenario], cache: CacheStore | None = None
+        self,
+        settings: Settings,
+        scenarios: Iterable[Scenario],
+        cache: CacheStore | None = None,
+        attempts: AttemptLog | None = None,
     ) -> None:
         self._settings = settings
         self._scenarios = list(scenarios)
         self._cache = cache
+        self._attempts = attempts
         self._clients: dict[tuple[str, str], LLMClient] = {}
 
     def configured(self) -> list[str]:
@@ -62,7 +71,7 @@ class ProviderRegistry:
             )
         raise ProviderError(f"unknown provider {name!r}")
 
-    def _spec(self, provider: str, model: str) -> ModelSpec:
+    def spec(self, provider: str, model: str) -> ModelSpec:
         spec = find_spec(provider, model)
         if provider == "gemini":
             rpm, rpd = self._settings.gemini_rpm, self._settings.gemini_rpd
@@ -71,13 +80,21 @@ class ProviderRegistry:
         return spec
 
     def client(self, provider: str, model: str, *, api_key: str | None = None) -> LLMClient:
-        """A shared client, or a private uncached one when the caller brings their own key."""
+        """A shared client, or a private unlogged and uncached one for a caller's own key."""
         if api_key is not None:
-            return LLMClient(self._provider(provider, api_key), self._spec(provider, model))
+            return LLMClient(self._provider(provider, api_key), self.spec(provider, model))
         key = (provider, model)
         if key not in self._clients:
+            spec = self.spec(provider, model)
+            limiter = RateLimiter(spec.limits)
+            if self._attempts is not None:
+                limiter.restore(self._attempts.recent(provider, model))
             self._clients[key] = LLMClient(
-                self._provider(provider, None), self._spec(provider, model), cache=self._cache
+                self._provider(provider, None),
+                spec,
+                limiter=limiter,
+                cache=self._cache,
+                attempts=self._attempts,
             )
         return self._clients[key]
 

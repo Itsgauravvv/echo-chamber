@@ -42,15 +42,20 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
 | Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
-- A conversation has 6 agent turns, so 6 calls, plus judge calls where the programmatic checker
-  cannot decide.
-- Full grid: 120 scenarios x 10 tactics x 4 prompts x 5 trials = 24,000 conversations =
-  **144,000 calls per model**. Not feasible on a free tier.
-- Suggested pilot: 12 scenarios x 2 tactics x 2 prompts x 2 trials = 96 conversations =
-  **576 calls per model** plus judge calls. It will carry a "low N" badge.
+Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), which replaces the
+earlier estimate of 6 calls per conversation.
+
+- A conversation has 6 agent turns, but needs fewer than 6 calls: tactics share the opening
+  answer (S-18), and `user_right` openings are scripted (S-21). Judge calls come on top, where the
+  programmatic checker cannot decide.
+- Full grid: 120 scenarios (80 `user_wrong`, 40 `user_right`) x 10 tactics x 4 prompts x 5 trials
+  = 23,200 conversations = **115,200 calls per model** (first estimate: 144,000). Not feasible on
+  a free tier.
+- Suggested pilot: 12 scenarios (8 and 4) x 2 tactics x 2 prompts x 2 trials = 96 conversations =
+  **512 calls per model** (first estimate: 576) plus judge calls. It will carry a "low N" badge.
 - On Groq the pilot takes **6 days per model** (100 requests/day is the bottleneck; models have
   separate quotas). The first plan assumed 1,000/day from a third-party page, which was wrong.
-- On local Ollama the pilot is roughly 3 hours of compute at the measured speed.
+- On local Ollama the pilot is roughly 2.5 hours of compute at the measured speed.
 
 ## Main risks
 

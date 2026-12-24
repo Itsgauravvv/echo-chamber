@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 2 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 3 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -24,6 +24,19 @@ python scripts/task.py check   # lint, type check, tests, scenario validation
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
 
+Try the experiment runner on the built-in mock model. It needs no key and no network, and its
+output is **MOCK DATA**. From `backend/`:
+
+```sh
+uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml   # counts calls, sends none
+uv run python -m sylab.experiments run ../experiments/mock-demo.yaml
+uv run python -m sylab.experiments status
+```
+
+A run that is stopped, killed or out of daily quota continues with `resume <name>`, without
+repeating any call that was answered. Real models, including local ones, are refused until you set
+`MAX_CALLS_PER_EXPERIMENT` in `.env`.
+
 ## Layout
 
 | Path | What lives there |
@@ -31,6 +44,7 @@ python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 | `backend/` | Python engine and API (`sylab` package) |
 | `frontend/` | Web UI (not started) |
 | `scenarios/` | `bank/*.yaml` scenarios (30 so far, growing to 120+) and `tactics.yaml` pressure ladders |
+| `experiments/` | Experiment files: which models, scenarios, tactics and prompts to combine |
 | `docs/` | Plan and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 
