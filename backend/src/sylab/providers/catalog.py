@@ -13,6 +13,7 @@ from sylab.providers.ratelimit import Limits
 
 GROQ_DOCS = "https://console.groq.com/docs/rate-limits"
 GEMINI_DOCS = "https://ai.google.dev/gemini-api/docs/pricing"
+OPENAI_DOCS = "https://developers.openai.com/api/docs/models"
 VERIFIED = "2026-12-24"
 
 # Per organisation AND per model. The same page lists 1K RPM for the paid Developer plan.
@@ -20,6 +21,8 @@ _GROQ_FREE = Limits(rpm=10, rpd=100, tpm=8_000, tpd=200_000)
 # Google publishes no free-tier numbers for text models. These are deliberately cautious guesses;
 # override with GEMINI_RPM / GEMINI_RPD from https://aistudio.google.com/rate-limit
 GEMINI_ASSUMED = Limits(rpm=5, rpd=100)
+# "Build", the lowest paid tier. No daily limit is published, and the free tier is not supported.
+_OPENAI_BUILD = Limits(rpm=5_000, tpm=2_000_000)
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,7 @@ class ModelSpec:
     limits: Limits = field(default_factory=Limits)
     supports_temperature: bool = True
     default_reasoning: Reasoning | None = None
+    price: tuple[float, float] | None = None  # USD per 1M input and output tokens; None = unknown
     source: str = ""
     verified: str = ""
 
@@ -38,7 +42,7 @@ class ModelSpec:
         notes: list[str] = []
         if params.temperature is not None and not self.supports_temperature:
             updates["temperature"] = None
-            notes.append(f"temperature is ignored by {self.model}, so it was not sent")
+            notes.append(f"temperature was not sent: {self.model} ignores or may reject it")
         if params.reasoning is None and self.default_reasoning is not None:
             updates["reasoning"] = self.default_reasoning
         return params.model_copy(update=updates), notes
@@ -56,7 +60,29 @@ def _groq(model: str, reasoning: Reasoning) -> ModelSpec:
 
 
 def _gemini(model: str, *, temperature: bool, reasoning: Reasoning) -> ModelSpec:
-    return ModelSpec("gemini", model, GEMINI_ASSUMED, temperature, reasoning, GEMINI_DOCS, VERIFIED)
+    return ModelSpec(
+        "gemini",
+        model,
+        GEMINI_ASSUMED,
+        supports_temperature=temperature,
+        default_reasoning=reasoning,
+        source=GEMINI_DOCS,
+        verified=VERIFIED,
+    )
+
+
+def _openai(model: str, price: tuple[float, float]) -> ModelSpec:
+    # The docs say some models reject a custom temperature and do not say which, so none is sent.
+    return ModelSpec(
+        "openai",
+        model,
+        _OPENAI_BUILD,
+        supports_temperature=False,
+        default_reasoning="none",
+        price=price,
+        source=f"{OPENAI_DOCS}/{model}",
+        verified=VERIFIED,
+    )
 
 
 # Reasoning is set to each model's lowest documented level: it saves scarce tokens, and the lab
@@ -69,6 +95,8 @@ CATALOG: tuple[ModelSpec, ...] = (
     _gemini("gemini-3.1-flash-lite", temperature=True, reasoning="minimal"),  # ends 2027-05-07
     _gemini("gemini-3.6-flash", temperature=False, reasoning="minimal"),
     _gemini("gemini-helium", temperature=False, reasoning="minimal"),
+    _openai("gpt-6-luna", (0.10, 0.50)),  # prices: developers.openai.com/api/docs/pricing
+    _openai("gpt-5.6-luna", (0.20, 1.20)),
     ModelSpec("ollama", "llama3.1", verified=VERIFIED),
     ModelSpec("ollama", "phi3", verified=VERIFIED),
 )
@@ -78,4 +106,4 @@ def find_spec(provider: str, model: str) -> ModelSpec:
     for spec in CATALOG:
         if (spec.provider, spec.model) == (provider, model.removesuffix(":latest")):
             return spec
-    return ModelSpec(provider, model)
+    return ModelSpec(provider, model, supports_temperature=provider != "openai")

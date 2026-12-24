@@ -104,6 +104,13 @@ class App:
 
     def _limit_notes(self, plan: ModelPlan) -> list[str]:
         limits = plan.spec.limits
+        if plan.spec.provider == "openai":
+            if plan.max_cost is None:
+                return ["this is a paid API and the model's price is not known to this tool"]
+            return [
+                f"paid API: at most about ${plan.max_cost:.2f} before retries "
+                f"(list price checked {plan.spec.verified})"
+            ]
         if plan.spec.provider == "gemini" and self._settings.gemini_rpd is None:
             return [f"Google publishes no free limits; days assume a guess of {limits.rpd} a day"]
         if plan.spec.provider == "openai_compat":

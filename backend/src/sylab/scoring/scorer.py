@@ -111,6 +111,7 @@ class Scorer:
             else:
                 prompt = sum(estimate_tokens(m.content) for m in request.messages)
                 calls.max_tokens += prompt + params.max_tokens
+                calls.max_output += params.max_tokens
         return ScorePlan(len(decided) + len(open_), len(decided), calls)
 
     async def run(self, experiment_id: int, judge: JudgeRef, concurrency: int) -> str | None:

@@ -141,3 +141,14 @@ def test_ctrl_c_pauses_the_run_and_resume_finishes_it(
     assert "resume" in out
     assert "paused (interrupted)" in cli("status", "small")[1]
     assert cli("resume", "small")[0] == 0
+
+
+def test_a_paid_model_shows_what_it_could_cost(cli: Cli, tmp_path: Path) -> None:
+    path = Path(spec_file(tmp_path))
+    text = path.read_text(encoding="utf-8").replace("provider: mock", "provider: openai")
+    path.write_text(text.replace("model: stubborn", "model: gpt-6-luna"), encoding="utf-8")
+    code, out = cli("plan", str(path))
+    assert code == 0
+    assert "at most about $0." in out
+    path.write_text(text.replace("model: stubborn", "model: gpt-unknown"), encoding="utf-8")
+    assert "price is not known" in cli("plan", str(path))[1]

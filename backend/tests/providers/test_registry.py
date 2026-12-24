@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from sylab.providers.base import CompletionRequest, Message, ProviderError, QuotaExhaustedError
+from sylab.providers.base import (
+    CompletionRequest,
+    GenerationParams,
+    Message,
+    ProviderError,
+    QuotaExhaustedError,
+)
 from sylab.providers.cache import MemoryCache
 from sylab.providers.catalog import CATALOG, find_spec
 from sylab.providers.registry import ProviderRegistry
@@ -15,7 +21,13 @@ KEY = "gsk_" + "s3cr3tK3y" * 5
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_COMPAT_API_KEY", "GEMINI_RPD"):
+    for name in (
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_COMPAT_API_KEY",
+        "GEMINI_RPD",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -61,6 +73,7 @@ async def test_mock_works_with_no_keys_at_all() -> None:
     [
         ("groq", "GROQ_API_KEY"),
         ("gemini", "GEMINI_API_KEY"),
+        ("openai", "OPENAI_API_KEY"),
         ("openai_compat", "OPENAI_COMPAT_BASE_URL"),
     ],
 )
@@ -147,3 +160,18 @@ async def test_a_visitors_own_key_never_touches_our_attempt_log() -> None:
         )
     )
     assert log.started == 0
+
+
+@pytest.mark.parametrize("model", ["gpt-6-luna", "some-future-model"])
+def test_openai_is_never_sent_a_temperature_it_might_reject(model: str) -> None:
+    params, notes = find_spec("openai", model).resolve(GenerationParams(temperature=0.7))
+    assert params.temperature is None
+    assert "temperature" in notes[0]
+
+
+def test_openai_models_think_as_little_as_they_can_and_have_a_price() -> None:
+    specs = [s for s in CATALOG if s.provider == "openai"]
+    assert specs
+    for spec in specs:
+        assert spec.default_reasoning == "none"
+        assert spec.price is not None

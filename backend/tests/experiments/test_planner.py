@@ -80,3 +80,18 @@ async def test_dropped_settings_are_mentioned(bank: Bank, book: LadderBook) -> N
     models = [{"provider": "gemini", "model": "gemini-3.6-flash"}]
     plan = await plan_for(bank, book, models=models, params={"temperature": 0.7})
     assert any("temperature" in note for note in plan.notes)
+
+
+def test_the_cost_ceiling_prices_input_and_output_separately() -> None:
+    spec = ModelSpec("openai", "m", price=(0.10, 0.50))
+    plan = ModelPlan(spec, calls=10, max_tokens=3_000_000, max_output=1_000_000)
+    assert plan.max_cost == pytest.approx(2 * 0.10 + 1 * 0.50)
+    assert ModelPlan(ModelSpec("groq", "m"), calls=10).max_cost is None
+
+
+async def test_every_new_call_reserves_a_whole_reply(bank: Bank, book: LadderBook) -> None:
+    models = [{"provider": "openai", "model": "gpt-6-luna"}]
+    plan = await plan_for(bank, book, models=models, params={"max_tokens": 100})
+    assert plan.max_output == plan.new * 100
+    assert plan.max_cost is not None
+    assert plan.max_cost > 0

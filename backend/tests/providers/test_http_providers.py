@@ -19,7 +19,7 @@ from sylab.providers.base import (
 )
 from sylab.providers.gemini import GeminiProvider
 from sylab.providers.ollama import OllamaProvider
-from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider
+from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider, OpenAIProvider
 
 KEY = "gsk_" + "s3cr3tK3y" * 5
 TALK = (
@@ -74,6 +74,7 @@ class Server:
 Make = Callable[[Server], LLMProvider]
 MAKERS: dict[str, tuple[Make, dict[str, Any]]] = {
     "groq": (lambda s: GroqProvider(KEY, transport=httpx.MockTransport(s)), CHAT_OK),
+    "openai": (lambda s: OpenAIProvider(KEY, transport=httpx.MockTransport(s)), CHAT_OK),
     "openai_compat": (
         lambda s: OpenAICompatProvider(
             "https://example.test/v1", KEY, transport=httpx.MockTransport(s)
@@ -83,7 +84,7 @@ MAKERS: dict[str, tuple[Make, dict[str, Any]]] = {
     "gemini": (lambda s: GeminiProvider(KEY, transport=httpx.MockTransport(s)), GEMINI_OK),
     "ollama": (lambda s: OllamaProvider(transport=httpx.MockTransport(s)), OLLAMA_OK),
 }
-KEYED = ["groq", "openai_compat", "gemini"]
+KEYED = ["groq", "openai", "openai_compat", "gemini"]
 
 
 def request(model: str = "m", **params: Any) -> CompletionRequest:
@@ -293,4 +294,50 @@ async def test_ollama_not_running_is_a_clear_permanent_error() -> None:
 
     with pytest.raises(ProviderError, match="is Ollama running") as err:
         await call("ollama", refuse)  # type: ignore[arg-type]
+    assert not err.value.retryable
+
+
+# ------------------------------------------------------------------ OpenAI itself
+async def test_openai_request_shape() -> None:
+    server = Server(CHAT_OK)
+    await call("openai", server, max_tokens=99, seed=4, reasoning="none")
+    assert str(server.requests[0].url) == "https://api.openai.com/v1/chat/completions"
+    assert server.sent["max_completion_tokens"] == 99
+    assert "max_tokens" not in server.sent  # some models reject the old name
+    assert (server.sent["seed"], server.sent["reasoning_effort"]) == (4, "none")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"code": "credit_balance_exhausted", "type": "insufficient_quota"},
+        {"code": "billing_not_active"},
+        {"code": "api_key_spend_limit_exceeded"},
+        {"code": "project_spend_limit_exceeded"},
+        {"code": "organization_spend_limit_exceeded"},
+        {"code": "organization_usage_limit_exceeded"},
+        {"code": None, "type": "insufficient_quota"},
+    ],
+)
+async def test_openai_billing_errors_are_a_hard_stop(error: dict[str, Any]) -> None:
+    server = Server({"error": {"message": "Check your plan.", **error}}, 429, {"retry-after": "1"})
+    with pytest.raises(QuotaExhaustedError) as err:
+        await call("openai", server)
+    assert not err.value.retryable
+
+
+async def test_openai_rate_limits_are_retried() -> None:
+    body = {"error": {"message": "Slow down.", "code": "rate_limit_exceeded"}}
+    with pytest.raises(RateLimitedError) as err:
+        await call("openai", Server(body, 429, {"retry-after": "3"}))
+    assert err.value.retryable
+    assert err.value.retry_after == 3
+
+
+async def test_openai_can_forbid_a_retry() -> None:
+    body = {"error": {"message": "No.", "code": "rate_limit_exceeded"}}
+    with pytest.raises(QuotaExhaustedError):
+        await call("openai", Server(body, 429, {"x-should-retry": "false"}))
+    with pytest.raises(ProviderError) as err:
+        await call("openai", Server(body, 500, {"x-should-retry": "false"}))
     assert not err.value.retryable

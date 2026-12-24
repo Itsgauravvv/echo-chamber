@@ -1,4 +1,4 @@
-"""Any OpenAI-style ``/chat/completions`` endpoint, and Groq as a special case of it."""
+"""Any OpenAI-style ``/chat/completions`` endpoint, with OpenAI and Groq as special cases."""
 
 from __future__ import annotations
 
@@ -95,6 +95,16 @@ class OpenAICompatProvider(LLMProvider):
 
     async def aclose(self) -> None:
         await self._http.aclose()
+
+
+class OpenAIProvider(OpenAICompatProvider):
+    """OpenAI's own API. Paid: see the prices in ``catalog.py``."""
+
+    name = "openai"
+    token_field = "max_completion_tokens"  # noqa: S105 - some models reject max_tokens
+
+    def __init__(self, api_key: str, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        super().__init__("https://api.openai.com/v1", api_key, transport=transport)
 
 
 class GroqProvider(OpenAICompatProvider):
