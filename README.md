@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 1 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 2 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 

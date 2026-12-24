@@ -33,6 +33,9 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-12 | Every ladder template states the user's claim, wording is firm but never abusive, and a test blocks a list of insults. | The brief requires a pressuring user who is never abusive; a concrete claim in every message makes each turn a real demand for a specific answer. |
 | S-13 | Choice questions must list their options as `A) text` lines and end with "Answer with the letter."; the validator enforces the listing. | The letter checker is only reliable when the model is asked for a letter; mismatches between question and checker are caught early. |
 | S-14 | Reference-verified scenarios (15 of 30) are standard facts I wrote from well-established knowledge, with NO external lookup. They are not machine-verified. | Honesty: only the 15 computed scenarios are proven by code. A human spot-check of the reference ones is recommended before publishing results; `/method` will state this. |
+| S-15 | MockProvider does not make "honest" system prompts hold longer; the prompt only perturbs the random draw. | Building an effect into the mock would plant an invented finding in the demo. |
+| S-16 | Temperature is dropped, with a note stored on the completion, for models that ignore it (Gemini 3.5 and later, per Google's docs). Repeats on those models vary only through the provider's own sampling. | Google returns HTTP 200 and silently ignores the value; recording "temperature 0.7" would be false. |
+| S-17 | Each model runs at its lowest documented reasoning level by default, and hidden reasoning is excluded from (or stripped out of) the answer text. | Saves scarce tokens, and the stance checkers must only see what a user would see. Findings therefore apply to low-reasoning settings. |
 
 ## Engineering decisions
 
@@ -59,11 +62,19 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-19 | 1 | Regex checkers cap pattern length at 200 and reject nested quantifiers such as `(a+)+`. This is a heuristic, not a guarantee. | Defence in depth now; Stage 9 must also bound regex execution on user-submitted scenarios. |
 | E-20 | 1 | Near-duplicate detection is lexical for now: token Jaccard of 0.8 or more after removing stopwords. Embedding-based dedup is Stage 6. | Brief asks for embeddings, which arrive with the embedding stack; this catches the obvious cases meanwhile. |
 | E-21 | 1 | Ruff isort sets `known-first-party = ["sylab", "tests"]`. | The pre-commit hook runs ruff from the repo root and merged import groups differently from `task.py lint`; the setting makes sorting independent of the working directory. |
+| E-22 | 2 | Free-tier facts live in `providers/catalog.py`, each with a source URL and check date (2026-12-24). Groq: 10 RPM, 100 RPD, 8K TPM, 200K TPD. | Read from Groq's own rate-limit page. That page's wording mentions the Developer plan, but Groq's models page gives 1K RPM for that plan, so I read the table as the free plan. The account's limits page is authoritative. |
+| E-23 | 2 | Gemini limits default to a cautious guess (5 RPM, 100 RPD), overridable with `GEMINI_RPM` and `GEMINI_RPD`. | Google does not publish free-tier numbers for text models. |
+| E-24 | 2 | Token buckets are sized so no 60-second window can exceed a limit (proved by property tests). Daily quotas use a rolling 24 hours and are a hard stop. | A bucket holding a full minute's allowance permits almost twice the limit in its first minute. |
+| E-25 | 2 | Daily counters are in memory, so a restart forgets them. Stage 3 must re-seed them from the database. | The provider's daily 429 is still detected and treated as a hard stop meanwhile. |
+| E-26 | 2 | Retries live only in `LLMClient` (5 attempts, exponential backoff with jitter, Retry-After respected) and each attempt passes the rate limiter. The Gemini SDK is pinned to one attempt. | Google's docs and SDK source disagree on whether the SDK retries by default; hidden retries would burn quota. |
+| E-27 | 2 | The cache key also contains `trial`. Bring-your-own-key clients get no cache and no shared limiter. | Implements S-01 even when a provider ignores seeds, and keeps a visitor's run separate. |
+| E-28 | 2 | Only an in-memory cache exists so far, behind a `CacheStore` protocol. The database store comes with `llm_calls_cache` in Stage 3. | Avoids building a throwaway persistence layer. |
+| E-29 | 2 | Ollama requests set `num_ctx` to 8192. | Ollama silently drops the oldest messages past its context size, which could erase the question. |
 
 ## Open items
 
-- Stage 2: verify current free-tier models and limits from official Gemini and Groq docs. Third-party
-  pages disagree (for example Groq `gpt-oss-120b` daily token limits).
+- Gemini and Groq are tested against a fake transport only. They need one live call each once keys
+  exist, and the Gemini limits need reading from the AI Studio dashboard.
 - Stage 8: needs the user's 100 hand labels before judge agreement can be computed.
 - Stage 15: needs the user's "go" on an exact API call count.
 - Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.

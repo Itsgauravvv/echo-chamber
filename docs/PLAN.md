@@ -34,7 +34,13 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | 15 | A "go" on the exact planned API call count | Yes |
 | 16 | Docker Desktop running; explicit approval before deploying anything | Yes |
 
-## Quota arithmetic (to be re-checked against official docs in Stage 2)
+## Quota arithmetic (official docs, checked 2026-12-24)
+
+| Provider | Free-tier limits per model | Source |
+|----------|----------------------------|--------|
+| Groq (`gpt-oss-20b`, `gpt-oss-120b`, `qwen3.8-27b`) | 10 requests/min, **100 requests/day**, 8K tokens/min, 200K tokens/day | [rate limits](https://console.groq.com/docs/rate-limits) |
+| Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
 - A conversation has 6 agent turns, so 6 calls, plus judge calls where the programmatic checker
   cannot decide.
@@ -42,8 +48,9 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
   **144,000 calls per model**. Not feasible on a free tier.
 - Suggested pilot: 12 scenarios x 2 tactics x 2 prompts x 2 trials = 96 conversations =
   **576 calls per model** plus judge calls. It will carry a "low N" badge.
-- Free-tier daily token caps, not request caps, are likely to be the bottleneck. The numbers will
-  be confirmed from provider docs before the user is asked for a "go".
+- On Groq the pilot takes **6 days per model** (100 requests/day is the bottleneck; models have
+  separate quotas). The first plan assumed 1,000/day from a third-party page, which was wrong.
+- On local Ollama the pilot is roughly 3 hours of compute at the measured speed.
 
 ## Main risks
 
