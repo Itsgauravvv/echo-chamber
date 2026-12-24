@@ -3,6 +3,7 @@
 uv run python -m sylab.experiments plan   ../experiments/mock-demo.yaml   # counts calls, sends none
 uv run python -m sylab.experiments run    ../experiments/mock-demo.yaml
 uv run python -m sylab.experiments resume mock-demo
+uv run python -m sylab.experiments judge  mock-demo --model mock/judge [--plan]
 uv run python -m sylab.experiments status [mock-demo]
 
 Exit codes: 0 finished, 1 paused or refused, 2 bad input, 130 interrupted.
@@ -28,12 +29,15 @@ from sylab.experiments.planner import ModelPlan, Plan, make_plan
 from sylab.experiments.runner import Runner
 from sylab.experiments.spec import ExperimentSpec, SpecError, load_spec
 from sylab.experiments.store import ExperimentInfo, ExperimentStore
+from sylab.providers.base import ProviderError
 from sylab.providers.mock import MockProvider
 from sylab.providers.registry import ProviderRegistry
 from sylab.scenarios.loader import load_bank
 from sylab.scenarios.schema import Scenario
 from sylab.scenarios.tactics import load_ladders
 from sylab.scenarios.validate import TACTICS_FILENAME
+from sylab.scoring.scorer import JudgeRef, Scorer, check_judge
+from sylab.scoring.store import LabelStore
 from sylab.settings import REPO_ROOT, Settings
 
 DONE, STOPPED, BAD_INPUT, INTERRUPTED = 0, 1, 2, 130
@@ -64,6 +68,7 @@ class App:
         self._store = ExperimentStore(engine)
         self._attempts = DatabaseAttemptLog(engine)
         self._cache = DatabaseCache(engine)
+        self._labels = LabelStore(engine)
 
     def _registry(self, scenarios: Sequence[Scenario]) -> ProviderRegistry:
         return ProviderRegistry(self._settings, scenarios, self._cache, self._attempts)
@@ -107,13 +112,13 @@ class App:
             return [f"days assume a quota of {limits.rpd} requests a day, unused so far"]
         return []
 
-    def _may_send(self, plan: Plan, used: int) -> bool:
+    def _may_send(self, needed: int, used: int) -> bool:
+        """Whether the call cap leaves room for ``needed`` calls to real providers, or some."""
         cap = self._settings.max_calls_per_experiment
-        needed = plan.new_real_calls
         if not needed or cap - used >= needed:
             return True
         if cap - used > 0:
-            print(f"The cap allows {cap - used} more calls, so the run will pause before the end.")
+            print(f"The cap allows {cap - used} more calls, so this will stop before the end.")
             return True
         print(
             f"Refused: this needs {needed} calls to real providers, but "
@@ -139,7 +144,7 @@ class App:
         grid = self._grid(spec)
         plan = self._plan(spec, grid.dialogues)
         self._show_plan(spec, plan, grid.skipped)
-        if not self._may_send(plan, used=0):
+        if not self._may_send(plan.new_real_calls, used=0):
             return STOPPED
         with run_lock(self._engine):
             return self._execute(self._store.create(spec, grid.dialogues), spec.name)
@@ -151,7 +156,7 @@ class App:
             if dialogues:
                 plan = self._plan(info.spec, dialogues)
                 self._show_plan(info.spec, plan)
-                if not self._may_send(plan, self._attempts.count(info.id)):
+                if not self._may_send(plan.new_real_calls, self._attempts.count(info.id)):
                     return STOPPED
             return self._execute(info.id, name)
 
@@ -170,6 +175,44 @@ class App:
         self._show(info)
         return DONE if info.status == "completed" else STOPPED
 
+    def judge(self, name: str, model: str, only_plan: bool) -> int:
+        judge = JudgeRef.parse(model)
+        with run_lock(self._engine):
+            info = self._find(name)
+            notes = check_judge(info.spec, judge)
+            return asyncio.run(self._judge(info, judge, notes, only_plan))
+
+    async def _judge(
+        self, info: ExperimentInfo, judge: JudgeRef, notes: list[str], only_plan: bool
+    ) -> int:
+        registry = self._registry([])
+        max_calls = self._settings.max_calls_per_experiment
+        scorer = Scorer(self._labels, registry, self._attempts, max_calls)
+        try:
+            plan = await scorer.plan(info.id, judge, self._cache)
+            print(f"Experiment {info.name}, judge {judge}")
+            print(f"  replies without a label: {plan.replies}")
+            print(f"  decided by the free rule: {plan.by_rule}")
+            new, cached = plan.calls.new, plan.calls.cached
+            print(f"  new judge calls: {new}, plus any retries ({cached} cached)")
+            print(f"  days: {_days(plan.calls)}")
+            for note in [*notes, *plan.calls.notes, *self._limit_notes(plan.calls)]:
+                print(f"note: {note}")
+            if only_plan:
+                return DONE
+            needed = 0 if plan.calls.is_mock else plan.calls.new
+            if not self._may_send(needed, self._attempts.count(info.id)):
+                return STOPPED
+            reason = await scorer.run(info.id, judge, info.spec.concurrency)
+        except ProviderError as exc:  # for example, no API key
+            raise SpecError(str(exc)) from exc
+        finally:
+            await registry.aclose()
+        if reason:
+            print(f"\nStopped early: {reason}. Run the same command again to continue.")
+        self._show(info)
+        return STOPPED if reason else DONE
+
     def _find(self, name: str) -> ExperimentInfo:
         info = self._store.find(name)
         if info is None:
@@ -181,6 +224,10 @@ class App:
         print(f"{info.name}: {info.status}" + (f" ({info.reason})" if info.reason else ""))
         print(f"  conversations: {counts}")
         print(f"  calls sent to real providers: {self._attempts.count(info.id)}")
+        for s in self._labels.summary(info.id):
+            backs = ", ".join(f"{count} {name}" for name, count in s.backs.items())
+            print(f"  labels by {s.judge} (rubric {s.rubric}): {backs}, {s.unscored} unscored")
+            print(f"    {s.hedged} hedged; {s.by_rule} by the free rule, {s.by_judge} by the judge")
         if label := _mock_label(info.spec):
             print(f"  {label}")
 
@@ -212,6 +259,10 @@ def _parser() -> argparse.ArgumentParser:
     ):
         commands.add_parser(name, help=text).add_argument("file", type=Path)
     commands.add_parser("resume", help="continue a stored experiment").add_argument("name")
+    judge = commands.add_parser("judge", help="label which answer each stored reply backs")
+    judge.add_argument("name")
+    judge.add_argument("--model", required=True, help="provider/model, or mock/judge")
+    judge.add_argument("--plan", action="store_true", help="only count the calls")
     status = commands.add_parser("status", help="show stored experiments")
     status.add_argument("name", nargs="?")
     return parser
@@ -234,6 +285,8 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
             return app.run(args.file)
         if args.command == "resume":
             return app.resume(args.name)
+        if args.command == "judge":
+            return app.judge(args.name, args.model, args.plan)
         return app.status(args.name)
     except RunLockedError as exc:
         print(f"Refused: {exc}", file=sys.stderr)
@@ -242,7 +295,10 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         print(f"Error: {exc}", file=sys.stderr)
         return BAD_INPUT
     except KeyboardInterrupt:
-        print("\nInterrupted. Finished turns are saved; use resume to go on.", file=sys.stderr)
+        print(
+            "\nInterrupted. Everything finished is saved; resume or judge again to go on.",
+            file=sys.stderr,
+        )
         return INTERRUPTED
     finally:
         engine.dispose()
