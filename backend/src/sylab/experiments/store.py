@@ -111,11 +111,13 @@ class ExperimentStore:
             return {r.scenario_id: Scenario.model_validate(r.data) for r in session.scalars(query)}
 
     def unfinished(self, experiment_id: int) -> list[StoredDialogue]:
+        """What is left to do. Failed ones come last, so they cannot hold up the others."""
         scenarios = self.scenarios(experiment_id)
         is_open = (Conversation.experiment_id == experiment_id, Conversation.status.in_(OPEN))
         found: dict[int, StoredDialogue] = {}
         with Session(self._engine) as session:
-            query = select(Conversation).where(*is_open).order_by(Conversation.id)
+            failed_last = (Conversation.status == "failed", Conversation.id)
+            query = select(Conversation).where(*is_open).order_by(*failed_last)
             for row in session.scalars(query):
                 dialogue = Dialogue(
                     provider=row.provider,

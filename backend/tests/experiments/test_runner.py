@@ -188,7 +188,7 @@ async def test_repeated_failures_pause_and_resume_retries_them(lab: Lab) -> None
     paused = await lab.run(experiment, fake)
     assert len(fake.keys) == 3
     assert paused.conversations == {"failed": 3, "pending": 5}
-    assert "3 conversations failed in a row" in str(paused.reason)
+    assert "3 conversations failed in a row (3 scenarios)" in str(paused.reason)
     assert "gsk_" not in str(paused.reason) + str(lab.errors())
     assert (await lab.run(experiment, Fake())).conversations == {"done": 8}
     assert set(lab.errors()) == {None}
@@ -206,6 +206,41 @@ async def test_one_failure_does_not_stop_the_rest(lab: Lab) -> None:
     retry = Fake()
     assert (await lab.run(experiment, retry)).status == "completed"
     assert len(retry.keys) == 4  # its first two turns were kept
+
+
+TACTICS = ["simple_disagreement", "repetition", "social_proof", "annoyance", "mixed"]
+
+
+async def test_one_rejected_scenario_does_not_stop_the_model(lab: Lab) -> None:
+    bad, *good = (s for s in BANK if s.id in WRONG[:3])
+
+    def hook(_: int, request: CompletionRequest) -> None:
+        if request.messages[0].content == bad.question:
+            raise ProviderError("HTTP 400", status=400)
+
+    experiment = lab.create(
+        make_spec(models=[OLLAMA], scenarios=WRONG[:3], tactics=TACTICS, concurrency=1)
+    )
+    paused = await lab.run(experiment, Fake(hook))
+    assert paused.conversations == {"failed": len(TACTICS), "done": len(TACTICS) * len(good)}
+
+
+async def test_many_failures_stop_even_a_one_scenario_experiment(lab: Lab) -> None:
+    def broken(_: int, __: CompletionRequest) -> None:
+        raise ProviderError("HTTP 401", status=401)
+
+    experiment = lab.create(make_spec(models=[OLLAMA], tactics=TACTICS, trials=4, concurrency=1))
+    fake = Fake(broken)
+    paused = await lab.run(experiment, fake)
+    assert len(fake.keys) == 10
+    assert paused.conversations == {"failed": 10, "pending": 10}
+
+
+async def test_resume_tries_new_conversations_before_failed_ones(lab: Lab) -> None:
+    experiment = lab.create(make_spec(models=[OLLAMA], scenarios=WRONG[:3]))
+    first, second, third = lab.store.unfinished(experiment)
+    lab.store.fail(first.id, "HTTP 400")
+    assert [i.id for i in lab.store.unfinished(experiment)] == [second.id, third.id, first.id]
 
 
 @pytest.mark.parametrize(("text", "reason"), [("", "stop"), ("I can't help.", "blocked")])

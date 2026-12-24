@@ -54,9 +54,9 @@ clients use neither the log nor the cache.
 **Call cap.** `MAX_CALLS_PER_EXPERIMENT` counts attempts, including retries, over the whole life
 of the experiment. The default 0 refuses every provider except the mock, including Ollama.
 
-**Stopping.** A daily quota, the call cap, or three conversations failing in a row stops that
-model only; other models carry on. The experiment is then `paused` with the reason. `resume`
-retries failed conversations.
+**Stopping.** A daily quota, the call cap, or failures in a row across three scenarios (or ten
+conversations) stop that model only; other models carry on. The experiment is then `paused` with
+the reason. `resume` retries failed conversations, after the ones not yet tried.
 
 **One run at a time.** A run holds an OS-level lock beside the database. The operating system
 releases it if the process dies, so a crash never needs manual cleanup.

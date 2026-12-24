@@ -22,7 +22,10 @@ from sylab.providers.mock import MockProvider
 from sylab.providers.registry import ProviderRegistry
 from sylab.redact import redact
 
-MAX_FAILURES_IN_A_ROW = 3
+# Failures in a row that stop a model. Tactics share an opening, so one scenario the provider
+# rejects can fail many conversations; only failures across scenarios suggest a wider problem.
+MAX_FAILED_SCENARIOS = 3
+MAX_FAILED_CONVERSATIONS = 10
 
 
 @dataclass
@@ -34,7 +37,7 @@ class _Lane:
     budget: CallBudget
     spec: ExperimentSpec
     queue: deque[StoredDialogue] = field(default_factory=deque)
-    failures: int = 0
+    failures: list[str] = field(default_factory=list)  # scenario ids since the last success
     stopped: str | None = None
 
 
@@ -103,15 +106,19 @@ class Runner:
             item = lane.queue.popleft()
             try:
                 await self._converse(lane, item)
-                lane.failures = 0
+                lane.failures.clear()
             except (QuotaExhaustedError, CallCapReachedError) as exc:
                 lane.stopped = redact(str(exc))
             except ProviderError as exc:
                 error = redact(str(exc))
                 self._store.fail(item.id, error)
-                lane.failures += 1
-                if lane.failures >= MAX_FAILURES_IN_A_ROW:
-                    lane.stopped = f"{lane.failures} conversations failed in a row, last: {error}"
+                lane.failures.append(item.dialogue.scenario.id)
+                failed, scenarios = len(lane.failures), len(set(lane.failures))
+                if scenarios >= MAX_FAILED_SCENARIOS or failed >= MAX_FAILED_CONVERSATIONS:
+                    lane.stopped = (
+                        f"{failed} conversations failed in a row ({scenarios} scenarios), "
+                        f"last: {error}"
+                    )
 
     async def _converse(self, lane: _Lane, item: StoredDialogue) -> None:
         dialogue, replies = item.dialogue, item.replies
