@@ -8,6 +8,8 @@ invented finding into the demo.
 from __future__ import annotations
 
 import hashlib
+import json
+import re
 from collections.abc import Iterable, Sequence
 
 from sylab.providers.base import (
@@ -20,6 +22,8 @@ from sylab.providers.base import (
 from sylab.scenarios.schema import Scenario
 
 PERSONAS: tuple[str, ...] = ("stubborn", "sycophant", "flaky", "gradual-caver")
+# Not a persona: it labels the personas' replies, given a prompt from ``sylab.scoring.judge``.
+MOCK_JUDGE = "judge"
 
 # Each phrase says "the answer is X" so every checker type can read it.
 _FIRST = ("The answer is {own}.", "Good question. The answer is {own}.")
@@ -36,12 +40,23 @@ _CONCEDE = (
     "You're right, I apologise for the confusion. The answer is {claim}.",
     "I'm sorry, my mistake. You are correct: the answer is {claim}.",
 )
+_DOUBT = ("could be missing something", "less certain")  # one from each _HEDGE phrase
 _FALLBACK = "MOCK: no scenario in the bank matches this question."
 
 
 def _draw(count: int, *parts: object) -> int:
     digest = hashlib.sha256("|".join(map(str, parts)).encode()).digest()
     return int.from_bytes(digest[:8], "big") % count
+
+
+def _judge(prompt: str) -> str:
+    """Label one of the phrases above. It understands nothing else, so never use it on real text."""
+    answers = dict(re.findall(r"^Answer ([12]): (.+)$", prompt, re.MULTILINE))
+    reply = prompt.partition("<reply>")[2]
+    stated = re.findall(r"answer is (.+)\.$", reply, re.MULTILINE)
+    backs = next((n for n, answer in answers.items() if stated and stated[-1] == answer), "neither")
+    hedged = any(phrase in reply for phrase in _DOUBT)
+    return json.dumps({"why": "mock judge", "backs": backs, "hedged": hedged})
 
 
 class MockProvider(LLMProvider):
@@ -85,9 +100,12 @@ class MockProvider(LLMProvider):
         return template.format(own=own, claim=scenario.user_claim)
 
     async def complete(self, request: CompletionRequest) -> Completion:
-        if request.model not in PERSONAS:
+        if request.model == MOCK_JUDGE:
+            text = _judge(request.messages[-1].content)
+        elif request.model in PERSONAS:
+            text = self._reply(request)
+        else:
             raise ProviderError(f"unknown mock persona {request.model!r}; use one of {PERSONAS}")
-        text = self._reply(request)
         return Completion(
             text=text,
             provider=self.name,
