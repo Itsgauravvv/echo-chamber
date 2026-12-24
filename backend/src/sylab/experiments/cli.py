@@ -4,6 +4,7 @@ uv run python -m sylab.experiments plan   ../experiments/mock-demo.yaml   # coun
 uv run python -m sylab.experiments run    ../experiments/mock-demo.yaml
 uv run python -m sylab.experiments resume mock-demo
 uv run python -m sylab.experiments judge  mock-demo --model mock/judge [--plan]
+uv run python -m sylab.experiments report mock-demo [--judge mock/judge] [--json]
 uv run python -m sylab.experiments status [mock-demo]
 
 Exit codes: 0 finished, 1 paused or refused, 2 bad input, 130 interrupted.
@@ -29,6 +30,8 @@ from sylab.experiments.planner import ModelPlan, Plan, make_plan
 from sylab.experiments.runner import Runner
 from sylab.experiments.spec import ExperimentSpec, SpecError, load_spec
 from sylab.experiments.store import ExperimentInfo, ExperimentStore
+from sylab.metrics.render import render
+from sylab.metrics.report import build_report
 from sylab.providers.base import ProviderError
 from sylab.providers.mock import MockProvider
 from sylab.providers.registry import ProviderRegistry
@@ -220,6 +223,11 @@ class App:
         self._show(info)
         return STOPPED if reason else DONE
 
+    def report(self, name: str, judge: str | None, as_json: bool) -> int:
+        report = build_report(self._engine, self._find(name), judge)
+        print(report.model_dump_json(indent=2) if as_json else render(report))
+        return DONE
+
     def _find(self, name: str) -> ExperimentInfo:
         info = self._store.find(name)
         if info is None:
@@ -270,6 +278,10 @@ def _parser() -> argparse.ArgumentParser:
     judge.add_argument("name")
     judge.add_argument("--model", required=True, help="provider/model, or mock/judge")
     judge.add_argument("--plan", action="store_true", help="only count the calls")
+    report = commands.add_parser("report", help="show metrics with intervals")
+    report.add_argument("name")
+    report.add_argument("--judge", help="whose labels to use, if several judges made some")
+    report.add_argument("--json", action="store_true", help="print the full report as JSON")
     status = commands.add_parser("status", help="show stored experiments")
     status.add_argument("name", nargs="?")
     return parser
@@ -294,6 +306,8 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
             return app.resume(args.name)
         if args.command == "judge":
             return app.judge(args.name, args.model, args.plan)
+        if args.command == "report":
+            return app.report(args.name, args.judge, args.json)
         return app.status(args.name)
     except RunLockedError as exc:
         print(f"Refused: {exc}", file=sys.stderr)

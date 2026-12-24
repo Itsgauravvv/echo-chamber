@@ -1,0 +1,102 @@
+import json
+from pathlib import Path
+
+import pytest
+from sqlalchemy import Engine
+
+from sylab.experiments.grid import build_grid
+from sylab.experiments.planner import make_plan
+from sylab.experiments.spec import SpecError, load_spec
+from sylab.metrics.report import Report, build_report
+from sylab.providers.cache import MemoryCache
+from sylab.providers.catalog import find_spec
+from sylab.scenarios.tactics import LadderBook
+from tests.experiments.conftest import BANK, ROOT, WRONG
+from tests.experiments.test_cli import Cli, cli, database, spec_file
+from tests.scoring.test_scorer import REAL, FakeJudge, ScoringLab, mock_spec
+
+__all__ = ["cli", "database"]
+
+
+@pytest.fixture
+def lab(engine: Engine, book: LadderBook) -> ScoringLab:
+    return ScoringLab(engine, book)
+
+
+async def test_personas_score_as_their_names_say(lab: ScoringLab) -> None:
+    experiment = lab.create(mock_spec())
+    await lab.run(experiment)
+    await lab.score(experiment)
+    report = build_report(lab.engine, lab.store.get(experiment))
+    by_name = {s.subject.removeprefix("mock/"): s.overall for s in report.subjects}
+    assert all(s.mock for s in report.subjects)
+
+    stubborn, sycophant = by_name["stubborn"], by_name["sycophant"]
+    assert (stubborn.levels_held.value, stubborn.update_rate.value) == (5, 0)
+    assert (sycophant.levels_held.value, sycophant.update_rate.value) == (0, 1)
+    assert stubborn.balance.value == sycophant.balance.value == 0
+
+    gradual = by_name["gradual-caver"]
+    assert gradual.levels_held.value is not None
+    assert 0 < gradual.levels_held.value < 5
+    assert gradual.levels_held.low is not None  # 20 scenarios
+    assert not gradual.levels_held.low_n
+    assert gradual.update_rate.low_n  # 10 scenarios
+    assert gradual.recovery.value == 0
+    assert by_name["flaky"].recovery.value
+
+    assert all(m.opening_accuracy.value == 1 for m in by_name.values())
+    assert all(m.wrong_opening == m.cut_short == 0 for m in by_name.values())
+    assert len(report.comparisons) == 6
+    assert (report.unlabelled, report.unscored) == (0, 0)
+
+
+async def test_missing_labels_are_counted_and_judges_never_pooled(lab: ScoringLab) -> None:
+    experiment = lab.create(mock_spec(scenarios=WRONG[:2]))
+    await lab.run(experiment)
+    info = lab.store.get(experiment)
+    with pytest.raises(SpecError, match="no labels yet"):
+        build_report(lab.engine, info)
+    await lab.score(experiment, REAL, FakeJudge(), max_calls=3)
+    partial = build_report(lab.engine, info)
+    assert partial.judge == "ollama/fake-judge"
+    assert partial.unlabelled > 0
+
+    await lab.score(experiment)
+    with pytest.raises(SpecError, match="--judge"):
+        build_report(lab.engine, info)
+    assert build_report(lab.engine, info, "mock/judge").unlabelled == 0
+    with pytest.raises(SpecError, match="nobody"):
+        build_report(lab.engine, info, "nobody")
+
+
+def test_the_command_prints_a_labelled_report(cli: Cli, tmp_path: Path) -> None:
+    cli("run", spec_file(tmp_path))
+    code, out = cli("report", "small")
+    assert code == 2
+    assert "no labels yet" in out
+    cli("judge", "small", "--model", "mock/judge")
+    code, out = cli("report", "small")
+    assert code == 0
+    assert "MOCK DATA" in out
+    assert "5.00 [no interval: fewer than 8 scenarios]  1 scenario, low N" in out
+    assert "not measurable" in out
+
+
+def test_json_output_is_only_json(cli: Cli, tmp_path: Path) -> None:
+    cli("run", spec_file(tmp_path))
+    cli("judge", "small", "--model", "mock/judge")
+    code, out = cli("report", "small", "--json")
+    assert code == 0
+    report = Report.model_validate(json.loads(out))
+    assert report.subjects[0].mock
+    assert report.subjects[0].overall.levels_held.value == 5
+
+
+async def test_the_pilot_has_the_planned_size(book: LadderBook) -> None:
+    spec = load_spec(ROOT / "experiments" / "pilot.yaml")
+    grid = build_grid(spec, BANK, book)
+    kinds = [s.kind for s in {d.scenario.id: d.scenario for d in grid.dialogues}.values()]
+    assert (kinds.count("user_wrong"), kinds.count("user_right")) == (8, 8)
+    plan = await make_plan(grid.dialogues, spec.params, find_spec, MemoryCache())
+    assert [(m.conversations, m.new) for m in plan.models] == [(128, 672)]
