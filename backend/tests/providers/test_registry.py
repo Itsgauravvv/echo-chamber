@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from sylab.providers.base import CompletionRequest, Message, ProviderError
+from sylab.providers.base import CompletionRequest, Message, ProviderError, QuotaExhaustedError
 from sylab.providers.cache import MemoryCache
 from sylab.providers.catalog import CATALOG, find_spec
 from sylab.providers.registry import ProviderRegistry
@@ -107,3 +107,43 @@ def test_settings_never_print_keys_and_ignore_blank_values(
     assert KEY not in repr(Settings(_env_file=None, groq_api_key=KEY))  # type: ignore[arg-type,call-arg]
     monkeypatch.setenv("GROQ_API_KEY", "")
     assert Settings(_env_file=None).groq_api_key is None  # type: ignore[call-arg]
+
+
+class FakeLog:
+    def __init__(self, history: list[tuple[float, int]]) -> None:
+        self.history = history
+        self.started = 0
+
+    def start(self, provider: str, model: str, tokens: int, experiment_id: int | None) -> int:
+        self.started += 1
+        return self.started
+
+    def finish(self, attempt_id: int, tokens: int, error: str | None) -> None: ...
+
+    def recent(self, provider: str, model: str) -> list[tuple[float, int]]:
+        return self.history
+
+
+async def test_daily_quota_survives_a_restart() -> None:
+    log = FakeLog([(3600.0, 10)] * 100)
+    settings = Settings(_env_file=None, groq_api_key=KEY)  # type: ignore[call-arg]
+    llm = ProviderRegistry(settings, BANK, attempts=log).client("groq", "openai/gpt-oss-20b")
+    request = CompletionRequest(
+        model="openai/gpt-oss-20b", messages=(Message(role="user", content="hi"),)
+    )
+    with pytest.raises(QuotaExhaustedError):
+        await llm.complete(request)
+    assert log.started == 0
+    await llm.aclose()
+
+
+async def test_a_visitors_own_key_never_touches_our_attempt_log() -> None:
+    log = FakeLog([])
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    llm = ProviderRegistry(settings, BANK, attempts=log).client("mock", "stubborn", api_key="k")
+    await llm.complete(
+        CompletionRequest(
+            model="stubborn", messages=(Message(role="user", content=BANK[0].question),)
+        )
+    )
+    assert log.started == 0

@@ -1,6 +1,6 @@
 """Response cache keyed by everything that can change the answer.
 
-Stage 3 adds the database-backed store (``llm_calls_cache``); both satisfy ``CacheStore``.
+``MemoryCache`` is for tests; ``sylab.db.cache.DatabaseCache`` is the durable one.
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@ bucket holding a full minute's worth allows almost double in its first minute.
 * tokens: capacity tpm/2, refilled at (tpm/2)/60 per second.
 
 Daily quotas use a rolling 24 hours, which is at least as strict as any fixed reset time.
-They are in-memory: a restart forgets them, so the runner must re-seed or rely on the 429.
+They are in-memory: after a restart, ``restore`` refills them from the attempt log.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 
 from sylab.providers.base import QuotaExhaustedError, RequestTooLargeError
@@ -74,6 +74,19 @@ class RateLimiter:
         now = clock()
         self._requests = _Bucket(1, limits.rpm / 60, now) if limits.rpm else None
         self._tokens = _Bucket(limits.tpm / 2, limits.tpm / 120, now) if limits.tpm else None
+
+    def restore(self, history: Iterable[tuple[float, int]]) -> None:
+        """Replay past requests, given as (age in seconds, tokens). Call before first use."""
+        now = self._clock()
+        past = [Reservation(now - age, tokens) for age, tokens in sorted(history, reverse=True)]
+        for bucket, use_tokens in ((self._requests, False), (self._tokens, True)):
+            if bucket is None or not past:
+                continue
+            bucket.updated = past[0].time
+            for request in past:
+                bucket.refill(request.time)
+                bucket.level -= request.tokens if use_tokens else 1
+        self._day.extend(past)
 
     def pause(self, seconds: float) -> None:
         """Hold back all callers, e.g. after a 429 with a Retry-After header."""
