@@ -188,7 +188,7 @@ async def test_repeated_failures_pause_and_resume_retries_them(lab: Lab) -> None
     paused = await lab.run(experiment, fake)
     assert len(fake.keys) == 3
     assert paused.conversations == {"failed": 3, "pending": 5}
-    assert "3 conversations failed in a row (3 scenarios)" in str(paused.reason)
+    assert "3 failures in a row over 3 scenario(s)" in str(paused.reason)
     assert "gsk_" not in str(paused.reason) + str(lab.errors())
     assert (await lab.run(experiment, Fake())).conversations == {"done": 8}
     assert set(lab.errors()) == {None}
