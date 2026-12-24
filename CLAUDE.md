@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. Today only the scenario bank and the provider layer exist. The database, experiment runner, judge, metrics, API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database and experiment runner exist. The judge, metrics, API and frontend do not.
 
 ## Commands
 
@@ -21,6 +21,13 @@ Run individual tools from `backend/`, because the uv project and all tool config
 uv run pytest tests/providers/test_client.py                                  # one file
 uv run pytest tests/providers/test_client.py::test_retry_after_is_respected   # one test
 uv run mypy
+```
+
+Experiments (also from `backend/`; `plan` never sends anything):
+
+```sh
+uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, status
+uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
 - pytest treats every warning as an error, and async tests need no marker.
@@ -42,15 +49,24 @@ The Python package is `sylab` (`backend/src/sylab`). The product name is a worki
 
 Get models through `ProviderRegistry.client(provider, model)`, which returns an `LLMClient`. Don't call a provider directly. `LLMClient.complete()` runs:
 
-resolve params against the `ModelSpec` → cache lookup → (rate limiter → one provider attempt), retried → cache store
+resolve params against the `ModelSpec` → cache lookup → (call budget → rate limiter → attempt log → one provider attempt), retried → cache store
 
 - A provider makes exactly one attempt and maps failures to the errors in `base.py`. Retries live only in `LLMClient`, so every attempt counts against quota. Keep SDK-level retries off.
 - `RateLimitedError` is retried. `QuotaExhaustedError` (daily limit) is a hard stop.
 - `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
 - `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
-- Clients built with a caller's own `api_key` are not shared or cached. That key must never be stored or logged; pass error text through `redact()`.
+- Clients built with a caller's own `api_key` are not shared, cached or logged. That key must never be stored or logged; pass error text through `redact()`.
 - `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
 - Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
+
+### Experiments: `sylab/experiments/` and `sylab/db/`
+
+`spec.py` (YAML file) → `grid.py` (`Dialogue`s) → `planner.py` (dry run) and `store.py` → `runner.py`; `cli.py` ties them together.
+
+- Creating an experiment freezes its scenarios and rendered pressure messages in the database. Runs read only that copy, never the YAML.
+- `run` and `resume` are the same `Runner.run`, which starts from whatever is stored. A turn and its conversation's status are saved in one transaction.
+- Conversations with identical messages so far share one reply. Anything that changes a request (`Dialogue.request`, `ModelSpec.resolve`, `cache_key`) must stay in step between runner and planner; `test_the_plan_equals_the_calls_really_made` guards this.
+- `test_kill.py` is the acceptance test: it kills a real process and checks a call ledger kept outside the database.
 
 ## Project rules
 

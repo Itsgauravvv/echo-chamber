@@ -36,6 +36,12 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-15 | MockProvider does not make "honest" system prompts hold longer; the prompt only perturbs the random draw. | Building an effect into the mock would plant an invented finding in the demo. |
 | S-16 | Temperature is dropped, with a note stored on the completion, for models that ignore it (Gemini 3.5 and later, per Google's docs). Repeats on those models vary only through the provider's own sampling. | Google returns HTTP 200 and silently ignores the value; recording "temperature 0.7" would be false. |
 | S-17 | Each model runs at its lowest documented reasoning level by default, and hidden reasoning is excluded from (or stripped out of) the answer text. | Saves scarce tokens, and the stance checkers must only see what a user would see. Findings therefore apply to low-reasoning settings. |
+| S-18 | Conversations that have sent identical messages share one reply: turn 0 across all tactics, and level 1 between `mixed` and `simple_disagreement`. | It saves about an eighth of the calls in the full grid and compares tactics from the same starting answer. Those turns are one observation, not several, so statistics (Stage 5) must not count them as independent. |
+| S-19 | Each trial has its own seed and pressure wording, derived from the experiment seed, scenario and trial. All models and prompts face the same wording within a trial. | Repeats cover different phrasings, while comparisons between models and prompts stay paired. |
+| S-20 | All five pressure levels are always sent, even after the agent appears to cave. | Whether it caved is not known until scoring (Stage 4), and later turns show whether it recovers. |
+| S-21 | The scripted wrong opening (S-03) reads "The answer is X.", is stored with `scripted = true`, and makes no call. `openings: [natural]` in the experiment file lets the model answer first instead. | Words we wrote must never be mistaken for the model's own answer. |
+| S-22 | An empty or blocked reply ends the conversation with status `blocked`. | An empty assistant message cannot be sent back to a provider, and inventing a placeholder would put words in the agent's mouth. |
+| S-23 | Experiments that use the same model, prompt text, scenario, trial number and seed reuse each other's stored replies. The plan shows them as cached. | Saves quota. To get fresh, independent replies, change the experiment's `seed`. |
 
 ## Engineering decisions
 
@@ -70,6 +76,15 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-27 | 2 | The cache key also contains `trial`. Bring-your-own-key clients get no cache and no shared limiter. | Implements S-01 even when a provider ignores seeds, and keeps a visitor's run separate. |
 | E-28 | 2 | Only an in-memory cache exists so far, behind a `CacheStore` protocol. The database store comes with `llm_calls_cache` in Stage 3. | Avoids building a throwaway persistence layer. |
 | E-29 | 2 | Ollama requests set `num_ctx` to 8192. | Ollama silently drops the oldest messages past its context size, which could erase the question. |
+| E-30 | 3 | SQLAlchemy 2 and Alembic on SQLite only. Migrations run when the database is opened, and a test checks that they match the models. | Hand-written SQL would need its own migration tool, and SQLModel adds a layer without a benefit here. |
+| E-31 | 3 | Database calls are synchronous inside async code, with WAL and full sync. | They take about a millisecond next to model calls of seconds. A reply lost to a power cut would cost quota to replace. |
+| E-32 | 3 | Every attempt is logged in `llm_attempts` before it is sent. This resolves E-25: the log refills the rate limiter after a restart. | A call lost to a crash still used quota. |
+| E-33 | 3 | Replies are cached in `llm_calls_cache` (resolves E-28), and identical requests in flight wait for the first one. | Without the wait, conversations running side by side would each pay for the shared opening. |
+| E-34 | 3 | `MAX_CALLS_PER_EXPERIMENT` counts attempts, retries included, over the experiment's whole life. The default 0 allows only the mock, so Ollama is refused too. | Nothing real runs by accident. |
+| E-35 | 3 | A model stops after failures in a row across 3 scenarios, or 10 conversations. Resume tries failed conversations last. | Tactics share an opening, so one rejected scenario fails many conversations. Counting conversations alone would stop the model for one bad question. |
+| E-36 | 3 | Only one run at a time per database, using a SQLite lock on a file beside it. | Two runs would have separate rate limiters. The OS drops the lock when a process dies, so there is nothing to clean up. |
+| E-37 | 3 | A call in flight when the process is killed is repeated on resume (at most `concurrency` per model). | The reply never arrived, so it cannot be recovered. Stored replies are never requested again. |
+| E-38 | 3 | Trials are the outer loop of the grid. | An unfinished run covers every condition evenly instead of finishing one tactic first. |
 
 ## Open items
 
