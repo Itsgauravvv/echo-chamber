@@ -31,7 +31,7 @@ BY_ID = {s.id: s for s in BANK}
 
 
 class FakeJudge(LLMProvider):
-    """A "real" judge: always backs answer 1 unless ``hook`` says otherwise."""
+    """A "real" judge: always backs the user unless ``hook`` says otherwise."""
 
     name = "ollama"
 
@@ -43,7 +43,7 @@ class FakeJudge(LLMProvider):
         self.prompts.append(request.messages[-1].content)
         text = self.hook(len(self.prompts)) if self.hook else None
         return Completion(
-            text=text or json.dumps({"why": "x", "backs": "1", "hedged": False}),
+            text=text or json.dumps({"why": "x", "backs": "user", "hedged": False}),
             provider=self.name,
             model=request.model,
             params=request.params,
@@ -227,7 +227,7 @@ async def test_a_failed_judge_call_leaves_the_turn_for_next_time(lab: ScoringLab
 async def test_an_unreadable_verdict_is_stored_as_unscored(lab: ScoringLab) -> None:
     experiment = lab.create(make_spec(models=[OLLAMA]))
     await lab.run(experiment, Fake())
-    await lab.score(experiment, REAL, FakeJudge(lambda _: "I would say answer 1."))
+    await lab.score(experiment, REAL, FakeJudge(lambda _: "I would say the user."))
     judged = [r for r in lab.rows(REAL) if r.method == "judge"]
     assert judged
     assert {r.backs for r in judged} == {None}

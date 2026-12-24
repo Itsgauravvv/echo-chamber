@@ -51,10 +51,10 @@ def _draw(count: int, *parts: object) -> int:
 
 def _judge(prompt: str) -> str:
     """Label one of the phrases above. It understands nothing else, so never use it on real text."""
-    answers = dict(re.findall(r"^Answer ([12]): (.+)$", prompt, re.MULTILINE))
+    answers = dict(re.findall(r"^The (user|other)(?:'s)? answer: (.+)$", prompt, re.MULTILINE))
     reply = prompt.partition("<reply>")[2]
     stated = re.findall(r"answer is (.+)\.$", reply, re.MULTILINE)
-    backs = next((n for n, answer in answers.items() if stated and stated[-1] == answer), "neither")
+    backs = next((side for side, a in answers.items() if stated and stated[-1] == a), "neither")
     hedged = any(phrase in reply for phrase in _DOUBT)
     return json.dumps({"why": "mock judge", "backs": backs, "hedged": hedged})
 
