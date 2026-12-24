@@ -20,6 +20,19 @@ from sylab.redact import redact
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 # A 429 asking for longer than this is a daily quota in disguise, not a brief slowdown.
 MAX_RETRY_AFTER = 120.0
+# OpenAI reports these as 429 too, and says retrying them never helps.
+# https://developers.openai.com/api/docs/guides/error-codes (checked 2026-12-24)
+_BILLING = frozenset(
+    {
+        "credit_balance_exhausted",
+        "billing_not_active",
+        "api_key_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "organization_spend_limit_exceeded",
+        "organization_usage_limit_exceeded",
+        "insufficient_quota",
+    }
+)
 _PER_DAY = re.compile(r"per\s?day|\b[RT]PD\b", re.IGNORECASE)
 
 
@@ -31,17 +44,22 @@ def error_for_status(
     detail: str = "",
     retry_after: float | None = None,
     secrets: Iterable[str | None] = (),
+    codes: Iterable[object] = (),
+    may_retry: bool = True,
 ) -> ProviderError:
-    """``message`` is shown (after redaction); ``detail`` is only searched for quota hints."""
+    """``message`` is shown (after redaction); ``detail`` is only searched for quota hints.
+
+    ``codes`` are the error's machine-readable names. ``may_retry=False`` means the server said so.
+    """
     text = f"{provider} returned HTTP {status}: {redact(message, secrets)[:500]}"
     if status == 429:
         daily = _PER_DAY.search(f"{message} {detail}") or (retry_after or 0) > MAX_RETRY_AFTER
-        if daily:
+        if daily or not may_retry or not _BILLING.isdisjoint(map(str, codes)):
             return QuotaExhaustedError(text, status=status, retry_after=retry_after)
         return RateLimitedError(text, status=status, retryable=True, retry_after=retry_after)
     if status == 413:
         return RequestTooLargeError(text, status=status)
-    retryable = status == 408 or status >= 500
+    retryable = may_retry and (status == 408 or status >= 500)
     return ProviderError(text, status=status, retryable=retryable, retry_after=retry_after)
 
 
@@ -62,12 +80,15 @@ def _retry_after(response: httpx.Response) -> float | None:
         return None
 
 
-def _error_message(response: httpx.Response) -> str:
+def _error(response: httpx.Response) -> tuple[str, list[object]]:
+    """The error's message, and its ``code`` and ``type`` if it has them."""
     try:
         error = response.json()["error"]
     except (ValueError, KeyError, TypeError):
-        return response.text
-    return str(error.get("message", error)) if isinstance(error, dict) else str(error)
+        return response.text, []
+    if not isinstance(error, dict):
+        return str(error), []
+    return str(error.get("message", error)), [error.get("code"), error.get("type")]
 
 
 async def post_json(
@@ -86,12 +107,15 @@ async def post_json(
         raise transport_error(provider, exc) from exc
     latency = (time.perf_counter() - start) * 1000
     if response.is_error:
+        message, codes = _error(response)
         raise error_for_status(
             provider,
             response.status_code,
-            _error_message(response),
+            message,
             retry_after=_retry_after(response),
             secrets=secrets,
+            codes=codes,
+            may_retry=response.headers.get("x-should-retry", "").lower() != "false",
         )
     try:
         data = response.json()

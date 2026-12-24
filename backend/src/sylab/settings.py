@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     openai_compat_base_url: str | None = None
     openai_compat_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"

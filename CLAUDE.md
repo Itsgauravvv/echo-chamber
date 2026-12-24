@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner and judge exist. The metrics, API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge and metrics exist. The API and frontend do not.
 
 ## Commands
 
@@ -26,7 +26,7 @@ uv run mypy
 Experiments (also from `backend/`; `plan` never sends anything):
 
 ```sh
-uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, judge <name> --model <provider/model>, status
+uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, judge <name> --model <provider/model>, report <name>, status
 uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
@@ -55,6 +55,7 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - `RateLimitedError` is retried. `QuotaExhaustedError` (daily limit) is a hard stop.
 - `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
 - `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
+- `openai` is OpenAI's own paid API; `openai_compat` is any other endpoint of that style. `plan` shows a cost ceiling for models with a `price` in the catalog.
 - Clients built with a caller's own `api_key` are not shared, cached or logged. That key must never be stored or logged; pass error text through `redact()`.
 - `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
 - Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
@@ -76,6 +77,14 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - After changing the rule or the judge prompt, bump `RUBRIC` in `judge.py`, so old and new labels are never mixed.
 - The judge must never see the model, system prompt, turn number or which answer is correct.
 - `examples.py` holds hand-written hard cases. Tests check the rule against them; `python -m sylab.scoring.examples --model <provider/model> --send` tries a real judge on them.
+
+### Metrics: `sylab/metrics/`
+
+`outcomes.py` (labels → one `Outcome` per conversation, where caving and updating are defined) → `measure.py` (estimates and comparisons, on `stats.py`) → `report.py` (data) → `render.py` (text).
+
+- Every statistic is a function of summed rows, one row per conversation, so the bootstrap can resample cheaply. Group rows by scenario: treating conversations as independent makes intervals far too narrow.
+- Never show a bare number where an interval is missing: `Estimate.no_interval` says why.
+- Anything left out of a metric must be counted in the report.
 
 ## Project rules
 

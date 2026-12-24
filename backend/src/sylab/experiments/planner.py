@@ -24,6 +24,7 @@ class ModelPlan:
     calls: int = 0  # distinct replies needed, stored or not
     cached: int = 0
     max_tokens: int = 0  # for the new calls, if every reply uses its whole allowance
+    max_output: int = 0  # the part of max_tokens that is new replies
     largest_request: int = 0
     notes: list[str] = field(default_factory=list)
 
@@ -34,6 +35,15 @@ class ModelPlan:
     @property
     def is_mock(self) -> bool:
         return self.spec.provider == MockProvider.name
+
+    @property
+    def max_cost(self) -> float | None:
+        """Dollars if every reply uses its whole allowance, before retries. None = no price."""
+        if self.spec.price is None:
+            return None
+        per_input, per_output = self.spec.price
+        sent = self.max_tokens - self.max_output
+        return (sent * per_input + self.max_output * per_output) / 1_000_000
 
     @property
     def days(self) -> tuple[int, int] | None:
@@ -88,6 +98,7 @@ async def _add(
             else:
                 tokens = _worst_case(dialogue, turn, params.max_tokens)
                 plan.max_tokens += tokens
+                plan.max_output += params.max_tokens
                 plan.largest_request = max(plan.largest_request, tokens)
         reply = replies_after[prefix]
         if reply is None:

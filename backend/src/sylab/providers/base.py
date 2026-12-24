@@ -79,7 +79,7 @@ class RateLimitedError(ProviderError):
 
 
 class QuotaExhaustedError(ProviderError):
-    """A daily quota is used up. Retrying today is pointless; pause the experiment."""
+    """A daily quota or the account's credit is used up. Retrying is pointless; pause."""
 
 
 class RequestTooLargeError(ProviderError):

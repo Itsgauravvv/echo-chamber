@@ -15,12 +15,12 @@ from sylab.providers.client import LLMClient
 from sylab.providers.gemini import GeminiProvider
 from sylab.providers.mock import MockProvider
 from sylab.providers.ollama import OllamaProvider
-from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider
+from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider, OpenAIProvider
 from sylab.providers.ratelimit import RateLimiter
 from sylab.scenarios.schema import Scenario
 from sylab.settings import Settings
 
-PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai_compat")
+PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai", "openai_compat")
 
 
 def _need(value: str | SecretStr | None, variable: str) -> str:
@@ -49,6 +49,7 @@ class ProviderRegistry:
         optional = {
             "groq": s.groq_api_key,
             "gemini": s.gemini_api_key,
+            "openai": s.openai_api_key,
             "openai_compat": s.openai_compat_base_url,
         }
         return ["mock", "ollama", *(name for name, value in optional.items() if value)]
@@ -63,6 +64,8 @@ class ProviderRegistry:
             return GroqProvider(api_key or _need(s.groq_api_key, "GROQ_API_KEY"))
         if name == "gemini":
             return GeminiProvider(api_key or _need(s.gemini_api_key, "GEMINI_API_KEY"))
+        if name == "openai":
+            return OpenAIProvider(api_key or _need(s.openai_api_key, "OPENAI_API_KEY"))
         if name == "openai_compat":
             stored = s.openai_compat_api_key
             return OpenAICompatProvider(

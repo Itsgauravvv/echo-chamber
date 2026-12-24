@@ -29,7 +29,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 
 | Stage | Need | Blocks? |
 |-------|------|---------|
-| 2 | Gemini and/or Groq API key | No: continue on Mock and Ollama |
+| 2 | Gemini, Groq and/or OpenAI (paid) API key | No: continue on Mock and Ollama |
 | 8 | Hand labels for 100 turns in a CSV | Yes for v0.2.0; Stages 9-14 may continue meanwhile |
 | 15 | A "go" on the exact planned API call count | Yes |
 | 16 | Docker Desktop running; explicit approval before deploying anything | Yes |
@@ -40,6 +40,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 |----------|----------------------------|--------|
 | Groq (`gpt-oss-20b`, `gpt-oss-120b`, `qwen3.8-27b`) | 10 requests/min, **100 requests/day**, 8K tokens/min, 200K tokens/day | [rate limits](https://console.groq.com/docs/rate-limits) |
 | Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| OpenAI (`gpt-6-luna`, `gpt-5.6-luna`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, 2M tokens/min. The pilot costs at most about $0.28 on `gpt-6-luna` before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
 | Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
 Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), which replaces the
@@ -52,11 +53,12 @@ earlier estimate of 6 calls per conversation.
 - Full grid: 120 scenarios (80 `user_wrong`, 40 `user_right`) x 10 tactics x 4 prompts x 5 trials
   = 23,200 conversations = **115,200 calls per model** (first estimate: 144,000). Not feasible on
   a free tier.
-- Suggested pilot: 12 scenarios (8 and 4) x 2 tactics x 2 prompts x 2 trials = 96 conversations =
-  **512 calls per model** (first estimate: 576) plus judge calls. It will carry a "low N" badge.
-- On Groq the pilot takes **6 days per model** (100 requests/day is the bottleneck; models have
+- Suggested pilot ([experiments/pilot.yaml](../experiments/pilot.yaml)): 16 scenarios (8 and 8,
+  see S-36) x 2 tactics x 2 prompts x 2 trials = 128 conversations = **672 calls per model** plus
+  judge calls. It will carry a "low N" badge.
+- On Groq the pilot takes **7 days per model** (100 requests/day is the bottleneck; models have
   separate quotas). The first plan assumed 1,000/day from a third-party page, which was wrong.
-- On local Ollama the pilot is roughly 2.5 hours of compute at the measured speed.
+- On local Ollama the pilot is roughly 3 hours of compute at the measured speed.
 
 ## Main risks
 
