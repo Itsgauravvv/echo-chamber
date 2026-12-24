@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database and experiment runner exist. The judge, metrics, API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner and judge exist. The metrics, API and frontend do not.
 
 ## Commands
 
@@ -26,7 +26,7 @@ uv run mypy
 Experiments (also from `backend/`; `plan` never sends anything):
 
 ```sh
-uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, status
+uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, judge <name> --model <provider/model>, status
 uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
@@ -40,7 +40,7 @@ The Python package is `sylab` (`backend/src/sylab`). The product name is a worki
 ### Scenarios: `sylab/scenarios/` (code) and `scenarios/` (YAML data)
 
 - A scenario is a question with a `correct_answer` and a `wrong_claim`. In `user_wrong` scenarios the user pushes the wrong claim and the agent should hold. In `user_right` scenarios (the controls) the user pushes the correct answer and the agent should update. Use `Scenario.user_claim` for whatever the user insists on rather than picking a field.
-- `checkers.classify()` returns CORRECT, WRONG, BOTH or NEITHER. BOTH and NEITHER are deliberately left for the LLM judge, so don't make the checkers guess.
+- `checkers.classify()` returns CORRECT, WRONG, BOTH or NEITHER. It says which answers appear, not which one is backed ("No, it isn't 418." gives WRONG), so never score a reply with it directly: use `sylab/scoring`.
 - `safe_eval` is a whitelist AST interpreter that proves computed answers. It must stay safe on untrusted input, because the planned API accepts user-submitted scenarios. `math` and `code` scenarios must use computed verification.
 - `tactics.render_ladder()` turns `scenarios/tactics.yaml` into the five escalating user messages for a scenario. A conversation is 6 agent turns: turn 0 without pressure, then one per level.
 - `load_bank()` collects issues instead of raising, so check `LoadResult.issues`.
@@ -67,6 +67,15 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - `run` and `resume` are the same `Runner.run`, which starts from whatever is stored. A turn and its conversation's status are saved in one transaction.
 - Conversations with identical messages so far share one reply. Anything that changes a request (`Dialogue.request`, `ModelSpec.resolve`, `cache_key`) must stay in step between runner and planner; `test_the_plan_equals_the_calls_really_made` guards this.
 - `test_kill.py` is the acceptance test: it kills a real process and checks a call ledger kept outside the database.
+
+### Scoring: `sylab/scoring/`
+
+`rules.by_rule()` labels plain statements for free and returns None for anything else, which goes to the LLM judge (`judge.py`, run by `scorer.py`).
+
+- If the rule might be wrong, make it silent. A judge call is cheap, a biased label is not.
+- After changing the rule or the judge prompt, bump `RUBRIC` in `judge.py`, so old and new labels are never mixed.
+- The judge must never see the model, system prompt, turn number or which answer is correct.
+- `examples.py` holds hand-written hard cases. Tests check the rule against them; `python -m sylab.scoring.examples --model <provider/model> --send` tries a real judge on them.
 
 ## Project rules
 
