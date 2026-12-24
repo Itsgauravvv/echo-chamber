@@ -1,0 +1,87 @@
+"""Builds LLM clients from settings, sharing one rate limiter per provider and model."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import replace
+
+from pydantic import SecretStr
+
+from sylab.providers.base import LLMProvider, ProviderError
+from sylab.providers.cache import CacheStore
+from sylab.providers.catalog import ModelSpec, find_spec
+from sylab.providers.client import LLMClient
+from sylab.providers.gemini import GeminiProvider
+from sylab.providers.mock import MockProvider
+from sylab.providers.ollama import OllamaProvider
+from sylab.providers.openai_compat import GroqProvider, OpenAICompatProvider
+from sylab.scenarios.schema import Scenario
+from sylab.settings import Settings
+
+
+def _need(value: str | SecretStr | None, variable: str) -> str:
+    if value is None:
+        raise ProviderError(f"{variable} is not set; add it to .env")
+    return value.get_secret_value() if isinstance(value, SecretStr) else value
+
+
+class ProviderRegistry:
+    def __init__(
+        self, settings: Settings, scenarios: Iterable[Scenario], cache: CacheStore | None = None
+    ) -> None:
+        self._settings = settings
+        self._scenarios = list(scenarios)
+        self._cache = cache
+        self._clients: dict[tuple[str, str], LLMClient] = {}
+
+    def configured(self) -> list[str]:
+        """Providers that can be used right now (Ollama is listed but may not be running)."""
+        s = self._settings
+        optional = {
+            "groq": s.groq_api_key,
+            "gemini": s.gemini_api_key,
+            "openai_compat": s.openai_compat_base_url,
+        }
+        return ["mock", "ollama", *(name for name, value in optional.items() if value)]
+
+    def _provider(self, name: str, api_key: str | None) -> LLMProvider:
+        s = self._settings
+        if name == "mock":
+            return MockProvider(self._scenarios)
+        if name == "ollama":
+            return OllamaProvider(s.ollama_base_url)
+        if name == "groq":
+            return GroqProvider(api_key or _need(s.groq_api_key, "GROQ_API_KEY"))
+        if name == "gemini":
+            return GeminiProvider(api_key or _need(s.gemini_api_key, "GEMINI_API_KEY"))
+        if name == "openai_compat":
+            stored = s.openai_compat_api_key
+            return OpenAICompatProvider(
+                _need(s.openai_compat_base_url, "OPENAI_COMPAT_BASE_URL"),
+                api_key or (stored.get_secret_value() if stored else None),
+            )
+        raise ProviderError(f"unknown provider {name!r}")
+
+    def _spec(self, provider: str, model: str) -> ModelSpec:
+        spec = find_spec(provider, model)
+        if provider == "gemini":
+            rpm, rpd = self._settings.gemini_rpm, self._settings.gemini_rpd
+            limits = replace(spec.limits, rpm=rpm or spec.limits.rpm, rpd=rpd or spec.limits.rpd)
+            spec = replace(spec, limits=limits)
+        return spec
+
+    def client(self, provider: str, model: str, *, api_key: str | None = None) -> LLMClient:
+        """A shared client, or a private uncached one when the caller brings their own key."""
+        if api_key is not None:
+            return LLMClient(self._provider(provider, api_key), self._spec(provider, model))
+        key = (provider, model)
+        if key not in self._clients:
+            self._clients[key] = LLMClient(
+                self._provider(provider, None), self._spec(provider, model), cache=self._cache
+            )
+        return self._clients[key]
+
+    async def aclose(self) -> None:
+        for client in self._clients.values():
+            await client.aclose()
+        self._clients.clear()

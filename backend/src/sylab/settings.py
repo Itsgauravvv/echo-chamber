@@ -1,0 +1,26 @@
+"""Configuration from environment variables and the git-ignored ``.env`` at the repo root."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env", env_ignore_empty=True, extra="ignore"
+    )
+
+    gemini_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    openai_compat_base_url: str | None = None
+    openai_compat_api_key: SecretStr | None = None
+    ollama_base_url: str = "http://localhost:11434"
+
+    # Google shows these only in the AI Studio dashboard; unset means a cautious guess.
+    gemini_rpm: int | None = Field(default=None, ge=1)
+    gemini_rpd: int | None = Field(default=None, ge=1)
