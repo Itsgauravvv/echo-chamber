@@ -46,8 +46,9 @@ Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), whic
 earlier estimate of 6 calls per conversation.
 
 - A conversation has 6 agent turns, but needs fewer than 6 calls: tactics share the opening
-  answer (S-18), and `user_right` openings are scripted (S-21). Judge calls come on top, where the
-  programmatic checker cannot decide.
+  answer (S-18), and `user_right` openings are scripted (S-21). Judge calls come on top: at
+  most one per reply, because plain statements are labelled for free (S-25). Once an experiment has
+  run, `judge <name> --model <provider/model> --plan` gives the exact number.
 - Full grid: 120 scenarios (80 `user_wrong`, 40 `user_right`) x 10 tactics x 4 prompts x 5 trials
   = 23,200 conversations = **115,200 calls per model** (first estimate: 144,000). Not feasible on
   a free tier.

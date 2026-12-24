@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Index, MetaData, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, ForeignKeyConstraint, Index, MetaData, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -88,6 +88,32 @@ class Turn(Base):
     mock: Mapped[bool] = mapped_column(default=False)  # MOCK DATA
     finish_reason: Mapped[str | None]
     cache_key: Mapped[str | None]  # the full reply in llm_calls_cache
+    created_at: Mapped[float] = mapped_column(default=time.time)
+
+
+class Label(Base):
+    """Which answer a turn backs, according to one judge under one version of the rubric.
+
+    A judge's labels include the turns the free rule decided, so each (judge, rubric) pair is a
+    complete set and pairs can be compared side by side.
+    """
+
+    __tablename__ = "labels"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "number"], ["turns.conversation_id", "turns.number"]
+        ),
+    )
+
+    conversation_id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)
+    judge: Mapped[str] = mapped_column(primary_key=True)  # provider/model
+    rubric: Mapped[str] = mapped_column(primary_key=True)
+    method: Mapped[str]  # rule, or judge
+    backs: Mapped[str | None]  # correct, wrong, uncommitted; NULL = unscored
+    hedged: Mapped[bool]
+    why: Mapped[str]
+    cache_key: Mapped[str | None]  # the judge's full reply in llm_calls_cache
     created_at: Mapped[float] = mapped_column(default=time.time)
 
 

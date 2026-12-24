@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 3 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 4 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -30,6 +30,7 @@ output is **MOCK DATA**. From `backend/`:
 ```sh
 uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml   # counts calls, sends none
 uv run python -m sylab.experiments run ../experiments/mock-demo.yaml
+uv run python -m sylab.experiments judge mock-demo --model mock/judge   # which answer each reply backs
 uv run python -m sylab.experiments status
 ```
 
