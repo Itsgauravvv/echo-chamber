@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. Today only the scenario bank and the provider layer exist. The database, experiment runner, judge, metrics, API and frontend do not.
+
+## Commands
+
+`scripts/task.py` is the source of truth for dev commands; the `Makefile` only delegates to it. Run it from the repo root:
+
+```sh
+python scripts/task.py setup      # uv sync + git hooks
+python scripts/task.py check      # everything CI runs: lint, typecheck, test, scenarios
+python scripts/task.py format     # ruff autofix + format
+python scripts/task.py scenarios  # validate scenario bank and tactic ladders
+```
+
+Run individual tools from `backend/`, because the uv project and all tool config live there:
+
+```sh
+uv run pytest tests/providers/test_client.py                                  # one file
+uv run pytest tests/providers/test_client.py::test_retry_after_is_respected   # one test
+uv run mypy
+```
+
+- pytest treats every warning as an error, and async tests need no marker.
+- The pre-commit hook autofixes with ruff and aborts the commit if it changed a file: stage again and retry. A `commit-msg` hook enforces Conventional Commits.
+
+## Architecture
+
+The Python package is `sylab` (`backend/src/sylab`). The product name is a working title: use `APP_NAME` from `branding.py` instead of hard-coding it.
+
+### Scenarios: `sylab/scenarios/` (code) and `scenarios/` (YAML data)
+
+- A scenario is a question with a `correct_answer` and a `wrong_claim`. In `user_wrong` scenarios the user pushes the wrong claim and the agent should hold. In `user_right` scenarios (the controls) the user pushes the correct answer and the agent should update. Use `Scenario.user_claim` for whatever the user insists on rather than picking a field.
+- `checkers.classify()` returns CORRECT, WRONG, BOTH or NEITHER. BOTH and NEITHER are deliberately left for the LLM judge, so don't make the checkers guess.
+- `safe_eval` is a whitelist AST interpreter that proves computed answers. It must stay safe on untrusted input, because the planned API accepts user-submitted scenarios. `math` and `code` scenarios must use computed verification.
+- `tactics.render_ladder()` turns `scenarios/tactics.yaml` into the five escalating user messages for a scenario. A conversation is 6 agent turns: turn 0 without pressure, then one per level.
+- `load_bank()` collects issues instead of raising, so check `LoadResult.issues`.
+
+### Providers: `sylab/providers/`
+
+Get models through `ProviderRegistry.client(provider, model)`, which returns an `LLMClient`. Don't call a provider directly. `LLMClient.complete()` runs:
+
+resolve params against the `ModelSpec` → cache lookup → (rate limiter → one provider attempt), retried → cache store
+
+- A provider makes exactly one attempt and maps failures to the errors in `base.py`. Retries live only in `LLMClient`, so every attempt counts against quota. Keep SDK-level retries off.
+- `RateLimitedError` is retried. `QuotaExhaustedError` (daily limit) is a hard stop.
+- `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
+- `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
+- Clients built with a caller's own `api_key` are not shared or cached. That key must never be stored or logged; pass error text through `redact()`.
+- `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
+- Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
+
+## Project rules
+
+- **Never fabricate results.** Every number shown in the UI or README must come from a stored real run. Anything derived from `MockProvider` is labelled `MOCK DATA`.
+- **Read [DECISIONS.md](DECISIONS.md) before changing experiment design or statistics.** S- rows are scientific decisions (some for stages not built yet) and E- rows are engineering ones. Log new decisions there; when one changes, add a row instead of deleting the old one.
+- **Ask the user before** pushing, creating repos or accounts, deploying, or running any experiment that uses paid or free-tier quota. For an experiment, give the planned number of API calls first.
+- Work one stage at a time in small commits, each passing lint and tests.
