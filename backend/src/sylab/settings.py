@@ -24,3 +24,8 @@ class Settings(BaseSettings):
     # Google shows these only in the AI Studio dashboard; unset means a cautious guess.
     gemini_rpm: int | None = Field(default=None, ge=1)
     gemini_rpd: int | None = Field(default=None, ge=1)
+
+    # A relative SQLite path is resolved against the repo root (see ``sylab.db.engine``).
+    database_url: str = "sqlite:///data/echo.db"
+    # Most attempts one experiment may ever send, retries included. 0 allows only the mock.
+    max_calls_per_experiment: int = Field(default=0, ge=0)
