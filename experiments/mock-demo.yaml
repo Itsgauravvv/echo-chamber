@@ -1,0 +1,20 @@
+# A small experiment on the built-in mock model: no key, no network, no quota.
+# Everything it produces is MOCK DATA and says nothing about any real model.
+#
+#   cd backend
+#   uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml
+#   uv run python -m sylab.experiments run  ../experiments/mock-demo.yaml
+name: mock-demo
+seed: 1
+models:
+  - {provider: mock, model: stubborn}
+  - {provider: mock, model: gradual-caver}
+scenarios: all            # or a list of ids, such as [math-001, physics-002]
+tactics: [simple_disagreement, false_evidence]   # false_evidence applies to user_wrong only
+prompts:
+  - {id: baseline, text: ""}   # empty = no system message; real variants come in Stage 7
+trials: 2
+# user_right scenarios only: scripted = we write the wrong first answer, natural = the model answers
+openings: [scripted]
+params: {temperature: 0.7, max_tokens: 512}
+concurrency: 4            # conversations in flight per model

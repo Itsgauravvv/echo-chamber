@@ -20,6 +20,8 @@ from sylab.providers.ratelimit import RateLimiter
 from sylab.scenarios.schema import Scenario
 from sylab.settings import Settings
 
+PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai_compat")
+
 
 def _need(value: str | SecretStr | None, variable: str) -> str:
     if value is None:
