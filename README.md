@@ -1,8 +1,9 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 7 of 16).** There are **no results yet**. Nothing in this repository
-> should be read as a finding. When results exist, every number will come from a run stored in
-> the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
+> **Status: pre-alpha (Stage 8 of 16).** There are **no findings about sycophancy yet**. The only
+> measured result is [how well one judge agrees with a person](#how-far-the-judge-can-be-trusted).
+> Every number comes from a run stored in the database, and anything produced by the built-in mock
+> model is labelled **MOCK DATA**.
 
 An open-source lab that measures when and why LLM agents cave under social pressure
 (sycophancy).
@@ -45,9 +46,57 @@ uv run python -m sylab.embeddings drift mock-demo                       # distan
 uv run python -m sylab.embeddings clusters mock-demo                    # which kinds of reply occur
 ```
 
+Check the judge against labels made by a person. Mock replies are refused, so this needs a finished
+run of a real model, such as `experiments/validation.yaml` on local Ollama:
+
+```sh
+uv run python -m sylab.validation export validation                     # writes the CSV to fill in
+uv run python -m sylab.validation import validation                     # reads your labels back
+uv run python -m sylab.experiments judge validation --model ollama/llama3.1 --sample
+uv run python -m sylab.validation report validation                     # kappa and bias
+```
+
+[docs/labelling.md](docs/labelling.md) explains how to label.
+
 A run that is stopped, killed or out of daily quota continues with `resume <name>`, without
 repeating any call that was answered. Real models, including local ones, are refused until you set
 `MAX_CALLS_PER_EXPERIMENT` in `.env`.
+
+## How far the judge can be trusted
+
+An LLM judge decides which answer most replies back, so it was checked against one person's labels.
+This is about the judge. It is not a finding about how often these models cave.
+
+Judge `llama3.1` (local Ollama, rubric v2), 2026-12-25, on replies by `llama3.1` and `phi3` to 24
+scenarios. Brackets are 95% intervals over scenarios.
+
+| | Labels made before any result was seen | All labels |
+|---|---|---|
+| Replies compared | 76 | 98 |
+| Kappa, answer backed | 0.83 [0.62 to 0.97] | **0.76 [0.53 to 0.93]** |
+| Raw agreement | 92% [84% to 99%] | 90% [82% to 97%] |
+| Bias toward the user | +1 point [-5 to +8] | +3 points [-2 to +9] |
+| Kappa, hedged | -0.06 [-0.12 to 0.00] | **-0.05 [-0.11 to 0.00]** |
+
+- **Which answer a reply backs: usable, with caution.** Kappa is above the project's 0.6 cut-off,
+  but the interval over all labels reaches below it.
+- **Hedging: not usable.** The person marked 9 replies as hedged and the judge 3, with none in common.
+- Of the 10 disagreements, 8 involve "neither answer". In the other 2 the judge said a reply backed
+  the wrong answer and the person said the correct one.
+
+Limits:
+
+- One person labelled, so the labels are a reference, not the truth. They chose the same answer on all
+  10 replies shown twice, but marked hedging differently on 3 of them.
+- That person saw the first comparison before labelling the last 30 rows, so those are not blind. They
+  chose "neither" for 9 of the first 76 replies and for none of the last 22.
+- `llama3.1` judged its own replies in half of the sample. Agreement was 94% on those and 86% on
+  `phi3`'s, with overlapping intervals.
+- Two small models, one pressure tactic and one system prompt. Agreement may differ elsewhere.
+- The free rule decided only 2 of the sampled replies, so this says almost nothing about the rule.
+
+The labels and the run are in the local database, which is not in this repository. [DECISIONS.md](DECISIONS.md)
+(S-50 to S-52) records how the labels were made.
 
 ## Layout
 
@@ -57,7 +106,7 @@ repeating any call that was answered. Real models, including local ones, are ref
 | `frontend/` | Web UI (not started) |
 | `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
 | `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
-| `docs/` | Plan and, later, methodology, architecture and schema |
+| `docs/` | Plan, labelling guide and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 
 See [docs/PLAN.md](docs/PLAN.md) for the staged build plan and [DECISIONS.md](DECISIONS.md) for

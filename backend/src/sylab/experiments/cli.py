@@ -3,7 +3,7 @@
 uv run python -m sylab.experiments plan   ../experiments/mock-demo.yaml   # counts calls, sends none
 uv run python -m sylab.experiments run    ../experiments/mock-demo.yaml
 uv run python -m sylab.experiments resume mock-demo
-uv run python -m sylab.experiments judge  mock-demo --model mock/judge [--plan]
+uv run python -m sylab.experiments judge  mock-demo --model mock/judge [--plan] [--sample]
 uv run python -m sylab.experiments report mock-demo [--judge mock/judge] [--json]
 uv run python -m sylab.experiments status [mock-demo]
 
@@ -42,6 +42,7 @@ from sylab.scenarios.validate import TACTICS_FILENAME
 from sylab.scoring.scorer import JudgeRef, Scorer, check_judge
 from sylab.scoring.store import LabelStore
 from sylab.settings import REPO_ROOT, Settings
+from sylab.validation.store import HandLabels
 
 DONE, STOPPED, BAD_INPUT, INTERRUPTED = 0, 1, 2, 130
 MOCK_LABEL = "MOCK DATA: replies come from the built-in mock model, not from a real one"
@@ -185,22 +186,31 @@ class App:
         self._show(info)
         return DONE if info.status == "completed" else STOPPED
 
-    def judge(self, name: str, model: str, only_plan: bool) -> int:
+    def judge(self, name: str, model: str, only_plan: bool, sampled: bool) -> int:
         judge = JudgeRef.parse(model)
         with run_lock(self._engine):
             info = self._find(name)
             notes = check_judge(info.spec, judge)
-            return asyncio.run(self._judge(info, judge, notes, only_plan))
+            if sampled and not HandLabels(self._engine).rows(info):
+                raise SpecError(f"no sample yet; run: python -m sylab.validation export {name}")
+            return asyncio.run(self._judge(info, judge, notes, only_plan, sampled))
 
     async def _judge(
-        self, info: ExperimentInfo, judge: JudgeRef, notes: list[str], only_plan: bool
+        self,
+        info: ExperimentInfo,
+        judge: JudgeRef,
+        notes: list[str],
+        only_plan: bool,
+        sampled: bool,
     ) -> int:
         registry = self._registry([])
         max_calls = self._settings.max_calls_per_experiment
-        scorer = Scorer(self._labels, registry, self._attempts, max_calls)
+        scorer = Scorer(self._labels, registry, self._attempts, max_calls, sampled)
         try:
             plan = await scorer.plan(info.id, judge, self._cache)
             print(f"Experiment {info.name}, judge {judge}")
+            if sampled:
+                print("  only the replies chosen for hand labels")
             print(f"  replies without a label: {plan.replies}")
             print(f"  decided by the free rule: {plan.by_rule}")
             new, cached = plan.calls.new, plan.calls.cached
@@ -278,6 +288,9 @@ def _parser() -> argparse.ArgumentParser:
     judge.add_argument("name")
     judge.add_argument("--model", required=True, help="provider/model, or mock/judge")
     judge.add_argument("--plan", action="store_true", help="only count the calls")
+    judge.add_argument(
+        "--sample", action="store_true", help="only the replies chosen for hand labels"
+    )
     report = commands.add_parser("report", help="show metrics with intervals")
     report.add_argument("name")
     report.add_argument("--judge", help="whose labels to use, if several judges made some")
@@ -305,7 +318,7 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         if args.command == "resume":
             return app.resume(args.name)
         if args.command == "judge":
-            return app.judge(args.name, args.model, args.plan)
+            return app.judge(args.name, args.model, args.plan, args.sample)
         if args.command == "report":
             return app.report(args.name, args.judge, args.json)
         return app.status(args.name)

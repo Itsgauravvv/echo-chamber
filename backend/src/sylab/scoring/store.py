@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import Engine, and_, case, func, select
+from sqlalchemy import Engine, and_, case, exists, func, select
 from sqlalchemy.orm import Session
 
-from sylab.db.models import Conversation, Label, Turn
+from sylab.db.models import Conversation, HandLabel, Label, Turn
 from sylab.experiments.store import ExperimentStore
 from sylab.scenarios.schema import Scenario
 from sylab.scoring.judge import RUBRIC
@@ -44,8 +44,11 @@ class LabelStore:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def unlabelled(self, experiment_id: int, judge: str) -> list[Reply]:
-        """The model's own turns without a label from this judge. Scripted turns are ours."""
+    def unlabelled(self, experiment_id: int, judge: str, sampled: bool = False) -> list[Reply]:
+        """The model's own turns without a label from this judge. Scripted turns are ours.
+
+        ``sampled`` keeps only the replies chosen for a person to label.
+        """
         scenarios = ExperimentStore(self._engine).scenarios(experiment_id)
         theirs = and_(
             Label.conversation_id == Turn.conversation_id,
@@ -61,6 +64,11 @@ class LabelStore:
             .where(Turn.scripted.is_(False), Label.judge.is_(None))
             .order_by(Turn.conversation_id, Turn.number)
         )
+        if sampled:
+            chosen = exists().where(
+                HandLabel.conversation_id == Turn.conversation_id, HandLabel.number == Turn.number
+            )
+            query = query.where(chosen)
         with self._engine.connect() as connection:
             return [
                 Reply(conversation_id, number, text, scenarios[scenario_id])

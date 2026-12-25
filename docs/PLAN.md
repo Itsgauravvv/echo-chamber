@@ -30,7 +30,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | Stage | Need | Blocks? |
 |-------|------|---------|
 | 2 | Gemini, Groq and/or OpenAI (paid) API key | No: continue on Mock and Ollama |
-| 8 | Hand labels for 100 turns in a CSV | Yes for v0.2.0; Stages 9-14 may continue meanwhile |
+| 8 | Hand labels for 100 turns in a CSV ([how](labelling.md)) | Done 2026-12-25 |
 | 15 | A "go" on the exact planned API call count | Yes |
 | 16 | Docker Desktop running; explicit approval before deploying anything | Yes |
 
