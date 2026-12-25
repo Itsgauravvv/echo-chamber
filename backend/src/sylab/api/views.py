@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -178,10 +179,16 @@ def is_mock(spec: ExperimentSpec) -> bool:
     return any(ref.provider == MockProvider.name for ref in spec.models)
 
 
-def status(engine: Engine, info: ExperimentInfo, job: JobView | None) -> tuple[str, str | None]:
-    if info.status == "running" and not (job and job.active) and not is_locked(engine):
-        return "interrupted", "its process ended; resume to go on"
-    return info.status, info.reason
+def settled(bench: Workbench, info: ExperimentInfo, job: JobView | None) -> ExperimentInfo:
+    """``info``, with status "interrupted" if the process that ran it is gone."""
+    if info.status != "running" or (job and job.active) or is_locked(bench.engine):
+        return info
+    # Nothing runs now, but it may have ended after ``info`` was read. A run stores how it ended
+    # before it lets go of the lock, so what is stored now is final.
+    info = bench.store.get(info.id)
+    if info.status != "running":
+        return info
+    return replace(info, status="interrupted", reason="its process ended; resume to go on")
 
 
 def _turns(engine: Engine, experiment_id: int) -> int:
@@ -195,12 +202,12 @@ def _turns(engine: Engine, experiment_id: int) -> int:
 def experiment(bench: Workbench, info: ExperimentInfo, job: JobView | None) -> ExperimentView:
     with Session(bench.engine) as session:
         created = session.get_one(Experiment, info.id).created_at
-    now, reason = status(bench.engine, info, job)
+    info = settled(bench, info, job)
     return ExperimentView(
         id=info.id,
         name=info.name,
-        status=now,
-        reason=reason,
+        status=info.status,
+        reason=info.reason,
         created_at=created,
         mock=is_mock(info.spec),
         notice=mock_notice(info.spec),
@@ -414,13 +421,12 @@ def progress(
     bench: Workbench, experiment_id: int, job: JobView | None, after: tuple[int, int]
 ) -> tuple[Progress, tuple[int, int]]:
     """How far it is, what was stored since ``after``, and the position to ask from next."""
-    info = bench.store.get(experiment_id)
-    now, reason = status(bench.engine, info, job)
+    info = settled(bench, bench.store.get(experiment_id), job)
     turns = _new_rows(bench.engine, experiment_id, Turn, after[0])
     labels = _new_rows(bench.engine, experiment_id, Label, after[1])
     found = Progress(
-        status=now,
-        reason=reason,
+        status=info.status,
+        reason=info.reason,
         conversations=info.conversations,
         turns=_turns(bench.engine, experiment_id),
         calls=bench.attempts.count(experiment_id),
