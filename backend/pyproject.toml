@@ -1,6 +1,6 @@
 [project]
 name = "sylab"
-version = "0.2.0"
+version = "0.3.0"
 description = "Backend for Echo Chamber: an open-source lab that measures when LLM agents cave under social pressure."
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }

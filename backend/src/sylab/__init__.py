@@ -1,3 +1,3 @@
 """sylab: the sycophancy-lab engine behind Echo Chamber."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
