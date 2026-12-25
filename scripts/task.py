@@ -74,6 +74,10 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
         "List scenario questions that look alike (needs Ollama with embeddinggemma)",
         [uv("python", "-m", "sylab.embeddings", "dedup")],
     ),
+    "api": (
+        "Serve the API on http://127.0.0.1:8000 (its pages are listed at /docs)",
+        [uv("python", "-m", "sylab.api")],
+    ),
     "check": (
         "Everything CI runs: lint, typecheck, test, scenarios",
         ["lint", "typecheck", "test", "scenarios"],

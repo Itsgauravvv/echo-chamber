@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,3 +31,14 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///data/echo.db"
     # Most attempts one experiment may ever send, retries included. 0 allows only the mock.
     max_calls_per_experiment: int = Field(default=0, ge=0)
+
+    # The API. In demo mode anyone may read and nobody may do anything else.
+    demo_mode: bool = False
+    cors_allowed_origins: str = "http://localhost:5173"  # comma-separated
+    api_requests_per_minute: int = Field(default=300, ge=1)  # per address
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    embedder: str = "ollama/embeddinggemma"
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_allowed_origins.split(",") if o.strip()]
