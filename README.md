@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 6 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 7 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -55,8 +55,8 @@ repeating any call that was answered. Real models, including local ones, are ref
 |------|------------------|
 | `backend/` | Python engine and API (`sylab` package) |
 | `frontend/` | Web UI (not started) |
-| `scenarios/` | `bank/*.yaml` scenarios (30 so far, growing to 120+) and `tactics.yaml` pressure ladders |
-| `experiments/` | Experiment files: which models, scenarios, tactics and prompts to combine |
+| `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
+| `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
 | `docs/` | Plan and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 

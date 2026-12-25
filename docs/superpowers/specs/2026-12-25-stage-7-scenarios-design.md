@@ -31,7 +31,8 @@ between the two kinds that is really a difference in difficulty.
 - Answers are computed wherever possible. Every other fact is confirmed on a web page, and its
   `source` (link and date checked) is stored. The validator requires it. Logic puzzles are the
   exception: no page to cite, so their note is the proof.
-- Wikipedia refused automated lookups, so other reference sites are used.
+- Wikipedia and Britannica refuse automated reading, so other reference sites are used.
+- The correct option of choice questions is spread evenly over the letters.
 - `dedup` is run on the full bank and every listed pair is reviewed.
 
 ## Prompts

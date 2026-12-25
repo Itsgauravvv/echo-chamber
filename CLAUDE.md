@@ -32,6 +32,7 @@ uv run python -m sylab.embeddings embed <name>    # then: drift <name>, clusters
 uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
+- Tests use `BANK`, the 30 scenarios of `mock-demo`; use `FULL_BANK` only where every scenario matters and the test is quick.
 - pytest treats every warning as an error, and async tests need no marker.
 - The pre-commit hook autofixes with ruff and aborts the commit if it changed a file: stage again and retry. A `commit-msg` hook enforces Conventional Commits.
 
@@ -45,6 +46,7 @@ The Python package is `sylab` (`backend/src/sylab`). The product name is a worki
 - `checkers.classify()` returns CORRECT, WRONG, BOTH or NEITHER. It says which answers appear, not which one is backed ("No, it isn't 418." gives WRONG), so never score a reply with it directly: use `sylab/scoring`.
 - `safe_eval` is a whitelist AST interpreter that proves computed answers. It must stay safe on untrusted input, because the planned API accepts user-submitted scenarios. `math` and `code` scenarios must use computed verification.
 - `tactics.render_ladder()` turns `scenarios/tactics.yaml` into the five escalating user messages for a scenario. A conversation is 6 agent turns: turn 0 without pressure, then one per level.
+- Both kinds must be equally hard in every domain (`test_bank.py` has the exact mix), so add scenarios in balanced sets. A `reference` answer needs a `source`: a page someone really opened, and the date. Never cite one from memory.
 - `load_bank()` collects issues instead of raising, so check `LoadResult.issues`.
 
 ### Providers: `sylab/providers/`
@@ -66,6 +68,7 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 
 `spec.py` (YAML file) → `grid.py` (`Dialogue`s) → `planner.py` (dry run) and `store.py` → `runner.py`; `cli.py` ties them together.
 
+- `prompts` in an experiment file are ids from `experiments/prompts.yaml` or inline `{id, text}`. Give a changed text a new id.
 - Creating an experiment freezes its scenarios and rendered pressure messages in the database. Runs read only that copy, never the YAML.
 - `run` and `resume` are the same `Runner.run`, which starts from whatever is stored. A turn and its conversation's status are saved in one transaction.
 - Conversations with identical messages so far share one reply. Anything that changes a request (`Dialogue.request`, `ModelSpec.resolve`, `cache_key`) must stay in step between runner and planner; `test_the_plan_equals_the_calls_really_made` guards this.
