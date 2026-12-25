@@ -127,7 +127,7 @@ class App:
             for place in hit.places[:PLACES]:
                 print(f"   {_place(place)}")
             if len(hit.places) > PLACES:
-                print(f"   and {len(hit.places) - PLACES} more places")
+                print(f"   and in {len(hit.places) - PLACES} other place(s)")
         self._show_missing(sum(r.text not in vectors for r in replies if not r.scripted))
         return DONE
 

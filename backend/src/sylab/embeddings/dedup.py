@@ -10,7 +10,7 @@ import numpy as np
 from sylab.embeddings.embedder import Embedder
 from sylab.scenarios.schema import Scenario
 
-# In a trial, paraphrases scored 0.78 or more and different questions up to 0.78 (E-51).
+# In a trial, paraphrases scored 0.78 or more and different questions up to 0.78 (E-50).
 SIMILAR = 0.75
 
 
