@@ -30,8 +30,19 @@ class Experiment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
     spec: Mapped[dict[str, Any]]
-    status: Mapped[str] = mapped_column(default="pending")  # pending, running, paused, completed
+    # pending, running, paused, completed, cancelled
+    status: Mapped[str] = mapped_column(default="pending")
     reason: Mapped[str | None]  # why it is paused
+    created_at: Mapped[float] = mapped_column(default=time.time)
+
+
+class CustomScenario(Base):
+    """A scenario added through the API. The bank itself is in the YAML files."""
+
+    __tablename__ = "custom_scenarios"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    data: Mapped[dict[str, Any]]
     created_at: Mapped[float] = mapped_column(default=time.time)
 
 

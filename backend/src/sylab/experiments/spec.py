@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -152,13 +152,18 @@ def _check_ids(prompts: Sequence[Prompt]) -> None:
         raise SpecError(f"prompt id(s) {taken} mean another text in prompts.yaml; rename them")
 
 
-def load_spec(path: Path) -> ExperimentSpec:
-    data = _read(path)
+def parse_spec(data: Mapping[str, Any], where: str) -> ExperimentSpec:
+    """Validate an experiment that may name library prompts by id."""
+    data = dict(data)
     if "prompts" in data:
         data["prompts"] = _fill_in(data["prompts"])
     try:
         spec = ExperimentSpec.model_validate(data)
     except ValidationError as exc:
-        raise SpecError(f"{path}: {_describe(exc)}") from exc
+        raise SpecError(f"{where}: {_describe(exc)}") from exc
     _check_ids(spec.prompts)
     return spec
+
+
+def load_spec(path: Path) -> ExperimentSpec:
+    return parse_spec(_read(path), str(path))

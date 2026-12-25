@@ -15,6 +15,7 @@ from sylab.experiments.spec import ExperimentSpec, SpecError
 from sylab.providers.base import Completion
 from sylab.scenarios.schema import Scenario
 
+CANCELLED = "cancelled"  # given up on purpose, and never resumed
 OPEN = ("pending", "failed")  # conversations a run still has to finish
 
 

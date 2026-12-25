@@ -71,6 +71,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-50 | The first labels for rows 1-40 were thrown out and those rows labelled again, before any judge ran. The person was told why, but not which rows looked wrong. | 37 of the 40 matched the true answer and repeated questions always got one label, so they answered the question instead of saying what the reply backs. The instructions given in chat had made that easy to do. |
 | S-51 | Results are given twice: for the 80 rows labelled before any result was seen, and for all 110. | The person was shown the first comparison, including that most disagreements were about "neither", and then labelled rows 81-110. They chose "neither" for 9 of the 76 earlier replies and none of the 22 later ones. That may be chance or influence. From now on, no report before the sheet is finished. |
 | S-52 | `llama3.1` with rubric v2 may be used for which answer a reply backs (kappa 0.76 [0.53 to 0.93]), but not for hedging (-0.05 [-0.11 to 0.00]). The judge prompt is not tuned on these disagreements. | S-49 marks a judge by its kappa, not its interval, so reports mark only the hedging numbers as weak. Since the interval reaches below 0.6, the interval must be quoted with the kappa. Tuning on these labels would use up the test. |
+| S-53 | Results from two experiments compare only with the same judge and rubric, and if the shared scenarios are unchanged. Every other difference between the sides (model, prompt, tactic, settings) is listed with the result. | Different judges or questions would look like a difference between models. With two differences at once, neither explains the result. |
 
 ## Engineering decisions
 
@@ -137,6 +138,13 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-59 | 8 | `judge --sample` sends only the replies chosen for hand labels. | Testing another judge then takes at most 100 calls, one day of Groq's free quota. |
 | E-60 | 8 | `experiments/validation.yaml` supplies the replies: two local models, 24 scenarios, tactic `mixed`, 272 calls. | No API key exists yet, and labelling must not wait for one. It is not a finding about those models. |
 | E-61 | 8 | The person labelled in a local HTML form with the sheet's own columns and pasted the answers into chat. Claude Code copied them into the CSV and checked that they matched. The first 17 of the discarded labels were given in chat, one reply at a time. | A CSV with long replies was hard to work in. The form is git-ignored, not a tool of this project. |
+| E-62 | 9 | A public copy (`DEMO_MODE=true`) is read-only. Otherwise the API answers only requests from and addressed to this computer, and changes only from our own website. Running with a visitor's key on a public server may come in Stage 16. | The user's choice. There are no accounts, and any web page can send requests to `localhost`. |
+| E-63 | 9 | Replaces the part of E-27 about callers' keys: such a run uses the reply store and counts toward the experiment's cap, but not toward our own daily quota. The key itself stays in memory. | Without the store, tactics would not share their opening (S-18) and a run would send more calls than planned. |
+| E-64 | 9 | Real calls need a `max_calls` in the request. `MAX_CALLS_PER_EXPERIMENT` applies as well, unless the caller's key pays for all of them. | A click must not spend quota nobody agreed to. |
+| E-65 | 9 | One background job, in its own thread, under the command line's lock. Progress is read from the database, by row number. | Storing replies would hold up requests. The page can follow any run, and reconnect without missing a reply. |
+| E-66 | 9 | Added scenarios have their own table and ids from 900, and `all` leaves them out. Short answers are given as phrases, never as patterns. `safe_eval` now also limits text and nested lists. | Closes the open point in E-19. `all` must stay balanced (S-40). A one-line expression could use tens of megabytes. Whether a question is harmless is not checked. |
+| E-67 | 9 | The snapshot stores the API's own answers, under the same paths. | The website then needs one way to read both, and they cannot drift apart. |
+| E-68 | 9 | FastAPI's own event streams and size limit are used instead of `sse-starlette`. | One dependency less. |
 
 ## Open items
 

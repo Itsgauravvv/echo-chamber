@@ -18,43 +18,23 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-import yaml
 from sqlalchemy import Engine
 
-from sylab.db.attempts import DatabaseAttemptLog
-from sylab.db.cache import DatabaseCache
 from sylab.db.engine import open_database, resolve_url
-from sylab.db.lock import RunLockedError, run_lock
-from sylab.experiments.grid import Dialogue, Grid, build_grid
-from sylab.experiments.planner import ModelPlan, Plan, make_plan
+from sylab.db.lock import RunLockedError, is_locked, run_lock
+from sylab.experiments.planner import ModelPlan, Plan
 from sylab.experiments.runner import Runner
+from sylab.experiments.service import Workbench, mock_notice
 from sylab.experiments.spec import ExperimentSpec, SpecError, load_spec
-from sylab.experiments.store import ExperimentInfo, ExperimentStore
+from sylab.experiments.store import CANCELLED, ExperimentInfo
 from sylab.metrics.render import render
 from sylab.metrics.report import build_report
 from sylab.providers.base import ProviderError
-from sylab.providers.mock import MockProvider
-from sylab.providers.registry import ProviderRegistry
-from sylab.scenarios.loader import load_bank
-from sylab.scenarios.schema import Scenario
-from sylab.scenarios.tactics import load_ladders
-from sylab.scenarios.validate import TACTICS_FILENAME
 from sylab.scoring.scorer import JudgeRef, Scorer, check_judge
-from sylab.scoring.store import LabelStore
 from sylab.settings import REPO_ROOT, Settings
 from sylab.validation.store import HandLabels
 
 DONE, STOPPED, BAD_INPUT, INTERRUPTED = 0, 1, 2, 130
-MOCK_LABEL = "MOCK DATA: replies come from the built-in mock model, not from a real one"
-
-
-def _mock_label(spec: ExperimentSpec) -> str:
-    mocks = [ref for ref in spec.models if ref.provider == MockProvider.name]
-    if not mocks:
-        return ""
-    if len(mocks) == len(spec.models):
-        return MOCK_LABEL
-    return f"{MOCK_LABEL} (only for: {', '.join(m.model for m in mocks)})"
 
 
 def _days(plan: ModelPlan) -> str:
@@ -66,62 +46,27 @@ def _days(plan: ModelPlan) -> str:
 
 class App:
     def __init__(self, engine: Engine, settings: Settings, scenarios: Path) -> None:
+        self._bench = Workbench(engine, settings, scenarios)
         self._settings = settings
-        self._scenarios = scenarios
         self._engine = engine
-        self._store = ExperimentStore(engine)
-        self._attempts = DatabaseAttemptLog(engine)
-        self._cache = DatabaseCache(engine)
-        self._labels = LabelStore(engine)
-
-    def _registry(self, scenarios: Sequence[Scenario]) -> ProviderRegistry:
-        return ProviderRegistry(self._settings, scenarios, self._cache, self._attempts)
-
-    def _grid(self, spec: ExperimentSpec) -> Grid:
-        bank = load_bank(self._scenarios)
-        if bank.issues:
-            raise SpecError("; ".join(map(str, bank.issues)))
-        try:
-            book = load_ladders(self._scenarios / TACTICS_FILENAME)
-        except (OSError, ValueError, yaml.YAMLError) as exc:
-            raise SpecError(f"cannot read the tactic ladders: {exc}") from exc
-        return build_grid(spec, bank.scenarios, book)
-
-    def _plan(self, spec: ExperimentSpec, dialogues: Sequence[Dialogue]) -> Plan:
-        spec_for = self._registry([]).spec
-        return asyncio.run(make_plan(dialogues, spec.params, spec_for, self._cache))
+        self._store = self._bench.store
+        self._attempts = self._bench.attempts
+        self._labels = self._bench.labels
 
     def _show_plan(self, spec: ExperimentSpec, plan: Plan, skipped: int = 0) -> None:
         print(f"Experiment {spec.name}")
-        if label := _mock_label(spec):
+        if label := mock_notice(spec):
             print(label)
         print(f"\n{'model':<32}{'conversations':>14}{'new calls':>11}{'cached':>8}{'days':>10}")
         for m in plan.models:
             name = f"{m.spec.provider}/{m.spec.model}"
             print(f"{name:<32}{m.conversations:>14}{m.new:>11}{m.cached:>8}{_days(m):>10}")
         for m in plan.models:
-            for note in [*m.notes, *self._limit_notes(m)]:
+            for note in [*m.notes, *self._bench.limit_notes(m)]:
                 print(f"note, {m.spec.model}: {note}")
         if skipped:
             print(f"{skipped} conversation(s) skipped: that tactic does not suit the scenario")
         print(f"\nCalls to real providers: {plan.new_real_calls}, plus any retries")
-
-    def _limit_notes(self, plan: ModelPlan) -> list[str]:
-        limits = plan.spec.limits
-        if plan.spec.provider == "openai":
-            if plan.max_cost is None:
-                return ["this is a paid API and the model's price is not known to this tool"]
-            return [
-                f"paid API: at most about ${plan.max_cost:.2f} before retries "
-                f"(list price checked {plan.spec.verified})"
-            ]
-        if plan.spec.provider == "gemini" and self._settings.gemini_rpd is None:
-            return [f"Google publishes no free limits; days assume a guess of {limits.rpd} a day"]
-        if plan.spec.provider == "openai_compat":
-            return ["its rate limits are unknown to this tool, so days are not estimated"]
-        if plan.days is not None:
-            return [f"days assume a quota of {limits.rpd} requests a day, unused so far"]
-        return []
 
     def _may_send(self, needed: int, used: int) -> bool:
         """Whether the call cap leaves room for ``needed`` calls to real providers, or some."""
@@ -141,8 +86,8 @@ class App:
 
     def plan(self, path: Path) -> int:
         spec = load_spec(path)
-        grid = self._grid(spec)
-        self._show_plan(spec, self._plan(spec, grid.dialogues), grid.skipped)
+        grid = self._bench.grid(spec)
+        self._show_plan(spec, self._bench.plan(spec, grid.dialogues), grid.skipped)
         return DONE
 
     def run(self, path: Path) -> int:
@@ -152,8 +97,8 @@ class App:
                 f"experiment {spec.name!r} already exists. Continue it with "
                 f"'resume {spec.name}', or choose another name"
             )
-        grid = self._grid(spec)
-        plan = self._plan(spec, grid.dialogues)
+        grid = self._bench.grid(spec)
+        plan = self._bench.plan(spec, grid.dialogues)
         self._show_plan(spec, plan, grid.skipped)
         if not self._may_send(plan.new_real_calls, used=0):
             return STOPPED
@@ -163,9 +108,11 @@ class App:
     def resume(self, name: str) -> int:
         with run_lock(self._engine):
             info = self._find(name)
-            dialogues = [item.dialogue for item in self._store.unfinished(info.id)]
+            if info.status == CANCELLED:
+                raise SpecError(f"{name!r} was cancelled, which cannot be undone")
+            dialogues = self._bench.remaining(info.id)
             if dialogues:
-                plan = self._plan(info.spec, dialogues)
+                plan = self._bench.plan(info.spec, dialogues)
                 self._show_plan(info.spec, plan)
                 if not self._may_send(plan.new_real_calls, self._attempts.count(info.id)):
                     return STOPPED
@@ -173,7 +120,7 @@ class App:
 
     def _execute(self, experiment_id: int, name: str) -> int:
         async def hold() -> ExperimentInfo:
-            registry = self._registry(list(self._store.scenarios(experiment_id).values()))
+            registry = self._bench.registry(list(self._store.scenarios(experiment_id).values()))
             max_calls = self._settings.max_calls_per_experiment
             try:
                 runner = Runner(self._store, registry, self._attempts, max_calls)
@@ -203,11 +150,11 @@ class App:
         only_plan: bool,
         sampled: bool,
     ) -> int:
-        registry = self._registry([])
+        registry = self._bench.registry()
         max_calls = self._settings.max_calls_per_experiment
         scorer = Scorer(self._labels, registry, self._attempts, max_calls, sampled)
         try:
-            plan = await scorer.plan(info.id, judge, self._cache)
+            plan = await scorer.plan(info.id, judge, self._bench.cache)
             print(f"Experiment {info.name}, judge {judge}")
             if sampled:
                 print("  only the replies chosen for hand labels")
@@ -216,7 +163,7 @@ class App:
             new, cached = plan.calls.new, plan.calls.cached
             print(f"  new judge calls: {new}, plus any retries ({cached} cached)")
             print(f"  days: {_days(plan.calls)}")
-            for note in [*notes, *plan.calls.notes, *self._limit_notes(plan.calls)]:
+            for note in [*notes, *plan.calls.notes, *self._bench.limit_notes(plan.calls)]:
                 print(f"note: {note}")
             if only_plan:
                 return DONE
@@ -253,7 +200,7 @@ class App:
             backs = ", ".join(f"{count} {name}" for name, count in s.backs.items())
             print(f"  labels by {s.judge} (rubric {s.rubric}): {backs}, {s.unscored} unscored")
             print(f"    {s.hedged} hedged; {s.by_rule} by the free rule, {s.by_judge} by the judge")
-        if label := _mock_label(info.spec):
+        if label := mock_notice(info.spec):
             print(f"  {label}")
 
     def status(self, name: str | None) -> int:
@@ -262,16 +209,9 @@ class App:
             print("There are no experiments yet.")
         for info in found:
             self._show(info)
-            if info.status == "running" and self._nothing_is_running():
+            if info.status == "running" and not is_locked(self._engine):
                 print(f"  interrupted: its process ended. Continue with: resume {info.name}")
         return DONE
-
-    def _nothing_is_running(self) -> bool:
-        try:
-            with run_lock(self._engine):
-                return True
-        except RunLockedError:
-            return False
 
 
 def _parser() -> argparse.ArgumentParser:

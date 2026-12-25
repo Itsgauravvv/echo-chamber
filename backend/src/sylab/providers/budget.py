@@ -23,7 +23,8 @@ class CallBudget:
     def take(self) -> None:
         if self.cap is not None and self.used >= self.cap:
             raise CallCapReachedError(
-                f"reached the cap of {self.cap} calls (MAX_CALLS_PER_EXPERIMENT)"
+                f"reached the limit of {self.cap} calls for this experiment "
+                "(MAX_CALLS_PER_EXPERIMENT, or the max_calls of the request)"
             )
         self.used += 1
 

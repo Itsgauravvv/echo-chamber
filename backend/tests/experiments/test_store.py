@@ -4,7 +4,7 @@ import sys
 import pytest
 from sqlalchemy import Engine
 
-from sylab.db.lock import RunLockedError, run_lock
+from sylab.db.lock import RunLockedError, is_locked, run_lock
 from sylab.experiments.grid import build_grid
 from sylab.experiments.spec import SpecError
 from sylab.experiments.store import ExperimentStore
@@ -50,3 +50,10 @@ def test_the_lock_also_stops_another_process(engine: Engine) -> None:
     with run_lock(engine):
         blocked = subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603
     assert "RunLockedError" in blocked.stderr
+
+
+def test_looking_at_the_lock_never_blocks_a_run(engine: Engine) -> None:
+    assert not is_locked(engine)
+    with run_lock(engine):
+        assert is_locked(engine)
+    assert not is_locked(engine)

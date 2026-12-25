@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 
 from pydantic import SecretStr
@@ -20,6 +20,7 @@ from sylab.providers.ratelimit import RateLimiter
 from sylab.scenarios.schema import Scenario
 from sylab.settings import Settings
 
+OWN_KEY = " (caller's key)"  # marks these attempts in the log
 PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai", "openai_compat")
 
 
@@ -29,6 +30,22 @@ def _need(value: str | SecretStr | None, variable: str) -> str:
     return value.get_secret_value() if isinstance(value, SecretStr) else value
 
 
+class _OwnKeyLog:
+    """Counts a caller's attempts toward the experiment's cap, but not toward our daily quota."""
+
+    def __init__(self, log: AttemptLog) -> None:
+        self._log = log
+
+    def start(self, provider: str, model: str, tokens: int, experiment_id: int | None) -> int:
+        return self._log.start(f"{provider}{OWN_KEY}", model, tokens, experiment_id)
+
+    def finish(self, attempt_id: int, tokens: int, error: str | None) -> None:
+        self._log.finish(attempt_id, tokens, error)
+
+    def recent(self, provider: str, model: str) -> list[tuple[float, int]]:
+        return []
+
+
 class ProviderRegistry:
     def __init__(
         self,
@@ -36,7 +53,10 @@ class ProviderRegistry:
         scenarios: Iterable[Scenario],
         cache: CacheStore | None = None,
         attempts: AttemptLog | None = None,
+        keys: Mapping[str, SecretStr] | None = None,
     ) -> None:
+        """``keys`` are a caller's own, by provider. They live only as long as this object."""
+        self._keys = dict(keys or {})
         self._settings = settings
         self._scenarios = list(scenarios)
         self._cache = cache
@@ -82,22 +102,23 @@ class ProviderRegistry:
             spec = replace(spec, limits=limits)
         return spec
 
-    def client(self, provider: str, model: str, *, api_key: str | None = None) -> LLMClient:
-        """A shared client, or a private unlogged and uncached one for a caller's own key."""
-        if api_key is not None:
-            return LLMClient(self._provider(provider, api_key), self.spec(provider, model))
+    def client(self, provider: str, model: str) -> LLMClient:
+        """The one client for this model, so that its rate limit is shared too."""
         key = (provider, model)
         if key not in self._clients:
             spec = self.spec(provider, model)
             limiter = RateLimiter(spec.limits)
-            if self._attempts is not None:
-                limiter.restore(self._attempts.recent(provider, model))
+            attempts, own = self._attempts, self._keys.get(provider)
+            if attempts is not None and own is not None:
+                attempts = _OwnKeyLog(attempts)
+            if attempts is not None:
+                limiter.restore(attempts.recent(provider, model))
             self._clients[key] = LLMClient(
-                self._provider(provider, None),
+                self._provider(provider, own.get_secret_value() if own else None),
                 spec,
                 limiter=limiter,
                 cache=self._cache,
-                attempts=self._attempts,
+                attempts=attempts,
             )
         return self._clients[key]
 

@@ -31,6 +31,11 @@ def redact(text: str, secrets: Iterable[str | None] = ()) -> str:
     return _LABELLED.sub(rf"\1{REDACTED}", text)
 
 
+def holds_key(text: str, secrets: Iterable[str] = ()) -> bool:
+    """Whether ``text`` has one of these ``secrets`` or anything shaped like a provider key."""
+    return bool(_KEY_SHAPES.search(text)) or any(secret in text for secret in secrets if secret)
+
+
 class RedactingFilter(logging.Filter):
     """Attach to a handler (or logger) so no record leaves with a key in it."""
 

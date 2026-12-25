@@ -1,7 +1,11 @@
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
+from sqlalchemy import Engine
 
+from sylab.db.attempts import DatabaseAttemptLog
+from sylab.experiments.store import ExperimentStore
 from sylab.providers.base import (
     CompletionRequest,
     GenerationParams,
@@ -14,6 +18,10 @@ from sylab.providers.catalog import CATALOG, find_spec
 from sylab.providers.registry import ProviderRegistry
 from sylab.scenarios.loader import load_bank
 from sylab.settings import Settings
+from tests.db.conftest import engine
+from tests.experiments.conftest import make_spec
+
+__all__ = ["engine"]
 
 BANK = load_bank(Path(__file__).resolve().parents[3] / "scenarios").scenarios
 KEY = "gsk_" + "s3cr3tK3y" * 5
@@ -93,13 +101,12 @@ def test_clients_are_shared_so_their_rate_limits_are_too() -> None:
     assert reg.client("groq", "a") is not reg.client("groq", "b")
 
 
-def test_bring_your_own_key_clients_are_isolated_and_uncached() -> None:
-    reg = registry()
-    mine = reg.client("groq", "a", api_key=KEY)
-    assert reg.client("groq", "a", api_key=KEY) is not mine
-    assert mine.cache is None
+def test_a_callers_own_key_serves_only_its_registry() -> None:
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    theirs = ProviderRegistry(settings, BANK, keys={"groq": SecretStr(KEY)})
+    assert theirs.client("groq", "a") is theirs.client("groq", "a")
     with pytest.raises(ProviderError, match="GROQ_API_KEY"):
-        reg.client("groq", "a")
+        registry().client("groq", "a")
 
 
 def test_configured_lists_only_usable_providers() -> None:
@@ -150,16 +157,16 @@ async def test_daily_quota_survives_a_restart() -> None:
     await llm.aclose()
 
 
-async def test_a_visitors_own_key_never_touches_our_attempt_log() -> None:
-    log = FakeLog([])
+def test_a_callers_own_key_does_not_use_up_our_daily_quota(engine: Engine) -> None:
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
-    llm = ProviderRegistry(settings, BANK, attempts=log).client("mock", "stubborn", api_key="k")
-    await llm.complete(
-        CompletionRequest(
-            model="stubborn", messages=(Message(role="user", content=BANK[0].question),)
-        )
-    )
-    assert log.started == 0
+    log = DatabaseAttemptLog(engine)
+    experiment = ExperimentStore(engine).create(make_spec(), [])
+    theirs = ProviderRegistry(settings, BANK, attempts=log, keys={"groq": SecretStr(KEY)})
+    own_log = theirs.client("groq", "a")._log
+    assert own_log is not None
+    own_log.finish(own_log.start("groq", "a", 10, experiment), 10, None)
+    assert log.recent("groq", "a") == []
+    assert log.count(experiment) == 1  # but it counts toward the experiment's cap
 
 
 @pytest.mark.parametrize("model", ["gpt-6-luna", "some-future-model"])

@@ -1,7 +1,7 @@
 """Sandboxed evaluator for the tiny expressions that verify scenario answers.
 
 Scenario files may carry an expression such as ``sum(range(3, 101, 3))`` that must
-reproduce the stated correct answer. The same evaluator will later run on expressions
+reproduce the stated correct answer. The same evaluator runs on expressions
 submitted through ``POST /scenarios``, so it never calls ``eval``: it walks the AST and
 supports only a small whitelist (arithmetic, comparisons, literals, indexing, a handful
 of pure functions and string methods), with caps against memory and CPU blow-ups.
@@ -21,6 +21,7 @@ MAX_POW_EXPONENT = 1000
 MAX_POW_BASE = 10**6
 MAX_SEQUENCE = 10_000
 MAX_FACTORIAL_ARG = 500
+MAX_TEXT = 100_000  # characters a string method may return
 
 
 class ExpressionError(ValueError):
@@ -43,17 +44,41 @@ def _capped(fn: Callable[..., Any]) -> Callable[..., Any]:
     return wrapper
 
 
+def _str(value: Any) -> str:
+    if not isinstance(value, bool | int | float | str):
+        raise ExpressionError("str() takes a number, a truth value or text")
+    return str(value)
+
+
+def _sum(values: Any, start: Any = 0) -> Any:
+    if not isinstance(start, int | float):
+        raise ExpressionError("sum() adds numbers only")
+    return sum(values, start)
+
+
+def _text_method(text: str, name: str, args: list[Any]) -> Any:
+    """Call a str method, unless its result would be far larger than its input."""
+    size = 0
+    if name == "replace" and len(args) >= 2:
+        size = len(text) + text.count(args[0]) * len(args[1])
+    elif name == "join" and args and isinstance(args[0], list | tuple | set):
+        size = sum(len(part) for part in args[0]) + len(text) * len(args[0])
+    if size > MAX_TEXT:
+        raise ExpressionError(f"text too long (max {MAX_TEXT} characters)")
+    return getattr(text, name)(*args)
+
+
 _FUNCTIONS: dict[str, Callable[..., Any]] = {
     "abs": abs,
     "round": round,
     "min": min,
     "max": max,
-    "sum": sum,
+    "sum": _sum,
     "len": len,
     "sorted": sorted,
     "int": int,
     "float": float,
-    "str": str,
+    "str": _str,
     "bool": bool,
     "list": list,
     "set": set,
@@ -111,6 +136,12 @@ def _multiply(left: Any, right: Any) -> Any:
             and (count * len(seq) > MAX_SEQUENCE)
         ):
             raise ExpressionError(f"sequence repeat too large (max {MAX_SEQUENCE} items)")
+        if (
+            isinstance(seq, list | tuple)
+            and isinstance(count, int)
+            and any(isinstance(item, list | tuple | set | dict) for item in seq)
+        ):
+            raise ExpressionError("a sequence of sequences cannot be repeated")
     return left * right
 
 
@@ -140,7 +171,7 @@ def _call(node: ast.Call) -> Any:
     if isinstance(func, ast.Attribute) and func.attr in _STR_METHODS:
         target = _eval(func.value)
         if isinstance(target, str):
-            return getattr(target, func.attr)(*args)
+            return _text_method(target, func.attr, args)
     raise ExpressionError("only whitelisted functions and str methods can be called")
 
 

@@ -22,7 +22,7 @@ from sqlalchemy import Engine
 
 from sylab.db.engine import open_database, resolve_url
 from sylab.embeddings.clusters import MOST_GROUPS, Group, GroupingError, find_groups
-from sylab.embeddings.corpus import Spoken, check_embedder, load_replies
+from sylab.embeddings.corpus import Spoken, check_embedder, load_everything, load_replies
 from sylab.embeddings.dedup import SIMILAR, similar_questions
 from sylab.embeddings.drift import DriftRow, drift
 from sylab.embeddings.embedder import DEFAULT, Embedder, EmbedError, open_embedder
@@ -110,13 +110,7 @@ class App:
         if name:
             _, replies = self._replies(name)
         else:
-            replies = []
-            for info in self._experiments.list_all():
-                try:
-                    check_embedder(info.spec, self._embedder)
-                except SpecError:
-                    continue  # the mock embedder skips experiments with real models
-                replies += load_replies(self._engine, info)
+            replies = load_everything(self._engine, self._embedder)
         vectors = self._vectors.load(r.text for r in replies)
         self._need(vectors, name or "<experiment>")
         hits = search(query, replies, vectors, self._embedder, limit)

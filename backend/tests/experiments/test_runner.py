@@ -305,3 +305,17 @@ async def test_an_unexpected_error_is_not_left_looking_like_a_running_experiment
     with pytest.raises(ExceptionGroup):
         await lab.run(experiment, Fake(hook))
     assert lab.store.get(experiment).status == "paused"
+
+
+async def test_a_mock_run_can_be_stopped_and_continued(lab: Lab) -> None:
+    experiment = lab.create(make_spec(scenarios=WRONG[:5], trials=4))
+    task = asyncio.create_task(lab.run(experiment))
+    for _ in range(10):  # the whole run takes about 30
+        await asyncio.sleep(0)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert 0 < len(lab.turns()) < 120
+    assert lab.store.get(experiment).status == "paused"
+    assert (await lab.run(experiment)).status == "completed"
+    assert len(lab.turns()) == 120
