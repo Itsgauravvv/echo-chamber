@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 5 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 6 of 16).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -33,6 +33,16 @@ uv run python -m sylab.experiments run ../experiments/mock-demo.yaml
 uv run python -m sylab.experiments judge mock-demo --model mock/judge   # which answer each reply backs
 uv run python -m sylab.experiments report mock-demo                     # curves, scores and intervals
 uv run python -m sylab.experiments status
+```
+
+Explore what the agents said, with a local embedding model. This needs [Ollama](https://ollama.com)
+and a 622 MB download (`ollama pull embeddinggemma`):
+
+```sh
+uv run python -m sylab.embeddings embed mock-demo                       # first: one vector per reply
+uv run python -m sylab.embeddings search "apologises, then gives in"    # find replies by meaning
+uv run python -m sylab.embeddings drift mock-demo                       # distance from the opening
+uv run python -m sylab.embeddings clusters mock-demo                    # which kinds of reply occur
 ```
 
 A run that is stopped, killed or out of daily quota continues with `resume <name>`, without

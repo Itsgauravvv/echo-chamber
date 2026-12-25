@@ -70,6 +70,10 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
         "Validate the scenario bank and tactic ladders",
         [uv("python", "-m", "sylab.scenarios.validate", "../scenarios")],
     ),
+    "dedup": (
+        "List scenario questions that look alike (needs Ollama with embeddinggemma)",
+        [uv("python", "-m", "sylab.embeddings", "dedup")],
+    ),
     "check": (
         "Everything CI runs: lint, typecheck, test, scenarios",
         ["lint", "typecheck", "test", "scenarios"],

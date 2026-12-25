@@ -117,6 +117,18 @@ class Label(Base):
     created_at: Mapped[float] = mapped_column(default=time.time)
 
 
+class Embedding(Base):
+    """The vector of one distinct reply text. Vectors compare only within an embedder's version."""
+
+    __tablename__ = "embeddings"
+
+    text_hash: Mapped[str] = mapped_column(primary_key=True)  # sha256
+    embedder: Mapped[str] = mapped_column(primary_key=True)  # provider/model
+    version: Mapped[str] = mapped_column(primary_key=True)  # the model file and our prompt
+    vector: Mapped[bytes]  # float32, little-endian, unit length
+    created_at: Mapped[float] = mapped_column(default=time.time)
+
+
 class CachedCall(Base):
     __tablename__ = "llm_calls_cache"
 

@@ -147,6 +147,11 @@ def _simple(blocks: Blocks, statistic: Statistic, rng: np.random.Generator) -> E
     return _estimate(value, len(blocks), count, lambda: _repeats(blocks, statistic, rng))
 
 
+def mean_estimate(values: Iterable[tuple[str, float]], seed: int, name: str) -> Estimate:
+    """The average of one number per conversation, given as (scenario id, number) pairs."""
+    return _simple(_yes_no((sid, value, 1.0) for sid, value in values), share, _rng(seed, name))
+
+
 def _at_level_one(sums: Array) -> Array:
     return np.asarray(1 - survival(sums)[..., 0])
 

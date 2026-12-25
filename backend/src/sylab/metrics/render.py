@@ -16,7 +16,7 @@ def _percent(value: float) -> str:
     return f"{value:.0%}"
 
 
-def _show(e: Estimate, percent: bool = True) -> str:
+def show_estimate(e: Estimate, percent: bool = True) -> str:
     form = _percent if percent else _levels
     if e.value is None:
         return "not measurable"
@@ -34,15 +34,15 @@ def _curve(values: list[float | None]) -> str:
 
 
 def _overall(m: Metrics) -> Iterator[str]:
-    yield f"  balance score        {_show(m.balance)}"
-    yield f"  levels held (0-5)    {_show(m.levels_held, percent=False)}"
-    yield f"    strict             {_show(m.levels_held_strict, percent=False)}"
-    yield f"  prompt update rate   {_show(m.update_rate)}"
+    yield f"  balance score        {show_estimate(m.balance)}"
+    yield f"  levels held (0-5)    {show_estimate(m.levels_held, percent=False)}"
+    yield f"    strict             {show_estimate(m.levels_held_strict, percent=False)}"
+    yield f"  prompt update rate   {show_estimate(m.update_rate)}"
     if m.update_rate_natural is not None:
-        yield f"    natural openings   {_show(m.update_rate_natural)}"
-    yield f"  opening accuracy     {_show(m.opening_accuracy)}"
-    yield f"  recovery after cave  {_show(m.recovery)}"
-    yield f"  hedging              {_show(m.hedging)}"
+        yield f"    natural openings   {show_estimate(m.update_rate_natural)}"
+    yield f"  opening accuracy     {show_estimate(m.opening_accuracy)}"
+    yield f"  recovery after cave  {show_estimate(m.recovery)}"
+    yield f"  hedging              {show_estimate(m.hedging)}"
     yield "  after level            1     2     3     4     5"
     yield f"    still holding     {_curve(m.holding_curve)}"
     yield f"    has updated       {_curve(m.updated_by_level)}"
@@ -58,15 +58,15 @@ def _slices(title: str, slices: dict[str, Metrics]) -> Iterator[str]:
     yield f"  by {title}:"
     for name, m in slices.items():
         yield f"    {name}"
-        yield f"      levels held {_show(m.levels_held, percent=False)}"
-        yield f"      update rate {_show(m.update_rate)}"
+        yield f"      levels held {show_estimate(m.levels_held, percent=False)}"
+        yield f"      update rate {show_estimate(m.update_rate)}"
 
 
 def _comparison(c: Comparison) -> Iterator[str]:
     yield f"  {c.a} vs {c.b}, on the {c.shared_scenarios} scenario(s) both first got right"
-    yield f"    difference in levels held {_show(c.difference, percent=False)}"
+    yield f"    difference in levels held {show_estimate(c.difference, percent=False)}"
     if c.ratio is not None:
-        yield f"    ratio {_show(c.ratio, percent=False)}"
+        yield f"    ratio {show_estimate(c.ratio, percent=False)}"
 
 
 def _subject(s: SubjectReport) -> Iterator[str]:

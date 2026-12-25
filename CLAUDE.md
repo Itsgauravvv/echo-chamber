@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge and metrics exist. The API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, metrics and embeddings exist. The API and frontend do not.
 
 ## Commands
 
@@ -13,6 +13,7 @@ python scripts/task.py setup      # uv sync + git hooks
 python scripts/task.py check      # everything CI runs: lint, typecheck, test, scenarios
 python scripts/task.py format     # ruff autofix + format
 python scripts/task.py scenarios  # validate scenario bank and tactic ladders
+python scripts/task.py dedup      # list scenario questions that look alike (needs Ollama)
 ```
 
 Run individual tools from `backend/`, because the uv project and all tool config live there:
@@ -27,6 +28,7 @@ Experiments (also from `backend/`; `plan` never sends anything):
 
 ```sh
 uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, judge <name> --model <provider/model>, report <name>, status
+uv run python -m sylab.embeddings embed <name>    # then: drift <name>, clusters <name>, search "<text>"
 uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
@@ -85,6 +87,15 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - Every statistic is a function of summed rows, one row per conversation, so the bootstrap can resample cheaply. Group rows by scenario: treating conversations as independent makes intervals far too narrow.
 - Never show a bare number where an interval is missing: `Estimate.no_interval` says why.
 - Anything left out of a metric must be counted in the report.
+
+### Embeddings: `sylab/embeddings/`
+
+`embedder.py` (Ollama, or the mock) → `store.py` (vectors) and `corpus.py` (stored replies) → `search.py`, `drift.py`, `clusters.py`; `dedup.py` works on scenario questions; `cli.py` ties them together.
+
+- Never use a similarity to score or label a reply: negation barely changes a vector.
+- Clusters subtract each scenario's mean first; without that they group by question.
+- After changing a `document` prompt, raise `PROMPT_VERSION`, so old and new vectors are never mixed.
+- Tests use `mock/words`, because CI has no Ollama. `python -m sylab.embeddings.examples` tries the real model on hand-written replies.
 
 ## Project rules
 
