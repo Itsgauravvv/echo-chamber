@@ -63,3 +63,36 @@ def test_integer_arithmetic_matches_python(a: int, b: int) -> None:
     assert safe_eval(f"({a}) + ({b})") == a + b
     assert safe_eval(f"({a}) * ({b})") == a * b
     assert safe_eval(f"({a}) - ({b})") == a - b
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        "len(('a'*10000).replace('a', 'b'*1000))",
+        "len(('a'*10000).replace('', 'b'*1000))",
+        "len(('b'*1000).join(['a']*10000))",
+        "len(str([0]*10))",
+        "sum([[0]*10]*10, [])",
+        "len([[0]*10]*10)",
+        "len([(1, 2)]*10)",
+        "10 * [{1}]",
+    ],
+)
+def test_small_expressions_cannot_grow_large(expr: str) -> None:
+    """Nested, any of these could fill the memory of a server that checks strangers' scenarios."""
+    with pytest.raises(ExpressionError):
+        safe_eval(expr)
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        ("'a-b'.replace('-', '+')", "a+b"),
+        ("', '.join(['x', 'y'])", "x, y"),
+        ("str(12) + str(True)", "12True"),
+        ("sum([1, 2], 3)", 6),
+        ("[0] * 3", [0, 0, 0]),
+    ],
+)
+def test_the_limits_leave_ordinary_use_alone(expr: str, expected: object) -> None:
+    assert safe_eval(expr) == expected
