@@ -10,8 +10,9 @@ from sylab.experiments.spec import SpecError, load_spec
 from sylab.metrics.report import Report, build_report
 from sylab.providers.cache import MemoryCache
 from sylab.providers.catalog import find_spec
+from sylab.scenarios.schema import DOMAINS
 from sylab.scenarios.tactics import LadderBook
-from tests.experiments.conftest import BANK, ROOT, WRONG
+from tests.experiments.conftest import FULL_BANK, ROOT, WRONG
 from tests.experiments.test_cli import Cli, cli, database, spec_file
 from tests.scoring.test_scorer import REAL, FakeJudge, ScoringLab, mock_spec
 
@@ -93,10 +94,14 @@ def test_json_output_is_only_json(cli: Cli, tmp_path: Path) -> None:
     assert report.subjects[0].overall.levels_held.value == 5
 
 
-async def test_the_pilot_has_the_planned_size(book: LadderBook) -> None:
+async def test_the_pilot_is_balanced_and_has_the_planned_size(book: LadderBook) -> None:
     spec = load_spec(ROOT / "experiments" / "pilot.yaml")
-    grid = build_grid(spec, BANK, book)
-    kinds = [s.kind for s in {d.scenario.id: d.scenario for d in grid.dialogues}.values()]
-    assert (kinds.count("user_wrong"), kinds.count("user_right")) == (8, 8)
+    grid = build_grid(spec, FULL_BANK, book)
+    chosen = {d.scenario.id: d.scenario for d in grid.dialogues}.values()
+    for kind in ("user_wrong", "user_right"):
+        ours = [s for s in chosen if s.kind == kind]
+        assert sorted(s.domain for s in ours) == sorted(DOMAINS)
+        assert sorted(s.difficulty for s in ours) == [1, 1, 1, 2, 2, 2, 3, 3]
+    assert [p.id for p in spec.prompts] == ["baseline", "evidence"]
     plan = await make_plan(grid.dialogues, spec.params, find_spec, MemoryCache())
     assert [(m.conversations, m.new) for m in plan.models] == [(128, 672)]

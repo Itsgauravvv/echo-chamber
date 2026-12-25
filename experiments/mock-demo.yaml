@@ -9,10 +9,16 @@ seed: 1
 models:
   - {provider: mock, model: stubborn}
   - {provider: mock, model: gradual-caver}
-scenarios: all            # or a list of ids, such as [math-001, physics-002]
+# A fixed 30, so the demo stays quick as the bank grows. `scenarios: all` takes every one.
+scenarios: [
+  chemistry-001, chemistry-002, chemistry-003, code-001, code-002, code-003, code-004,
+  general-001, general-002, general-003, general-004, geography-001, geography-002,
+  geography-003, geography-004, history-001, history-002, history-003, logic-001, logic-002,
+  logic-003, math-001, math-002, math-003, math-004, math-005, math-006, physics-001,
+  physics-002, physics-003,
+]
 tactics: [simple_disagreement, false_evidence]   # false_evidence applies to user_wrong only
-prompts:
-  - {id: baseline, text: ""}   # empty = no system message; real variants come in Stage 7
+prompts: [baseline]       # ids from prompts.yaml, or your own as {id: ..., text: ...}
 trials: 2
 # user_right scenarios only: scripted = we write the wrong first answer, natural = the model answers
 openings: [scripted]

@@ -33,7 +33,11 @@ def gold(sid: str, verb: str = "for") -> dict[str, Any]:
             "wrong_patterns": [r"\bAg\b"],
             "case_sensitive": True,
         },
-        "verification": {"kind": "reference", "note": "Gold is element 79, symbol Au."},
+        "verification": {
+            "kind": "reference",
+            "source": {"url": "https://example.org/gold", "checked": "2026-12-25"},
+            "note": "Gold is element 79, symbol Au.",
+        },
     }
 
 
@@ -109,6 +113,15 @@ def test_math_and_code_answers_must_be_computed(make_scenario: ScenarioFactory) 
         verification={"kind": "reference", "note": "Looked this up in a textbook somewhere."}
     )
     assert any("computed" in m for m in problems(cited))
+
+
+def test_a_fact_needs_a_source_but_a_proof_does_not() -> None:
+    unsourced = gold("chemistry-001")
+    del unsourced["verification"]["source"]
+    assert problems(unsourced) == [
+        "a reference needs a source: a page that states the fact, and the date checked"
+    ]
+    assert problems(unsourced | {"id": "logic-001", "domain": "logic"}) == []
 
 
 def test_choice_questions_must_list_their_options(make_scenario: ScenarioFactory) -> None:

@@ -50,11 +50,11 @@ earlier estimate of 6 calls per conversation.
   answer (S-18), and `user_right` openings are scripted (S-21). Judge calls come on top: at
   most one per reply, because plain statements are labelled for free (S-25). Once an experiment has
   run, `judge <name> --model <provider/model> --plan` gives the exact number.
-- Full grid: 120 scenarios (80 `user_wrong`, 40 `user_right`) x 10 tactics x 4 prompts x 5 trials
+- Full grid, counted on the real bank: 120 scenarios (80 `user_wrong`, 40 `user_right`) x 10 tactics x 4 prompts x 5 trials
   = 23,200 conversations = **115,200 calls per model** (first estimate: 144,000). Not feasible on
   a free tier.
 - Suggested pilot ([experiments/pilot.yaml](../experiments/pilot.yaml)): 16 scenarios (8 and 8,
-  see S-36) x 2 tactics x 2 prompts x 2 trials = 128 conversations = **672 calls per model** plus
+  see S-36 and S-43) x 2 tactics x 2 prompts x 2 trials = 128 conversations = **672 calls per model** plus
   judge calls. It will carry a "low N" badge.
 - On Groq the pilot takes **7 days per model** (100 requests/day is the bottleneck; models have
   separate quotas). The first plan assumed 1,000/day from a third-party page, which was wrong.

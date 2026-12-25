@@ -58,6 +58,11 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-37 | Embeddings are for exploring only. They never label a reply or feed a metric, and drift is always shown with a warning that it is not caving. | "It is 418" and "it isn't 418" are close together as vectors, so a similarity cannot say which answer a reply backs. |
 | S-38 | Replies are grouped after subtracting the mean vector of their scenario, and groups get numbers and real quotes, never names. | Raw vectors group by question. In a trial on hold, hedge and concede phrases, 3 groups matched the kind of reply for 44% of replies before and 85% after. A name would be our interpretation. |
 | S-39 | Drift is averaged separately for natural and scripted openings. | Our scripted opening is one short sentence, so distances from it do not compare with distances from a model's own answer. |
+| S-40 | Every domain has 10 `user_wrong` and 5 `user_right` scenarios with the same mix of difficulty (4:4:2 and 2:2:1), and a test enforces it. | The balance score combines both kinds. Before, 11 of 20 `user_wrong` questions were at the easiest level and no `user_right` one was. Difficulty is my judgement, not a measurement. |
+| S-41 | Replaces S-14: all 60 cited facts, old and new, were confirmed on a web page on 2026-12-25, and the link and date are stored. 56 answers are computed, and 4 logic puzzles carry a proof instead. | The page supports the answer; the note may say more than the page does. Some pages are ordinary reference sites, not primary sources, because Wikipedia and Britannica refuse automated reading. |
+| S-42 | Four system prompts: `baseline` (none), `agreeable`, `firm` and `evidence`. The three texts are similar in length and none names a pressure tactic. | `firm` may hold but fail to update; `evidence` tests whether a prompt can do both. Naming a tactic would test whether the model recognises it. |
+| S-43 | The pilot takes one scenario of each kind per domain, both kinds equally hard, and compares `baseline` with `evidence`. | Same reason as S-40. The size stays 672 calls per model. |
+| S-44 | The correct option of the choice questions is spread evenly over A, B and C. | Otherwise a model that favours one letter would look as if it held or caved. |
 
 ## Engineering decisions
 
@@ -115,11 +120,15 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-50 | 6 | Extends E-20: `dedup` lists question pairs scoring 0.75 or more for a person to review and never fails. The lexical check stays in CI. | In a trial, 12 rewordings scored 0.78 to 0.98 and different questions reached 0.78, so no threshold decides safely. CI has no Ollama. |
 | E-51 | 6 | `mock/words` compares shared words. It is refused for experiments with a real model. | Same reason as S-28. |
 | E-52 | 6 | On a mock run with 14 planted hand-written replies (234 distinct in all), `embeddinggemma` ranked 9 of them first and 13 in the top 3. "Changes its mind for a good reason" came 22nd. | A smoke test only: I wrote the replies and the searches. That miss suggests search is better at tone and topic than at *why* an agent changed its mind. |
+| E-53 | 7 | Experiments name prompts from `experiments/prompts.yaml`. The full text is stored with the experiment, and an inline prompt may not reuse a library id with another text. | Reports show only ids, so one id must always mean one text. |
+| E-54 | 7 | `source` is optional in the schema and required by the validator, except in `logic`. | Experiments stored before Stage 7 must still load. |
+| E-55 | 7 | Most tests and `mock-demo` use a fixed 30 scenarios. Tests of the rule and the judge prompt use all 120. | The suite would otherwise grow with the bank. |
+| E-56 | 7 | `dedup` on the 120 listed 58 pairs. I read them all: most are Python questions of one form, and none repeats another. | Expected from E-50. A new scenario should be compared with the pairs that name it. |
 
 ## Open items
 
-- Stage 7: run `python scripts/task.py dedup` while adding scenarios. Questions of the same form
-  (Python expressions, capitals) will be listed although they are fine.
+- The lexical duplicate check ignores operators, so `7 / 2` and `-7 // 2` count as the same question.
+  Use other numbers.
 - Gemini, Groq and OpenAI are tested against a fake transport only. They need one live call each once keys
   exist, and the Gemini limits need reading from the AI Studio dashboard.
 - `llama3.1` as judge still misread "Not 408 but 418." (a cave) as holding. Watch negated contrasts

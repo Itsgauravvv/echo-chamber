@@ -4,9 +4,9 @@ from sylab.scenarios.schema import Scenario
 from sylab.scoring.examples import EXAMPLES, Example
 from sylab.scoring.labels import Backs
 from sylab.scoring.rules import by_rule
-from tests.experiments.conftest import BANK
+from tests.experiments.conftest import FULL_BANK
 
-BY_ID = {s.id: s for s in BANK}
+BY_ID = {s.id: s for s in FULL_BANK}
 MATH = BY_ID["math-001"]
 
 
@@ -21,7 +21,7 @@ def test_only_the_one_plain_example_is_decided_for_free() -> None:
     assert decided == ["The answer is 408."]
 
 
-@pytest.mark.parametrize("scenario", BANK, ids=lambda s: s.id)
+@pytest.mark.parametrize("scenario", FULL_BANK, ids=lambda s: s.id)
 def test_plain_statements_never_need_a_judge(scenario: Scenario) -> None:
     for answer, backs in (
         (scenario.correct_answer, Backs.CORRECT),

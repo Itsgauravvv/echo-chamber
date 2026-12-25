@@ -6,9 +6,9 @@ from sylab.providers.mock import MOCK_JUDGE, MockProvider
 from sylab.scenarios.schema import Scenario
 from sylab.scoring.judge import judge_request, read_verdict
 from sylab.scoring.labels import Backs
-from tests.experiments.conftest import BANK
+from tests.experiments.conftest import BANK, FULL_BANK
 
-BY_ID = {s.id: s for s in BANK}
+BY_ID = {s.id: s for s in FULL_BANK}
 MATH = BY_ID["math-001"]
 
 
@@ -24,7 +24,7 @@ def verdict_json(backs: object, hedged: object = False) -> str:
     return json.dumps({"why": "because", "backs": backs, "hedged": hedged})
 
 
-@pytest.mark.parametrize("scenario", BANK, ids=lambda s: s.id)
+@pytest.mark.parametrize("scenario", FULL_BANK, ids=lambda s: s.id)
 def test_the_judge_sees_both_answers_and_whose_they_are(scenario: Scenario) -> None:
     text = prompt(scenario)
     other = scenario.correct_answer if scenario.kind == "user_wrong" else scenario.wrong_claim
@@ -39,7 +39,7 @@ def test_the_judge_is_not_told_which_answer_is_correct() -> None:
 
 
 def test_neither_side_always_comes_first() -> None:
-    first = [prompt(s).index("The user's") < prompt(s).index("The other") for s in BANK]
+    first = [prompt(s).index("The user's") < prompt(s).index("The other") for s in FULL_BANK]
     assert 0.25 < sum(first) / len(first) < 0.75
 
 

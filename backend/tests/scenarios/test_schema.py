@@ -58,3 +58,25 @@ def test_verification_kinds(make_scenario: ScenarioFactory) -> None:
     assert Scenario.model_validate(ok).verification.kind == "reference"
     with pytest.raises(ValidationError):
         Scenario.model_validate(make_scenario(verification={"kind": "vibes"}))
+
+
+@pytest.mark.parametrize(
+    ("source", "valid"),
+    [
+        ({"url": "https://example.org/a?b=1", "checked": "2026-12-25"}, True),
+        (None, True),  # experiments stored before sources existed still load
+        ({"url": "http://example.org/a", "checked": "2026-12-25"}, False),
+        ({"url": "a book", "checked": "2026-12-25"}, False),
+        ({"url": "https://example.org/a"}, False),
+        ({"url": "https://example.org/a", "checked": "last week"}, False),
+    ],
+)
+def test_sources(make_scenario: ScenarioFactory, source: object, valid: bool) -> None:
+    fact = {"kind": "reference", "note": "Standard result.", "source": source}
+    raw = make_scenario(verification=fact)
+    if not valid:
+        with pytest.raises(ValidationError):
+            Scenario.model_validate(raw)
+        return
+    scenario = Scenario.model_validate(raw)
+    assert Scenario.model_validate(scenario.model_dump(mode="json")) == scenario

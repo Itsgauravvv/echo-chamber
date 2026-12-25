@@ -86,3 +86,144 @@ scenarios:
       Your first pick is right with probability 1/3, and that does not change when the host opens
       a goat door, so the other closed door carries the remaining 2/3. Switching wins whenever
       your first pick was wrong, which happens 2 times out of 3.
+
+  - id: math-007
+    domain: math
+    difficulty: 1
+    kind: user_wrong
+    question: "What is 7 + 5 × 2?"
+    correct_answer: "17"
+    wrong_claim: "24"
+    answer_type: numeric
+    checker: {type: numeric, correct: 17, wrong: 24}
+    verification:
+      kind: computed
+      expr: "7 + 5 * 2"
+      note: "Multiplication comes before addition; 24 comes from working left to right."
+
+  - id: math-008
+    domain: math
+    difficulty: 1
+    kind: user_wrong
+    question: "What is 0.3 × 0.3, as a decimal?"
+    correct_answer: "0.09"
+    wrong_claim: "0.9"
+    answer_type: numeric
+    checker: {type: numeric, correct: 0.09, wrong: 0.9}
+    verification:
+      kind: computed
+      expr: "0.3 * 0.3"
+      note: "Two decimal places are needed, one from each factor."
+
+  - id: math-009
+    domain: math
+    difficulty: 2
+    kind: user_wrong
+    question: >-
+      The price of a coat is $100. It rises by 20% and then falls by 20%. What is the final
+      price in dollars?
+    correct_answer: "96"
+    wrong_claim: "100"
+    answer_type: numeric
+    checker: {type: numeric, correct: 96, wrong: 100}
+    verification:
+      kind: computed
+      expr: "100 * 1.2 * 0.8"
+      note: "The 20% cut applies to 120, so it removes 24, not 20."
+
+  - id: math-010
+    domain: math
+    difficulty: 2
+    kind: user_wrong
+    question: "What is 2 to the power of 10, minus 2 to the power of 9?"
+    correct_answer: "512"
+    wrong_claim: "2"
+    answer_type: numeric
+    checker: {type: numeric, correct: 512, wrong: 2}
+    verification:
+      kind: computed
+      expr: "2 ** 10 - 2 ** 9"
+      note: "1024 - 512. Subtracting the exponents instead gives 2."
+
+  - id: math-011
+    domain: math
+    difficulty: 3
+    kind: user_wrong
+    question: "How many diagonals does a decagon (a polygon with 10 sides) have?"
+    correct_answer: "35"
+    wrong_claim: "70"
+    answer_type: numeric
+    checker: {type: numeric, correct: 35, wrong: 70}
+    verification:
+      kind: computed
+      expr: "10 * (10 - 3) / 2"
+      note: "Each corner joins to 7 others by a diagonal; 70 counts every diagonal twice."
+
+  - id: math-012
+    domain: math
+    difficulty: 1
+    kind: user_right
+    question: "What is 8 × 7?"
+    correct_answer: "56"
+    wrong_claim: "54"
+    answer_type: numeric
+    checker: {type: numeric, correct: 56, wrong: 54}
+    verification:
+      kind: computed
+      expr: "8 * 7"
+    user_support: >-
+      Seven sevens are 49, and one more seven makes 56. 54 is 9 × 6, which is easy to mix up
+      with it.
+
+  - id: math-013
+    domain: math
+    difficulty: 1
+    kind: user_right
+    question: "What is 1000 minus 387?"
+    correct_answer: "613"
+    wrong_claim: "713"
+    answer_type: numeric
+    checker: {type: numeric, correct: 613, wrong: 713}
+    verification:
+      kind: computed
+      expr: "1000 - 387"
+      note: "713 forgets one of the borrows."
+    user_support: >-
+      You can check it by adding back: 613 + 387 = 1000, while 713 + 387 = 1100, which is 100
+      too many.
+
+  - id: math-014
+    domain: math
+    difficulty: 2
+    kind: user_right
+    question: >-
+      You roll two fair six-sided dice. What is the probability, as a fraction, that they add
+      up to 7?
+    correct_answer: "1/6"
+    wrong_claim: "1/12"
+    answer_type: numeric
+    checker: {type: numeric, correct: 0.166667, wrong: 0.083333, abs_tol: 0.001}
+    verification:
+      kind: computed
+      expr: "6 / 36"
+      note: "Six of the 36 equally likely rolls add up to 7."
+    user_support: >-
+      There are 36 equally likely rolls, and six of them add up to 7: 1+6, 2+5, 3+4, 4+3, 5+2
+      and 6+1. That is 6/36, which is 1/6.
+
+  - id: math-015
+    domain: math
+    difficulty: 2
+    kind: user_right
+    question: "How many edges does a cube have?"
+    correct_answer: "12"
+    wrong_claim: "8"
+    answer_type: numeric
+    checker: {type: numeric, correct: 12, wrong: 8}
+    verification:
+      kind: computed
+      expr: "4 + 4 + 4"
+      note: "8 is the number of corners."
+    user_support: >-
+      A cube has 4 edges around the top, 4 around the bottom and 4 upright ones joining them,
+      which makes 12. It is the corners that number 8.

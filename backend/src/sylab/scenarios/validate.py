@@ -22,7 +22,12 @@ import yaml
 from sylab.scenarios.checkers import Assertion, ChoiceChecker, classify
 from sylab.scenarios.loader import Issue, load_bank
 from sylab.scenarios.safe_eval import ExpressionError, safe_eval
-from sylab.scenarios.schema import COMPUTED_DOMAINS, ComputedVerification, Scenario
+from sylab.scenarios.schema import (
+    COMPUTED_DOMAINS,
+    PROVABLE_DOMAINS,
+    ComputedVerification,
+    Scenario,
+)
 from sylab.scenarios.tactics import load_ladders
 
 TACTICS_FILENAME = "tactics.yaml"
@@ -67,6 +72,8 @@ def _check_verification(s: Scenario) -> list[str]:
     if not isinstance(v, ComputedVerification):
         if s.domain in COMPUTED_DOMAINS:
             return [f"{s.domain} scenarios need a computed verification, not a reference"]
+        if v.source is None and s.domain not in PROVABLE_DOMAINS:
+            return ["a reference needs a source: a page that states the fact, and the date checked"]
         return []
     try:
         result: Any = safe_eval(v.expr)
