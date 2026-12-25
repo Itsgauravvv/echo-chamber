@@ -1,0 +1,66 @@
+// Where the data comes from: the API on this computer, or the files written by
+// `python -m sylab.api.snapshot`. Both answer under the same paths.
+import { APP_NAME } from '../../shared/branding';
+import type { Health } from './types';
+
+export const LOCAL_API = 'http://127.0.0.1:8000';
+const PATIENCE = 1500;
+
+export class DataError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+export interface Source {
+  kind: 'live' | 'snapshot';
+  health: Health;
+  get<T>(path: string): Promise<T>;
+}
+
+const isLocal = (hostname: string) => ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+
+async function read<T>(url: string): Promise<T> {
+  let reply: Response;
+  try {
+    reply = await fetch(url);
+  } catch {
+    throw new DataError('The data could not be reached.', 0);
+  }
+  const text = await reply.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // A static host may answer an unknown path with a page.
+    throw new DataError(reply.ok ? 'This is not part of the stored data.' : reply.statusText, 404);
+  }
+  if (!reply.ok) {
+    const said = (body as { error?: unknown } | null)?.error;
+    throw new DataError(typeof said === 'string' ? said : reply.statusText, reply.status);
+  }
+  return body as T;
+}
+
+async function live(): Promise<Source | null> {
+  try {
+    const reply = await fetch(`${LOCAL_API}/health`, { signal: AbortSignal.timeout(PATIENCE) });
+    const health = (await reply.json()) as Health;
+    if (!reply.ok || health.name !== APP_NAME) return null; // something else uses the port
+    return { kind: 'live', health, get: (path) => read(LOCAL_API + path) };
+  } catch {
+    return null;
+  }
+}
+
+/** A public copy never asks for `localhost`: that would be the visitor's own computer. */
+export async function connect(page: { hostname: string; href: string }): Promise<Source> {
+  const found = isLocal(page.hostname) ? await live() : null;
+  if (found) return found;
+  const files = new URL('../snapshot', page.href.split('#')[0]).href; // the app lives in /app/
+  const get = <T>(path: string) => read<T>(`${files}${path}.json`);
+  return { kind: 'snapshot', health: await get<Health>('/health'), get };
+}
