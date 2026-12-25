@@ -9,7 +9,7 @@ from pydantic import SecretStr
 
 from sylab.api.errors import ApiError
 from sylab.api.jobs import Jobs
-from sylab.api.views import status
+from sylab.api.views import settled
 from sylab.db.lock import is_locked
 from sylab.experiments.grid import Grid
 from sylab.experiments.planner import ModelPlan, Plan
@@ -76,7 +76,7 @@ class Runs:
         return min(used + most, ours)
 
     def _not_running(self, info: ExperimentInfo) -> str:
-        now, _ = status(self.bench.engine, info, self.jobs.view(info.id))
+        now = settled(self.bench, info, self.jobs.view(info.id)).status
         if now == "running":
             raise ApiError(409, "it is already running")
         if now == CANCELLED:
@@ -113,7 +113,7 @@ class Runs:
     def judge(
         self, info: ExperimentInfo, judge: JudgeRef, plan: ScorePlan, keys: Keys, most: int | None
     ) -> None:
-        if status(self.bench.engine, info, self.jobs.view(info.id))[0] == "running":
+        if settled(self.bench, info, self.jobs.view(info.id)).status == "running":
             raise ApiError(409, "it is still running; pause it or wait")
         if not plan.replies:
             raise ApiError(409, f"{judge} has nothing left to label")

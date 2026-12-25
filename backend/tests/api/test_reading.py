@@ -1,12 +1,15 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from sylab.api import views
 from sylab.db.engine import open_database
 from sylab.experiments.cli import main
+from sylab.experiments.service import Workbench
 from sylab.scoring.scorer import JudgeRef
-from sylab.settings import Settings
+from sylab.settings import REPO_ROOT, Settings
 from tests.api.conftest import SPEC, Api, Serve
 from tests.experiments.conftest import WRONG
 from tests.scoring.test_scorer import REAL, FakeJudge
@@ -45,6 +48,17 @@ async def test_the_detail_has_the_frozen_scenarios(api: Api) -> None:
     assert [s["id"] for s in found["scenarios"]] == ["math-001", "math-004"]
     assert found["spec"]["seed"] == 0
     assert (found["turns"], found["calls"]) == (12, 0)
+
+
+async def test_a_run_that_ends_while_it_is_looked_at_is_not_interrupted(api: Api) -> None:
+    await api.finished(judged=False)
+    engine = open_database(f"sqlite:///{api.database.as_posix()}")
+    bench = Workbench(engine, Settings(_env_file=None), REPO_ROOT / "scenarios")  # type: ignore[call-arg]
+    now = bench.store.get(1)
+    earlier = replace(now, status="running", conversations={"pending": 2})  # read before it ended
+    found = views.experiment(bench, earlier, None)
+    assert (found.status, found.conversations) == ("completed", {"done": 2})
+    engine.dispose()
 
 
 async def test_a_transcript_has_its_labels(api: Api) -> None:
