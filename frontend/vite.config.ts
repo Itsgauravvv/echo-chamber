@@ -2,15 +2,16 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { landingContent } from './content/landing.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
   base: './', // works from any folder of any static host
+  plugins: [react(), tailwindcss(), landingContent()],
   server: { port: 5173, strictPort: true }, // the API lets this address in
   build: {
-    rollupOptions: { input: { app: here('app/index.html') } },
+    rollupOptions: { input: { landing: here('index.html'), app: here('app/index.html') } },
   },
   test: {
     environment: 'jsdom',
