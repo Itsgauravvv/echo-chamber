@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 dependencies = [
     "alembic>=1.20.1",
+    "fastapi>=0.168",
     "google-genai>=3.12.0",
     "httpx>=0.29.0",
     "numpy>=2.0",
@@ -14,6 +15,7 @@ dependencies = [
     "pyyaml>=6.0.5",
     "sqlalchemy>=2.0",
     "tenacity>=9.1.4",
+    "uvicorn>=0.58",
 ]
 
 [dependency-groups]
