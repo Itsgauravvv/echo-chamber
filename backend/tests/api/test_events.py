@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ from tests.api.conftest import LONG, SPEC
 
 
 @pytest.fixture
-async def site(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
+async def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[httpx.AsyncClient]:
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None, database_url=f"sqlite:///{(tmp_path / 'echo.db').as_posix()}"
     )
@@ -25,6 +26,8 @@ async def site(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
         create_app(settings, tick=0.02), port=0, log_config=None, timeout_graceful_shutdown=1
     )
     server = uvicorn.Server(config)
+    # Otherwise it leaves a dead Ctrl+C handler behind for every later test in this process.
+    monkeypatch.setattr(server, "capture_signals", nullcontext)
     serving = asyncio.create_task(server.serve())
     async with asyncio.timeout(20):
         while not server.started:  # noqa: ASYNC110
