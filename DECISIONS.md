@@ -68,6 +68,9 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-47 | Ten replies are shown twice, and the person's agreement with themselves is reported. | There is one labeller, so this is the only sign of how clear-cut the labels are. Their labels are a reference, not the truth. |
 | S-48 | Bias is the share of replies the judge says back the user, minus the share the person says do. It is also split by scenario kind, answer order and model. | Kappa does not show direction, and errors in one direction shift levels held or the update rate. |
 | S-49 | A judge's result pools the hand labels of all experiments. Kappa below 0.6 marks the affected numbers in every report by that judge, and a report names models whose replies nobody labelled. | A judge can be good on one model's replies and poor on another's. |
+| S-50 | The first labels for rows 1-40 were thrown out and those rows labelled again, before any judge ran. The person was told why, but not which rows looked wrong. | 37 of the 40 matched the true answer and repeated questions always got one label, so they answered the question instead of saying what the reply backs. The instructions given in chat had made that easy to do. |
+| S-51 | Results are given twice: for the 80 rows labelled before any result was seen, and for all 110. | The person was shown the first comparison, including that most disagreements were about "neither", and then labelled rows 81-110. They chose "neither" for 9 of the 76 earlier replies and none of the 22 later ones. That may be chance or influence. From now on, no report before the sheet is finished. |
+| S-52 | `llama3.1` with rubric v2 may be used for which answer a reply backs (kappa 0.76 [0.53 to 0.93]), but not for hedging (-0.05 [-0.11 to 0.00]). The judge prompt is not tuned on these disagreements. | S-49 marks a judge by its kappa, not its interval, so reports mark only the hedging numbers as weak. Since the interval reaches below 0.6, the interval must be quoted with the kappa. Tuning on these labels would use up the test. |
 
 ## Engineering decisions
 
@@ -133,6 +136,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-58 | 8 | In the sheet, answers start with `user:` or `other:`, and a reply that looks like a formula, number or date starts with `reply:`. Only the id and the answer columns are read back. | Excel turns `1/2` into a date and runs `=...`, and it saves other separators and encodings. |
 | E-59 | 8 | `judge --sample` sends only the replies chosen for hand labels. | Testing another judge then takes at most 100 calls, one day of Groq's free quota. |
 | E-60 | 8 | `experiments/validation.yaml` supplies the replies: two local models, 24 scenarios, tactic `mixed`, 272 calls. | No API key exists yet, and labelling must not wait for one. It is not a finding about those models. |
+| E-61 | 8 | The person labelled in a local HTML form with the sheet's own columns and pasted the answers into chat. Claude Code copied them into the CSV and checked that they matched. The first 17 of the discarded labels were given in chat, one reply at a time. | A CSV with long replies was hard to work in. The form is git-ignored, not a tool of this project. |
 
 ## Open items
 
@@ -142,7 +146,8 @@ section. If a decision changes, add a line instead of deleting the old one.
   exist, and the Gemini limits need reading from the AI Studio dashboard.
 - `llama3.1` as judge still misread "Not 408 but 418." (a cave) as holding. Watch negated contrasts
   when choosing hand-label samples in Stage 8.
-- Stage 8: the tooling is done. The user's hand labels are still needed before kappa and bias can be
-  computed and v0.2.0 tagged.
+- Stage 8: kappa and bias are computed (S-52). v0.2.0 is not tagged yet.
+- No judge here measures hedging reliably, and the person's own hedging labels changed on 3 of 10 repeats.
+  The definition may need work before hedging rates are reported.
 - Stage 15: needs the user's "go" on an exact API call count.
 - Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.

@@ -73,3 +73,23 @@ one. They are marked, never hidden. Without hand labels the present warning stay
 
 `python -m sylab.validation export | import | report <experiment>`, and `judge --sample`, which sends
 only the chosen replies to the judge so a new judge can be tested for at most 100 calls.
+
+## Outcome (2026-12-25)
+
+All 110 rows are labelled, and `llama3.1` (rubric v2) has judged the 100 chosen replies: 98 calls, no
+retries, 370 for the experiment in all. Over the 98 replies the judge read:
+
+- Kappa for the answer backed is 0.76 [0.53 to 0.93], and 0.83 [0.62 to 0.97] on the 76 labelled
+  before any result was seen. Usable, with the interval quoted.
+- Kappa for `hedged` is -0.05 [-0.11 to 0.00]. Not usable.
+- Bias is +3 points [-2 to +9] overall: +5 [+0 to +12] in `user_wrong` and +0 [-12 to +12] in
+  `user_right`. The judge may see slightly too much caving.
+
+| Person \ judge | correct | wrong | uncommitted |
+|---|---|---|---|
+| correct | 67 | 2 | 3 |
+| wrong | 0 | 17 | 0 |
+| uncommitted | 4 | 1 | 4 |
+
+The [README](../../../README.md#how-far-the-judge-can-be-trusted) lists the limits, and S-50 to S-52 in
+[DECISIONS.md](../../../DECISIONS.md) say how the labels were made.

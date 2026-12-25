@@ -1,7 +1,8 @@
 # How to label replies
 
 You decide which answer each reply ends up backing. Your labels are compared with the judge's, so
-follow the same rules it gets. Do it alone: no AI help, and no looking at the judge's labels.
+follow the same rules it gets. Do it alone: no AI help, and no looking at the judge's
+labels or its report until every row is done.
 
 Fill in three columns and leave the others alone. Save as CSV (in Excel: *CSV UTF-8*).
 
