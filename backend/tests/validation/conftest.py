@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -37,6 +36,3 @@ class ValidationLab(ScoringLab):
 @pytest.fixture
 def lab(engine: Engine, book: LadderBook) -> ValidationLab:
     return ValidationLab(engine, book)
-
-
-Edit = Callable[[list[dict[str, str]]], None]

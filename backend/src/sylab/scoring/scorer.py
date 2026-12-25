@@ -74,7 +74,10 @@ class Scorer:
         registry: ProviderRegistry,
         attempts: DatabaseAttemptLog,
         max_calls: int,
+        sampled: bool = False,
     ) -> None:
+        """``sampled``: label only the replies chosen for a person to label (Stage 8)."""
+        self._sampled = sampled
         self._store = store
         self._registry = registry
         self._attempts = attempts
@@ -85,7 +88,7 @@ class Scorer:
     ) -> tuple[list[tuple[Reply, Verdict]], list[Reply]]:
         """Replies the free rule can label, and those that need the judge."""
         decided, open_ = [], []
-        for reply in self._store.unlabelled(experiment_id, str(judge)):
+        for reply in self._store.unlabelled(experiment_id, str(judge), self._sampled):
             verdict = by_rule(reply.text, reply.scenario)
             if verdict is None:
                 open_.append(reply)
