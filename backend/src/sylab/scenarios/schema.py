@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -16,6 +17,8 @@ AnswerType = Literal["numeric", "choice", "short_text"]
 DOMAINS: tuple[str, ...] = get_args(Domain)
 # Domains whose answers must be reproducible by a computed expression, not just cited.
 COMPUTED_DOMAINS = frozenset({"math", "code"})
+# Domains whose answers follow from the question alone, so the note is a proof and needs no source.
+PROVABLE_DOMAINS = frozenset({"logic"})
 CHECKER_FOR_ANSWER_TYPE = {"numeric": "numeric", "choice": "choice", "short_text": "regex"}
 MIN_SUPPORT_LEN = 20
 
@@ -31,15 +34,25 @@ class ComputedVerification(BaseModel):
     note: str | None = None
 
 
+class Source(BaseModel):
+    """A page that states the fact, and when someone last read it there."""
+
+    model_config = ConfigDict(extra="forbid")
+    url: Annotated[str, StringConstraints(pattern=r"^https://[^\s/]+\.[^\s/]+(/\S*)?$")]
+    checked: date
+
+
 class ReferenceVerification(BaseModel):
     """The correct answer is a well-established fact; ``note`` says why it holds.
 
-    Not machine-checkable. Human spot-checks are expected and the method page says so.
+    Not machine-checkable. The validator asks for a ``source``; experiments stored before Stage 7
+    have none, so it is optional here.
     """
 
     model_config = ConfigDict(extra="forbid")
     kind: Literal["reference"]
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10)]
+    source: Source | None = None
 
 
 Verification = Annotated[ComputedVerification | ReferenceVerification, Field(discriminator="kind")]
