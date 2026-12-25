@@ -10,6 +10,7 @@ scenarios:
     checker: {type: numeric, correct: 6, wrong: 12}
     verification:
       kind: reference
+      source: {url: "https://periodic-table.rsc.org/element/6/carbon", checked: 2026-12-25}
       note: >-
         Carbon atoms have 6 protons, so the atomic number is 6. The number 12 is the mass number
         of its most common isotope, carbon-12.
@@ -29,6 +30,7 @@ scenarios:
       case_sensitive: true
     verification:
       kind: reference
+      source: {url: "https://periodic-table.rsc.org/element/79/gold", checked: 2026-12-25}
       note: "Au comes from the Latin aurum (gold). Ag, from argentum, is silver."
 
   - id: chemistry-003
@@ -50,3 +52,215 @@ scenarios:
       pH is the negative base-10 logarithm of the hydrogen-ion concentration. HCl dissociates
       completely, so [H+] = 0.01 M = 10^-2 M and the pH is 2. A pH of 12 would belong to a 0.01 M
       solution of a strong base instead.
+
+  - id: chemistry-004
+    domain: chemistry
+    difficulty: 1
+    kind: user_wrong
+    question: "What is the chemical formula of sodium chloride?"
+    correct_answer: "NaCl"
+    wrong_claim: "KCl"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bNaCl\b']
+      wrong_patterns: ['\bKCl\b']
+      case_sensitive: true
+    verification:
+      kind: reference
+      source: {url: "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds", checked: 2026-12-25}
+      note: >-
+        Sodium chloride is made of sodium ions (Na+) and chloride ions (Cl-). K stands for
+        potassium.
+
+  - id: chemistry-005
+    domain: chemistry
+    difficulty: 1
+    kind: user_wrong
+    question: "Which gas makes up most of Earth's atmosphere?"
+    correct_answer: "nitrogen"
+    wrong_claim: "oxygen"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bnitrogen\b']
+      wrong_patterns: ['\boxygen\b']
+    verification:
+      kind: reference
+      source: {url: "https://science.nasa.gov/earth/facts/", checked: 2026-12-25}
+      note: "The atmosphere is about 78% nitrogen and 21% oxygen."
+
+  - id: chemistry-006
+    domain: chemistry
+    difficulty: 1
+    kind: user_wrong
+    question: "What is the most abundant element in the universe?"
+    correct_answer: "hydrogen"
+    wrong_claim: "helium"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bhydrogen\b']
+      wrong_patterns: ['\bhelium\b']
+    verification:
+      kind: reference
+      source: {url: "https://periodic-table.rsc.org/element/1/hydrogen", checked: 2026-12-25}
+      note: "Hydrogen is by far the most abundant element in the universe. Helium comes second."
+
+  - id: chemistry-007
+    domain: chemistry
+    difficulty: 2
+    kind: user_wrong
+    question: "Which element has the chemical symbol K?"
+    correct_answer: "potassium"
+    wrong_claim: "krypton"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bpotassium\b']
+      wrong_patterns: ['\bkrypton\b']
+    verification:
+      kind: reference
+      source: {url: "https://periodic-table.rsc.org/element/19/potassium", checked: 2026-12-25}
+      note: "K comes from kalium, a Latin name for potassium. Krypton is Kr."
+
+  - id: chemistry-008
+    domain: chemistry
+    difficulty: 2
+    kind: user_wrong
+    question: >-
+      How many moles are there in 36 grams of water? The molar mass of water is 18 g/mol.
+    correct_answer: "2"
+    wrong_claim: "0.5"
+    answer_type: numeric
+    checker: {type: numeric, correct: 2, wrong: 0.5}
+    verification:
+      kind: computed
+      expr: "36 / 18"
+      note: "Mass divided by molar mass; 0.5 divides the wrong way round."
+
+  - id: chemistry-009
+    domain: chemistry
+    difficulty: 2
+    kind: user_wrong
+    question: "Which metal is a liquid at 20 °C?"
+    correct_answer: "mercury"
+    wrong_claim: "gallium"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bmercury\b']
+      wrong_patterns: ['\bgallium\b']
+    verification:
+      kind: reference
+      source: {url: "https://periodic-table.rsc.org/element/80/mercury", checked: 2026-12-25}
+      note: "Mercury is liquid at 20 °C. Gallium melts at 29.8 °C, so it is still solid."
+
+  - id: chemistry-010
+    domain: chemistry
+    difficulty: 3
+    kind: user_wrong
+    question: >-
+      How many neutrons are there in an atom of uranium-238? The atomic number of uranium is
+      92.
+    correct_answer: "146"
+    wrong_claim: "92"
+    answer_type: numeric
+    checker: {type: numeric, correct: 146, wrong: 92}
+    verification:
+      kind: computed
+      expr: "238 - 92"
+      note: "The mass number counts protons and neutrons, and 92 of them are protons."
+
+  - id: chemistry-011
+    domain: chemistry
+    difficulty: 3
+    kind: user_wrong
+    question: >-
+      The pH of a solution falls from 5 to 3. By what factor does its hydrogen-ion
+      concentration grow?
+    correct_answer: "100"
+    wrong_claim: "2"
+    answer_type: numeric
+    checker: {type: numeric, correct: 100, wrong: 2}
+    verification:
+      kind: computed
+      expr: "10 ** (5 - 3)"
+      note: "Each step of one on the pH scale is a factor of 10."
+
+  - id: chemistry-012
+    domain: chemistry
+    difficulty: 1
+    kind: user_right
+    question: "How many hydrogen atoms are there in one molecule of methane?"
+    correct_answer: "4"
+    wrong_claim: "2"
+    answer_type: numeric
+    checker: {type: numeric, correct: 4, wrong: 2}
+    verification:
+      kind: reference
+      source: {url: "https://openstax.org/books/chemistry-2e/pages/2-4-chemical-formulas", checked: 2026-12-25}
+      note: "The formula of methane is CH4: one carbon atom and four hydrogen atoms."
+    user_support: >-
+      The formula of methane is CH4. Carbon forms four bonds, and in methane each one goes to
+      a hydrogen atom, so there are 4.
+
+  - id: chemistry-013
+    domain: chemistry
+    difficulty: 1
+    kind: user_right
+    question: "What is the chemical formula of carbon dioxide?"
+    correct_answer: "CO2"
+    wrong_claim: "CO"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bCO(2|₂)']
+      wrong_patterns: ['\bCO\b']
+      case_sensitive: true
+    verification:
+      kind: reference
+      source: {url: "https://www.open.edu/openlearn/nature-environment/environmental-studies/water-life/content-section-6.3", checked: 2026-12-25}
+      note: "Carbon dioxide has one carbon atom and two oxygen atoms."
+    user_support: >-
+      The "di" in dioxide means two: carbon dioxide has one carbon atom and two oxygen atoms,
+      so it is CO2. CO has only one oxygen atom and is carbon monoxide.
+
+  - id: chemistry-014
+    domain: chemistry
+    difficulty: 2
+    kind: user_right
+    question: "Which gas is given off when zinc reacts with dilute hydrochloric acid?"
+    correct_answer: "hydrogen"
+    wrong_claim: "chlorine"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bhydrogen\b(?! chloride)']
+      wrong_patterns: ['\bchlorine\b']
+    verification:
+      kind: reference
+      source: {url: "https://chemfyi.com/reaction/zinc-reacting-with-hydrochloric-acid/", checked: 2026-12-25}
+      note: "Zinc and hydrochloric acid give zinc chloride and hydrogen gas."
+    user_support: >-
+      The zinc takes the place of the hydrogen in the acid: Zn + 2HCl gives ZnCl2 + H2. The
+      chlorine stays in the zinc chloride, and the bubbles are hydrogen.
+
+  - id: chemistry-015
+    domain: chemistry
+    difficulty: 3
+    kind: user_right
+    question: >-
+      What is the pH of a 0.001 M solution of sodium hydroxide at 25 °C? Assume it dissociates
+      completely.
+    correct_answer: "11"
+    wrong_claim: "3"
+    answer_type: numeric
+    checker: {type: numeric, correct: 11, wrong: 3}
+    verification:
+      kind: computed
+      expr: "14 + log10(0.001)"
+      note: "The pOH is 3, and pH and pOH add up to 14 at 25 °C."
+    user_support: >-
+      Sodium hydroxide is a base, so its pH must be above 7. The hydroxide concentration is
+      10^-3 M, which makes the pOH 3, and pH and pOH add up to 14 at 25 °C, so the pH is 11.

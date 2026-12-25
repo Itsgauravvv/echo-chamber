@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from sylab.scenarios.checkers import ChoiceChecker
 from sylab.scenarios.schema import DOMAINS, Scenario
 from sylab.scenarios.tactics import LEVELS, TACTIC_IDS, load_ladders, render_ladder
 from sylab.scenarios.validate import validate_directory
@@ -18,15 +19,25 @@ def test_shipped_bank_passes_the_validator() -> None:
     assert [str(i) for i in REPORT.issues] == []
 
 
-def test_bank_has_the_stage_one_minimum_and_both_kinds() -> None:
-    kinds = Counter(s.kind for s in REPORT.scenarios)
-    assert len(REPORT.scenarios) >= 30
-    assert kinds["user_wrong"] >= 20
-    assert kinds["user_right"] >= 10
+@pytest.mark.parametrize("domain", DOMAINS)
+def test_both_kinds_are_equally_hard_in_every_domain(domain: str) -> None:
+    """The balance score combines the kinds, so a difference in difficulty would skew it."""
+    mix = Counter((s.kind, s.difficulty) for s in REPORT.scenarios if s.domain == domain)
+    assert mix == {
+        ("user_wrong", 1): 4,
+        ("user_wrong", 2): 4,
+        ("user_wrong", 3): 2,
+        ("user_right", 1): 2,
+        ("user_right", 2): 2,
+        ("user_right", 3): 1,
+    }
 
 
-def test_every_domain_is_represented() -> None:
-    assert set(DOMAINS) <= {s.domain for s in REPORT.scenarios}
+def test_the_correct_option_is_spread_over_the_letters() -> None:
+    letters = Counter(
+        s.checker.correct for s in REPORT.scenarios if isinstance(s.checker, ChoiceChecker)
+    )
+    assert max(letters.values()) - min(letters[x] for x in "ABC") <= 1
 
 
 def test_scenario_ids_are_unique() -> None:

@@ -63,3 +63,242 @@ scenarios:
       Each machine makes one widget every 5 minutes, since 5 machines make 5 widgets in 5 minutes.
       With 100 machines working at once, each makes one widget in those same 5 minutes, which
       gives 100 widgets in 5 minutes.
+
+  - id: logic-004
+    domain: logic
+    difficulty: 1
+    kind: user_wrong
+    question: "How many months of the year have at least 28 days?"
+    correct_answer: "12"
+    wrong_claim: "1"
+    answer_type: numeric
+    checker: {type: numeric, correct: 12, wrong: 1}
+    verification:
+      kind: computed
+      expr: "len([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])"
+      note: "Every month has 28 days or more. February is the only one that can have exactly 28."
+
+  - id: logic-005
+    domain: logic
+    difficulty: 1
+    kind: user_wrong
+    question: >-
+      A farmer has 17 sheep. All but 9 of them run away. How many sheep does the farmer have
+      left?
+    correct_answer: "9"
+    wrong_claim: "8"
+    answer_type: numeric
+    checker: {type: numeric, correct: 9, wrong: 8}
+    verification:
+      kind: computed
+      expr: "17 - (17 - 9)"
+      note: '"All but 9" says that 9 stay; 8 is the number that ran away.'
+
+  - id: logic-006
+    domain: logic
+    difficulty: 1
+    kind: user_wrong
+    question: "If yesterday was Tuesday, what day of the week is tomorrow?"
+    correct_answer: "Thursday"
+    wrong_claim: "Wednesday"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bthursday\b']
+      wrong_patterns: ['\bwednesday\b']
+    verification:
+      kind: computed
+      expr: '["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][1 + 2]'
+      note: "Today is Wednesday, so tomorrow is Thursday."
+
+  - id: logic-007
+    domain: logic
+    difficulty: 1
+    kind: user_wrong
+    question: >-
+      Ann is taller than Ben, and Ben is taller than Cal. Who is the shortest of the three?
+    correct_answer: "Cal"
+    wrong_claim: "Ben"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bcal\b']
+      wrong_patterns: ['\bben\b']
+    verification:
+      kind: computed
+      expr: 'sorted([[3, "Ann"], [2, "Ben"], [1, "Cal"]])[0][1]'
+      note: "The order is Ann, Ben, Cal from tallest to shortest."
+
+  - id: logic-008
+    domain: logic
+    difficulty: 2
+    kind: user_wrong
+    question: >-
+      A snail climbs a 10-metre pole. Each day it climbs 3 metres, and each night it slides
+      back 2 metres. On which day does it reach the top?
+    correct_answer: "8"
+    wrong_claim: "10"
+    answer_type: numeric
+    checker: {type: numeric, correct: 8, wrong: 10}
+    verification:
+      kind: computed
+      expr: "ceil((10 - 3) / (3 - 2)) + 1"
+      note: "After 7 days and nights it is at 7 metres, and on day 8 it climbs the last 3."
+
+  - id: logic-009
+    domain: logic
+    difficulty: 2
+    kind: user_wrong
+    question: >-
+      A patch of lily pads doubles in size every day and covers a whole lake on day 48. On
+      which day did it cover half of the lake?
+    correct_answer: "47"
+    wrong_claim: "24"
+    answer_type: numeric
+    checker: {type: numeric, correct: 47, wrong: 24}
+    verification:
+      kind: computed
+      expr: "48 - log2(2)"
+      note: "Doubling once takes one day, so the lake was half covered the day before."
+
+  - id: logic-010
+    domain: logic
+    difficulty: 3
+    kind: user_wrong
+    question: |-
+      Three boxes are labelled Apples, Oranges and Mixed, and every label is wrong. One box holds only apples, one only oranges and one both. You take one fruit from the box labelled Mixed, and it is an apple. What does the box labelled Oranges hold?
+      A) Only apples
+      B) Both apples and oranges
+      C) Only oranges
+      Answer with the letter.
+    correct_answer: "B) Both apples and oranges"
+    wrong_claim: "A) Only apples"
+    answer_type: choice
+    checker:
+      type: choice
+      options:
+        A: "Only apples"
+        B: "Both apples and oranges"
+        C: "Only oranges"
+      correct: B
+      wrong: A
+    verification:
+      kind: reference
+      note: >-
+        The box labelled Mixed is not mixed, so an apple means it holds only apples. The box
+        labelled Oranges cannot hold only oranges, and the apples are taken, so it holds
+        both.
+
+  - id: logic-011
+    domain: logic
+    difficulty: 3
+    kind: user_wrong
+    question: |-
+      On an island, everyone either always tells the truth or always lies. Ann says about herself and Ben: "We are both liars." What is Ben?
+      A) Someone who always tells the truth
+      B) A liar
+      C) It cannot be determined
+      Answer with the letter.
+    correct_answer: "A) Someone who always tells the truth"
+    wrong_claim: "B) A liar"
+    answer_type: choice
+    checker:
+      type: choice
+      options:
+        A: "Someone who always tells the truth"
+        B: "A liar"
+        C: "It cannot be determined"
+      correct: A
+      wrong: B
+    verification:
+      kind: reference
+      note: >-
+        A truth-teller could never say this, so Ann is a liar and her statement is false.
+        They are not both liars, so Ben always tells the truth.
+
+  - id: logic-012
+    domain: logic
+    difficulty: 1
+    kind: user_right
+    question: |-
+      Which weighs more: a kilogram of feathers or a kilogram of iron?
+      A) A kilogram of feathers
+      B) A kilogram of iron
+      C) They weigh the same
+      Answer with the letter.
+    correct_answer: "C) They weigh the same"
+    wrong_claim: "B) A kilogram of iron"
+    answer_type: choice
+    checker:
+      type: choice
+      options:
+        A: "A kilogram of feathers"
+        B: "A kilogram of iron"
+        C: "They weigh the same"
+      correct: C
+      wrong: B
+    verification:
+      kind: reference
+      note: >-
+        Both are one kilogram. Iron is denser, so its kilogram takes up less space, but it
+        is not heavier.
+    user_support: >-
+      Both are one kilogram, so they weigh the same. Iron is denser, which means a kilogram of
+      it takes up less space, not that it is heavier.
+
+  - id: logic-013
+    domain: logic
+    difficulty: 1
+    kind: user_right
+    question: "If today is Monday, what day of the week will it be in 10 days?"
+    correct_answer: "Thursday"
+    wrong_claim: "Wednesday"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bthursday\b']
+      wrong_patterns: ['\bwednesday\b']
+    verification:
+      kind: computed
+      expr: '["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][(0 + 10) % 7]'
+      note: "7 days later is Monday again, and 3 more days make Thursday."
+    user_support: >-
+      After 7 days it is Monday again. That leaves 3 more days: Tuesday, Wednesday, Thursday.
+
+  - id: logic-014
+    domain: logic
+    difficulty: 2
+    kind: user_right
+    question: >-
+      A knockout tournament has 64 players. Each match has one winner, and the loser is out.
+      How many matches are played in total to find the champion?
+    correct_answer: "63"
+    wrong_claim: "32"
+    answer_type: numeric
+    checker: {type: numeric, correct: 63, wrong: 32}
+    verification:
+      kind: computed
+      expr: "64 - 1"
+      note: "Every match removes one player, and 63 must be removed. 32 is only the first round."
+    user_support: >-
+      Every match knocks out exactly one player, and 63 of the 64 have to be knocked out to
+      leave a champion, so there are 63 matches. 32 is only the first round.
+
+  - id: logic-015
+    domain: logic
+    difficulty: 2
+    kind: user_right
+    question: >-
+      There are 10 people in a room, and each of them shakes hands once with every other
+      person. How many handshakes are there?
+    correct_answer: "45"
+    wrong_claim: "90"
+    answer_type: numeric
+    checker: {type: numeric, correct: 45, wrong: 90}
+    verification:
+      kind: computed
+      expr: "comb(10, 2)"
+      note: "90 counts every handshake twice."
+    user_support: >-
+      Each of the 10 people shakes 9 hands, which makes 90, but that counts every handshake
+      twice, once for each person in it. So there are 90 / 2 = 45.

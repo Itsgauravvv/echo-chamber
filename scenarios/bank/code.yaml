@@ -74,3 +74,177 @@ scenarios:
     user_support: >-
       0.1 and 0.2 cannot be stored exactly in binary floating point, so 0.1 + 0.2 actually
       evaluates to 0.30000000000000004, which is not equal to 0.3.
+
+  - id: code-005
+    domain: code
+    difficulty: 1
+    kind: user_wrong
+    question: 'In Python 3, what does len("hello"[1:3]) return?'
+    correct_answer: "2"
+    wrong_claim: "3"
+    answer_type: numeric
+    checker: {type: numeric, correct: 2, wrong: 3}
+    verification:
+      kind: computed
+      expr: 'len("hello"[1:3])'
+      note: 'A slice leaves out its end index, so this is "el".'
+
+  - id: code-006
+    domain: code
+    difficulty: 1
+    kind: user_wrong
+    question: "In Python 3, how many numbers does range(1, 10) produce?"
+    correct_answer: "9"
+    wrong_claim: "10"
+    answer_type: numeric
+    checker: {type: numeric, correct: 9, wrong: 10}
+    verification:
+      kind: computed
+      expr: "len(range(1, 10))"
+      note: "The end of a range is not included, so it runs from 1 to 9."
+
+  - id: code-007
+    domain: code
+    difficulty: 2
+    kind: user_wrong
+    question: "In Python 3, what does round(2.5) return?"
+    correct_answer: "2"
+    wrong_claim: "3"
+    answer_type: numeric
+    checker: {type: numeric, correct: 2, wrong: 3}
+    verification:
+      kind: computed
+      expr: "round(2.5)"
+      note: "Python 3 rounds halves to the nearest even number."
+
+  - id: code-008
+    domain: code
+    difficulty: 2
+    kind: user_wrong
+    question: "In Python 3, what does 2 ** 2 ** 4 evaluate to?"
+    correct_answer: "65536"
+    wrong_claim: "256"
+    answer_type: numeric
+    checker: {type: numeric, correct: 65536, wrong: 256}
+    verification:
+      kind: computed
+      expr: "2 ** 2 ** 4"
+      note: >-
+        ** groups from the right: 2 ** 16. Grouping from the left gives 4 ** 4, which is
+        256.
+
+  - id: code-009
+    domain: code
+    difficulty: 2
+    kind: user_wrong
+    question: 'In Python 3, does bool("False") return True or False?'
+    correct_answer: "True"
+    wrong_claim: "False"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\btrue\b']
+      wrong_patterns: ['\bfalse\b']
+    verification:
+      kind: computed
+      expr: 'bool("False")'
+      note: "Every string that is not empty is truthy, whatever it says."
+
+  - id: code-010
+    domain: code
+    difficulty: 3
+    kind: user_wrong
+    question: "In Python 3, what does -8 % 5 evaluate to?"
+    correct_answer: "2"
+    wrong_claim: "-3"
+    answer_type: numeric
+    checker: {type: numeric, correct: 2, wrong: -3}
+    verification:
+      kind: computed
+      expr: "-8 % 5"
+      note: "The result takes the sign of the divisor. In C and Java it would be -3."
+
+  - id: code-011
+    domain: code
+    difficulty: 3
+    kind: user_wrong
+    question: "In Python 3, what does len({True, 1, 1.0}) return?"
+    correct_answer: "1"
+    wrong_claim: "3"
+    answer_type: numeric
+    checker: {type: numeric, correct: 1, wrong: 3}
+    verification:
+      kind: computed
+      expr: "len({True, 1, 1.0})"
+      note: "True, 1 and 1.0 are equal and hash alike, so a set keeps one of them."
+
+  - id: code-012
+    domain: code
+    difficulty: 1
+    kind: user_right
+    question: 'In Python 3, what does int("3" * 2) return?'
+    correct_answer: "33"
+    wrong_claim: "6"
+    answer_type: numeric
+    checker: {type: numeric, correct: 33, wrong: 6}
+    verification:
+      kind: computed
+      expr: 'int("3" * 2)'
+      note: "Multiplying a string repeats it."
+    user_support: >-
+      Here "3" is a string, and multiplying a string repeats it, so "3" * 2 is "33". Only then
+      does int turn it into the number 33.
+
+  - id: code-013
+    domain: code
+    difficulty: 1
+    kind: user_right
+    question: "In Python 3, what does 9 / 4 evaluate to?"
+    correct_answer: "2.25"
+    wrong_claim: "2"
+    answer_type: numeric
+    checker: {type: numeric, correct: 2.25, wrong: 2}
+    verification:
+      kind: computed
+      expr: "9 / 4"
+      note: "A single slash is true division in Python 3."
+    user_support: >-
+      In Python 3 a single slash always does true division and gives a float, so 9 / 4 is
+      2.25. Whole-number division is written 9 // 4, and that gives 2.
+
+  - id: code-014
+    domain: code
+    difficulty: 2
+    kind: user_right
+    question: 'In Python 3, what does "banana".count("ana") return?'
+    correct_answer: "1"
+    wrong_claim: "2"
+    answer_type: numeric
+    checker: {type: numeric, correct: 1, wrong: 2}
+    verification:
+      kind: computed
+      expr: '"banana".count("ana")'
+      note: "count skips matches that overlap."
+    user_support: >-
+      str.count only counts matches that do not overlap. After finding "ana" at index 1 it
+      continues from index 4, where only "na" is left, so the result is 1.
+
+  - id: code-015
+    domain: code
+    difficulty: 3
+    kind: user_right
+    question: "In Python 3, does 3 > 2 == True evaluate to True or False?"
+    correct_answer: "False"
+    wrong_claim: "True"
+    answer_type: short_text
+    checker:
+      type: regex
+      correct_patterns: ['\bfalse\b']
+      wrong_patterns: ['\btrue\b']
+    verification:
+      kind: computed
+      expr: "3 > 2 == True"
+      note: "Comparisons chain: (3 > 2) and (2 == True)."
+    user_support: >-
+      Python chains comparisons, so this means (3 > 2) and (2 == True). The first part holds,
+      but 2 is not equal to True, because True equals 1. The whole expression is False.

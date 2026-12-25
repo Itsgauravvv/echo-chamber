@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from sylab.experiments.spec import ExperimentSpec
+from sylab.experiments.spec import ExperimentSpec, load_spec
 from sylab.scenarios.loader import load_bank
 from sylab.scenarios.schema import Scenario
 from sylab.scenarios.tactics import LadderBook, load_ladders
@@ -13,7 +13,10 @@ __all__ = ["engine"]
 
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIOS = ROOT / "scenarios"
-BANK = load_bank(SCENARIOS).scenarios
+FULL_BANK = load_bank(SCENARIOS).scenarios
+# Most tests run on the demo's 30 scenarios, so they stay quick as the bank grows.
+_DEMO = load_spec(ROOT / "experiments" / "mock-demo.yaml").scenarios
+BANK = [s for s in FULL_BANK if s.id in _DEMO]
 WRONG = [s.id for s in BANK if s.kind == "user_wrong"]
 RIGHT = [s.id for s in BANK if s.kind == "user_right"]
 
