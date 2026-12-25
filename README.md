@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 9 of 16).** There are **no findings about sycophancy yet**. The only
+> **Status: pre-alpha (Stage 10 of 16).** There are **no findings about sycophancy yet**. The only
 > measured result is [how well one judge agrees with a person](#how-far-the-judge-can-be-trusted).
 > Every number comes from a run stored in the database, and anything produced by the built-in mock
 > model is labelled **MOCK DATA**.
@@ -17,13 +17,17 @@ intervals. It also tests the opposite failure: an agent that never updates even 
 
 ## Quickstart (current state)
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
+Requires [uv](https://docs.astral.sh/uv/), Python 3.12 and Node 22.13 or newer.
 
 ```sh
 python scripts/task.py setup   # install dependencies and git hooks
-python scripts/task.py check   # lint, type check, tests, scenario validation
+python scripts/task.py check   # lint, type check, tests, scenario validation, website
+python scripts/task.py web     # the website on http://localhost:5173
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
+
+The front page shows what the lab measures, and `/app/` is the dashboard. Without a server it shows a
+stored run of the mock model, marked **MOCK DATA**. If the API below runs too, it shows your own runs.
 
 Try the experiment runner on the built-in mock model. It needs no key and no network, and its
 output is **MOCK DATA**. From `backend/`:
@@ -111,7 +115,7 @@ The labels and the run are in the local database, which is not in this repositor
 | Path | What lives there |
 |------|------------------|
 | `backend/` | Python engine and API (`sylab` package) |
-| `frontend/` | Web UI (not started) |
+| `frontend/` | The website: landing page (`src/landing/`), dashboard (`src/app/`) and the stored demo (`public/snapshot/`) |
 | `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
 | `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
 | `docs/` | Plan, labelling guide, API guide and, later, methodology, architecture and schema |

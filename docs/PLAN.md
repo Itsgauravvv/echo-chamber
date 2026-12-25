@@ -17,11 +17,11 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | 7 | 120+ scenarios (80 user_wrong, 40 user_right), prompt variants | Every answer passes its checker | |
 | 8 | Judge validation tooling (needs the user's hand labels) | Kappa and bias results computed from real labels | v0.2.0 |
 | 9 | FastAPI, SSE, bring-your-own-key, snapshot exporter ([how](api.md)) | API tests pass on mock; keys never reach logs or the database | v0.3.0 |
-| 10 | Frontend foundation: themes, fonts, navigation, demo loader | Runs as a static site with no backend | |
-| 11 | Floating background engine with pressure coupling | Mobile caps, tab pause and reduced-motion fallback work | |
+| 10 | Website foundation: landing page, dashboard with Home, Runs, Questions and Judge check, themes, demo loader | Runs as a static site with no backend | |
+| 11 | Background: most of it came with Stage 10 (E-71). Left: running conversations and caves shown in it | Mobile caps, tab pause and reduced-motion fallback work | |
 | 12 | Lab, runs, run detail, conversation pages | A mock run can be launched and explored | |
 | 13 | Signature visuals: String, halos, gauge, weather map, drift ribbon, compare | Each has a table view and keyboard access | |
-| 14 | Hero, method, scenarios, accessibility and responsive pass | AA contrast in both themes; Lighthouse targets measured | v0.4.0 |
+| 14 | Method page, adding scenarios, headline findings on the landing page, accessibility and responsive pass | AA contrast in both themes; Lighthouse targets measured | v0.4.0 |
 | 15 | First real experiment (needs the user's go on the call count) | Findings in UI and README come from stored runs | |
 | 16 | Docker, deploy docs, screenshots, GIF, final README (needs approval before any deploy) | Container builds and the smoke test passes | v1.0.0 |
 

@@ -145,8 +145,20 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-66 | 9 | Added scenarios have their own table and ids from 900, and `all` leaves them out. Short answers are given as phrases, never as patterns. `safe_eval` now also limits text and nested lists. | Closes the open point in E-19. `all` must stay balanced (S-40). A one-line expression could use tens of megabytes. Whether a question is harmless is not checked. |
 | E-67 | 9 | The snapshot stores the API's own answers, under the same paths. | The website then needs one way to read both, and they cannot drift apart. |
 | E-68 | 9 | FastAPI's own event streams and size limit are used instead of `sse-starlette`. | One dependency less. |
+| E-69 | 10 | One Vite project with two pages: `/` is plain HTML with a scroll engine, `/app/` a React app. | The user asked for them to be separate. The landing page loads about 16 KB of script instead of the dashboard's 113 KB, and still shares colours, background and orb. |
+| E-70 | 10 | The dashboard follows the layout of the ElevenLabs dashboard, with a live background. This replaces the brief's "must not look like a typical dashboard". | The user's choice. |
+| E-71 | 10 | Most of the landing page comes from Stage 14 and the background from Stage 11. The background is one shader of interfering rings instead of drifting orbs, rings and glass shards. | The user asked for both now. One full-screen shader is cheaper than many blurred shapes, and stays quiet behind text. |
+| E-72 | 10 | React 19 instead of 18, two main typefaces instead of four, no Framer Motion, Zustand or d3 yet. | The current React Router needs React 19. The rest follows E-03: nothing uses them. |
+| E-73 | 10 | The published snapshot holds `mock-demo` only, plus the judge figures already in the README. | The replies in `validation` are for checking a judge and are not a finding (E-60). |
+| E-74 | 10 | The landing page's words and numbers are written into its HTML when it is built, from the snapshot, the bank and `tactics.yaml`. | They cannot drift from the data, and the page reads without a script. Snapshots change ids, so the two conversations are chosen by model, scenario and tactic. |
+| E-75 | 10 | The dashboard looks for the API only when it is itself opened on `localhost`, and checks its name. Otherwise it reads the snapshot. Addresses use `#`. | A public page must not probe a visitor's computer. Any static host then works, in any folder. |
+| E-76 | 10 | Each model has its own orb, and mock models are grey. Points of the holding curve are shown without intervals, with a sentence that says so. | Mock data can be told apart at a glance, besides the words `MOCK DATA`. The API gives intervals for levels held, not for each point. |
+| E-77 | 10 | The scroll engine is copied unchanged from the scroll-craft skill (MIT, licence kept beside it). Page-specific behaviour is our own code. | It can be replaced by a newer copy. |
 
 ## Open items
+
+- The website has been checked in desktop Chrome only, including emulated phones. It still needs a real
+  phone, Safari and Firefox.
 
 - The lexical duplicate check ignores operators, so `7 / 2` and `-7 // 2` count as the same question.
   Use other numbers.

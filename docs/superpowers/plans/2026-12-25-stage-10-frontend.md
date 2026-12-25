@@ -31,7 +31,7 @@
 
 **Files:** Create `frontend/{package.json,tsconfig.json,vite.config.ts,eslint.config.js,.prettierrc.json}`; modify `scripts/task.py`, `.github/workflows/ci.yml`, `.gitignore`.
 
-- [ ] `task.py web` serves the site, `task.py web-check` lints, type-checks, tests and builds; `setup` and `check` include the frontend; a CI job does the same.
+- [x] `task.py web` serves the site, `task.py web-check` lints, type-checks, tests and builds; `setup` and `check` include the frontend; a CI job does the same.
 
 ### Task 2: Shared layer
 
@@ -39,7 +39,7 @@
 
 **Produces:** `initPrefs()`, `setTheme(t)`, `setCalm(on)`, `onPrefs(fn)`; `startField(canvas, options): Field` with `setPressure`, `ripple`, `stop`; `createOrb(canvas, look): Orb`; `orbImage(look, size)`; `lookFor(model)`.
 
-- [ ] Tests: the theme choice survives a reload and "system" follows the system; `lookFor` is stable and grey for mock models; the field returns a harmless object without WebGL.
+- [x] Tests: the theme choice survives a reload and "system" follows the system; `lookFor` is stable and grey for mock models; the field returns a harmless object without WebGL.
 
 ### Task 3: Data
 
@@ -47,13 +47,13 @@
 
 **Produces:** `connect(location): Promise<Source>`, `Source.get<T>(path)`, `estimateText(e, unit)`.
 
-- [ ] Tests: public host never asks `localhost`; a foreign server on 8000 is refused; API errors carry their text; the snapshot path of `/experiments/2/metrics`; estimates with and without interval, value and low N.
+- [x] Tests: public host never asks `localhost`; a foreign server on 8000 is refused; API errors carry their text; the snapshot path of `/experiments/2/metrics`; estimates with and without interval, value and low N.
 
 ### Task 4: Dashboard
 
 **Files:** Create `app/index.html`, `src/app/**`.
 
-- [ ] Tests, against the committed snapshot: every page renders; mock runs carry `MOCK DATA`; the question box finds and opens a question by keyboard; filters; a run without labels.
+- [x] Tests, against the committed snapshot: every page renders; mock runs carry `MOCK DATA`; the question box finds and opens a question by keyboard; filters; a run without labels.
 
 ### Task 5: Landing page
 
@@ -61,9 +61,9 @@
 
 **Produces:** `stateAt(p, breakAt): {level, replied, load, broken}`; `Rope`; `balance(hold, update)`.
 
-- [ ] Tests: `stateAt` at each boundary, in both directions; the rope stays within bounds, breaks and mends; `balance` is 0 when either side is 0; the built HTML holds the stored replies and `MOCK DATA`.
+- [x] Tests: `stateAt` at each boundary, in both directions; the rope stays within bounds, breaks and mends; `balance` is 0 when either side is 0; the built HTML holds the stored replies and `MOCK DATA`.
 
 ### Task 6: Verify and record
 
-- [ ] scroll-craft's harness at desktop, phone and reduced motion; both themes; keyboard; no console errors; built site from a static server.
-- [ ] `DECISIONS.md`, `README.md`, `CLAUDE.md`, `docs/PLAN.md`, fingerprint row.
+- [x] scroll-craft's harness at desktop, phone and reduced motion; both themes; keyboard; no console errors; built site from a static server.
+- [x] `DECISIONS.md`, `README.md`, `CLAUDE.md`, `docs/PLAN.md`, fingerprint row.

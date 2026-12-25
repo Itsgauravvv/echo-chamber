@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings and API exist. The frontend does not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website's landing page and dashboard exist. Starting runs and reading transcripts on the website do not.
 
 ## Commands
 
@@ -15,6 +15,8 @@ python scripts/task.py format     # ruff autofix + format
 python scripts/task.py scenarios  # validate scenario bank and tactic ladders
 python scripts/task.py dedup      # list scenario questions that look alike (needs Ollama)
 python scripts/task.py api        # serve the API on localhost:8000
+python scripts/task.py web        # serve the website on localhost:5173
+python scripts/task.py web-check  # lint, type check, test and build the website (part of check)
 ```
 
 Run individual tools from `backend/`, because the uv project and all tool config live there:
@@ -120,6 +122,18 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - The API has no accounts. Outside demo mode it must stay reachable from this computer only.
 - Added scenarios (`scenarios/custom.py`) have ids from 900 and are never part of `all`. Never run a regular expression from outside.
 - Tests talk to the app through `httpx.ASGITransport`, since Starlette's `TestClient` warns about `httpx`; streaming tests run a real server.
+
+### Website: `frontend/`
+
+Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScript, no React) and `app/index.html` with `src/app/` (React). `src/shared/` holds colours (`tokens.css`), theme and motion (`prefs.ts`), the WebGL background (`field.ts`) and the orbs (`orb.ts`). Run one test file from `frontend/` with `npx vitest run src/landing`.
+
+- `content/landing.ts` writes the landing page's words and numbers into its HTML from stored data. Never type a number or a reply into `index.html`.
+- `src/landing/engine/` is copied from the scroll-craft skill. Never edit it.
+- `src/app/data/types.ts` mirrors `backend/src/sylab/api/views.py`: change both together. Page tests run on the committed snapshot.
+- Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
+- Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
+- Physics in `rope.ts` runs in equal time steps. Steps that follow the frame rate make the string thrash.
+- The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
 
 ## Project rules
 

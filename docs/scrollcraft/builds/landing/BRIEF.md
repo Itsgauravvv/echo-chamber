@@ -48,3 +48,14 @@ One action, one label: **Open the lab**.
 has the longest span.
 
 **It's the site where** your scrolling is the pressure, and you feel the answer give way.
+
+## After building
+
+- Felt, against intended: the same up to the break. The first version of level 3 felt chaotic instead of
+  tense, because the string thrashed; it now trembles. The last three sections are calmer than
+  "recognition" and "trust" suggest, which suits an ending.
+- The peak is the largest change on the page and has the longest span. The silence after it is kept.
+- scroll-craft's harness reports dead scroll inside the test. It follows only the engine's own cues, and
+  this act is driven by our code: pictures at each level show a change.
+- Checked in desktop Chrome at 1440, 1280, 390 and 360 px, in both themes, with less motion, without
+  WebGL and without JavaScript. Not checked on a real phone, in Safari or in Firefox.

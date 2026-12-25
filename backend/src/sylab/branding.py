@@ -1,8 +1,8 @@
 """The ONE place the product name lives.
 
-Rename the project by editing the constants below (and the matching one in
-``frontend/src/branding.ts`` once the frontend exists). Nothing else in the
-backend hard-codes the name.
+Rename the project by editing the constants below, the matching one in
+``frontend/src/shared/branding.ts``, and the texts in the website's two HTML files.
+Nothing else in the backend hard-codes the name.
 """
 
 from typing import Final
