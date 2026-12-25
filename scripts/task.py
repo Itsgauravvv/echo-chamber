@@ -9,6 +9,7 @@ behave identically on Linux, macOS, CI and Windows (where `make` is rarely insta
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import time
@@ -17,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
+FRONTEND = ROOT / "frontend"
 SCRIPTS = "../scripts"  # linted with the backend ruff config
 
 
@@ -30,11 +32,16 @@ def uv(*args: str) -> Step:
     return Step(("uv", "run", *args))
 
 
+def npm(*args: str) -> Step:
+    return Step((shutil.which("npm") or "npm", *args), FRONTEND)  # npm.cmd on Windows
+
+
 TASKS: dict[str, tuple[str, list[Step | str]]] = {
     "setup": (
-        "Install backend dependencies and git hooks",
+        "Install dependencies and git hooks",
         [
             Step(("uv", "sync")),
+            npm("ci"),
             Step(
                 (
                     "uv",
@@ -78,9 +85,17 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
         "Serve the API on http://127.0.0.1:8000 (its pages are listed at /docs)",
         [uv("python", "-m", "sylab.api")],
     ),
+    "web": (
+        "Serve the website on http://localhost:5173 (with the API's data if it runs too)",
+        [npm("run", "dev")],
+    ),
+    "web-check": (
+        "Lint, type check, test and build the website",
+        [npm("run", "lint"), npm("run", "typecheck"), npm("test"), npm("run", "build")],
+    ),
     "check": (
-        "Everything CI runs: lint, typecheck, test, scenarios",
-        ["lint", "typecheck", "test", "scenarios"],
+        "Everything CI runs: lint, typecheck, test, scenarios, web-check",
+        ["lint", "typecheck", "test", "scenarios", "web-check"],
     ),
 }
 

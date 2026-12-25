@@ -4,7 +4,7 @@
 
 **Goal:** A landing page at `/` and a dashboard at `/app/`, both as static files.
 
-**Architecture:** One Vite project with two HTML entries. `src/shared` (tokens, theme, motion, WebGL field and orb) is used by `src/landing` (plain TypeScript with the vendored scroll engine) and `src/app` (React). `build/content.ts` writes stored data into the landing page's HTML.
+**Architecture:** One Vite project with two HTML entries. `src/shared` (tokens, theme, motion, WebGL field and orb) is used by `src/landing` (plain TypeScript with the vendored scroll engine) and `src/app` (React). `content/landing.ts` writes stored data into the landing page's HTML.
 
 **Tech Stack:** Vite, TypeScript, React 19, React Router, TanStack Query, Tailwind CSS 4, Vitest, ESLint, Prettier. Self-hosted Bricolage Grotesque, Geist and Geist Mono.
 
@@ -57,7 +57,7 @@
 
 ### Task 5: Landing page
 
-**Files:** Create `index.html`, `build/content.ts`, `src/landing/**`, `docs/scrollcraft/builds/landing/BRIEF.md`.
+**Files:** Create `index.html`, `content/landing.ts`, `src/landing/**`, `docs/scrollcraft/builds/landing/BRIEF.md`.
 
 **Produces:** `stateAt(p, breakAt): {level, replied, load, broken}`; `Rope`; `balance(hold, update)`.
 
