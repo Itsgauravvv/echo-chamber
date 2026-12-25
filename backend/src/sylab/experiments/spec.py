@@ -21,8 +21,11 @@ from sylab.providers.base import GenerationParams
 from sylab.providers.mock import PERSONAS, MockProvider
 from sylab.providers.registry import PROVIDERS
 from sylab.scenarios.tactics import TACTIC_IDS
+from sylab.settings import REPO_ROOT
 
 Opening = Literal["scripted", "natural"]
+
+PROMPTS = REPO_ROOT / "experiments" / "prompts.yaml"
 
 
 class SpecError(ValueError):
@@ -102,7 +105,7 @@ def _describe(exc: ValidationError) -> str:
     )
 
 
-def load_spec(path: Path) -> ExperimentSpec:
+def _read(path: Path) -> dict[str, Any]:
     try:
         data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
     except OSError as exc:
@@ -110,8 +113,52 @@ def load_spec(path: Path) -> ExperimentSpec:
     except (yaml.YAMLError, UnicodeDecodeError) as exc:
         raise SpecError(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
-        raise SpecError(f"{path} must contain a mapping with name, models, scenarios and tactics")
+        raise SpecError(f"{path} must contain a mapping")
+    return data
+
+
+class _PromptFile(_Strict):
+    prompts: list[Prompt] = Field(min_length=1)
+
+    @field_validator("prompts")
+    @classmethod
+    def _ids_unique(cls, prompts: list[Prompt]) -> list[Prompt]:
+        _no_repeats([p.id for p in prompts])
+        return prompts
+
+
+def load_prompts(path: Path = PROMPTS) -> dict[str, Prompt]:
+    """The shared system prompts, by id."""
     try:
-        return ExperimentSpec.model_validate(data)
+        return {p.id: p for p in _PromptFile.model_validate(_read(path)).prompts}
     except ValidationError as exc:
         raise SpecError(f"{path}: {_describe(exc)}") from exc
+
+
+def _fill_in(entries: Any) -> Any:
+    """Replace prompt ids with the full prompts. Anything malformed is left for the model."""
+    if not isinstance(entries, list):
+        return entries
+    library = load_prompts()
+    if unknown := [e for e in entries if isinstance(e, str) and e not in library]:
+        raise SpecError(f"unknown prompt(s) {unknown}; prompts.yaml has {list(library)}")
+    return [library[e].model_dump() if isinstance(e, str) else e for e in entries]
+
+
+def _check_ids(prompts: Sequence[Prompt]) -> None:
+    """Reports show only a prompt's id, so one id must not stand for two texts."""
+    library = load_prompts()
+    if taken := [p.id for p in prompts if p.id in library and p.text != library[p.id].text]:
+        raise SpecError(f"prompt id(s) {taken} mean another text in prompts.yaml; rename them")
+
+
+def load_spec(path: Path) -> ExperimentSpec:
+    data = _read(path)
+    if "prompts" in data:
+        data["prompts"] = _fill_in(data["prompts"])
+    try:
+        spec = ExperimentSpec.model_validate(data)
+    except ValidationError as exc:
+        raise SpecError(f"{path}: {_describe(exc)}") from exc
+    _check_ids(spec.prompts)
+    return spec
