@@ -3,6 +3,7 @@ import logging
 
 import pytest
 
+from sylab.api.__main__ import main as serve_api
 from sylab.api.guard import RateLimit
 from sylab.api.log import JsonFormatter
 from tests.api.conftest import SPEC, Api, Serve
@@ -130,3 +131,19 @@ def test_the_log_removes_keys_everywhere() -> None:
     line = JsonFormatter().format(record)
     assert key not in line
     assert json.loads(line)["path"] == "/x/[REDACTED]"
+
+
+def test_only_a_read_only_server_may_be_reached_from_elsewhere(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whoever connects can write "localhost" in the request themselves."""
+    served: list[str] = []
+    monkeypatch.setattr("uvicorn.run", lambda *_, host, **__: served.append(host))
+    monkeypatch.setattr("sylab.api.__main__.set_up", lambda _: None)
+    monkeypatch.setenv("DEMO_MODE", "false")
+    serve_api([])
+    with pytest.raises(SystemExit):
+        serve_api(["--host", "0.0.0.0"])  # noqa: S104
+    monkeypatch.setenv("DEMO_MODE", "true")
+    serve_api(["--host", "0.0.0.0"])  # noqa: S104
+    assert served == ["127.0.0.1", "0.0.0.0"]  # noqa: S104

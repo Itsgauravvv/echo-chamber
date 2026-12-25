@@ -5,8 +5,14 @@ import pytest
 
 from sylab.db.engine import open_database
 from sylab.experiments.cli import main
+from sylab.scoring.scorer import JudgeRef
 from sylab.settings import Settings
-from tests.api.conftest import SPEC, Api
+from tests.api.conftest import SPEC, Api, Serve
+from tests.experiments.conftest import WRONG
+from tests.scoring.test_scorer import REAL, FakeJudge
+from tests.validation.conftest import ValidationLab, book, engine, lab
+
+__all__ = ["book", "engine", "lab"]
 
 NOTICE = "MOCK DATA"
 
@@ -108,3 +114,20 @@ async def test_a_run_whose_process_ended_is_shown_as_interrupted(api: Api) -> No
     assert (await api.get("/experiments/1"))["status"] == "interrupted"
     await api.post("/experiments/1/resume", expect=202)
     assert (await api.settle(1))["status"] == "completed"
+
+
+@pytest.mark.parametrize("path", ["/experiments/{}", "/conversations/{}", "/export/{}.csv"])
+async def test_absurd_ids_are_refused_not_a_crash(api: Api, path: str) -> None:
+    await api.get(path.format(10**30), 422)
+
+
+async def test_with_two_judges_the_caller_chooses(lab: ValidationLab, serve: Serve) -> None:
+    info = await lab.pretend_real(scenarios=WRONG[:2])
+    for judge in (REAL, JudgeRef("ollama", "another")):
+        await lab.score(info.id, judge, FakeJudge())
+    async with serve() as api:
+        assert (await api.get("/experiments/1/conversations"))["judge"] is None
+        assert "several judges" in (await api.get("/experiments/1/metrics", 409))["error"]
+        chosen = {"judge": str(REAL)}
+        assert (await api.get("/experiments/1/conversations", **chosen))["judge"] == str(REAL)
+        assert (await api.get("/experiments/1/metrics", **chosen))["report"]["judge"] == str(REAL)

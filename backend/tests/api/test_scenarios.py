@@ -59,7 +59,7 @@ async def test_each_kind_of_answer_can_be_added(api: Api, new: Json, given: str)
 
 
 async def test_a_dry_run_only_checks(api: Api) -> None:
-    await api.post("/scenarios?dry_run=true", NUMERIC, 201)
+    await api.post("/scenarios?dry_run=true", NUMERIC)
     refused = await api.post("/scenarios?dry_run=true", NUMERIC | {"wrong_claim": "7"}, 422)
     assert "wrong_claim" in refused["error"]
     assert not any(s["added"] for s in await api.get("/scenarios"))
@@ -118,8 +118,8 @@ async def test_phrases_are_plain_words(api: Api) -> None:
 
 async def test_all_leaves_added_ones_out_but_naming_one_runs_it(api: Api) -> None:
     everything = SPEC | {"scenarios": "all"}
-    before = await api.post("/experiments?dry_run=true", everything, 201)
+    before = await api.post("/experiments?dry_run=true", everything)
     await api.post("/scenarios", NUMERIC, 201)
-    assert await api.post("/experiments?dry_run=true", everything, 201) == before
+    assert await api.post("/experiments?dry_run=true", everything) == before
     number = await api.finished(SPEC | {"scenarios": ["math-900"]})
     assert (await api.get(f"/experiments/{number}/conversations"))["total"] == 1

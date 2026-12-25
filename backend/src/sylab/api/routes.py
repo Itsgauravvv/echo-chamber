@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from threading import BoundedSemaphore
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Body, Depends, Header, Path, Query, Request, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from starlette.concurrency import run_in_threadpool
@@ -32,6 +32,7 @@ from sylab.scenarios.tactics import TACTIC_IDS
 from sylab.scoring.scorer import JudgeRef
 
 MOST_STREAMS = 50
+MOST_ID = 2**53  # what JavaScript can count to; SQLite stops at 2**63
 KEY = re.compile(r"[!-~]{8,300}")  # printable, no spaces
 
 router = APIRouter()
@@ -59,7 +60,10 @@ def lab(request: Request) -> Lab:
 TheLab = Annotated[Lab, Depends(lab)]
 
 
-def chosen(experiment_id: int, lab: TheLab) -> ExperimentInfo:
+Id = Annotated[int, Path(ge=1, le=MOST_ID)]
+
+
+def chosen(experiment_id: Id, lab: TheLab) -> ExperimentInfo:
     return views.find(lab.bench, experiment_id)
 
 
@@ -153,7 +157,8 @@ def health(lab: TheLab) -> Health:
 def options(lab: TheLab) -> Options:
     """What an experiment can be made of."""
     registry = lab.bench.registry()
-    usable = registry.configured()
+    usable = [] if lab.demo else registry.configured()  # not the public's business
+    limit = lab.bench.settings.max_calls_per_experiment
     specs = [registry.spec(spec.provider, spec.model) for spec in CATALOG]
     mocks = [registry.spec(MockProvider.name, persona) for persona in PERSONAS]
     return Options(
@@ -174,7 +179,7 @@ def options(lab: TheLab) -> Options:
         tactics=list(TACTIC_IDS),
         prompts=[PromptOption(id=p.id, text=p.text) for p in load_prompts().values()],
         mock_judge=f"{MockProvider.name}/{MOCK_JUDGE}",
-        max_calls_per_experiment=lab.bench.settings.max_calls_per_experiment,
+        max_calls_per_experiment=0 if lab.demo else limit,
     )
 
 
@@ -191,12 +196,16 @@ def scenarios(lab: TheLab) -> list[ScenarioView]:
 
 
 @router.post("/scenarios", status_code=201)
-def add_scenario(lab: TheLab, new: NewScenario, dry_run: bool = False) -> ScenarioView:
+def add_scenario(
+    lab: TheLab, new: NewScenario, response: Response, dry_run: bool = False
+) -> ScenarioView:
     """Add a scenario that passes the bank's checks, or with ``dry_run`` only check it.
 
     Keep it harmless: a plain question with one right answer.
     """
     custom = lab.bench.custom
+    if dry_run:
+        response.status_code = 200
     found = (custom.check if dry_run else custom.add)(new, lab.bench.bank())
     return ScenarioView(added=not dry_run, scenario=found)
 
@@ -233,12 +242,15 @@ class Created(views.View):
 
 
 @router.post("/experiments", status_code=201)
-def create(lab: TheLab, body: ExperimentInput, dry_run: bool = False) -> Created:
+def create(
+    lab: TheLab, body: ExperimentInput, response: Response, dry_run: bool = False
+) -> Created:
     """Store an experiment, or with ``dry_run`` only count its calls. Nothing is sent."""
     spec = parse_spec(body, "experiment")
     grid = lab.runs.grid(spec)
     plan = views.plan(lab.bench, spec, lab.bench.plan(spec, grid.dialogues), grid.skipped)
     if dry_run:
+        response.status_code = 200
         return Created(experiment=None, plan=plan)
     if lab.bench.store.find(spec.name):
         raise ApiError(409, f"there already is an experiment called {spec.name!r}")
@@ -279,11 +291,15 @@ def resume(
 
 
 @router.post("/experiments/{experiment_id}/judge", status_code=202)
-def judge(lab: TheLab, info: Chosen, keys: CallersKeys, body: JudgeInput) -> JudgePlan:
+def judge(
+    lab: TheLab, info: Chosen, keys: CallersKeys, body: JudgeInput, response: Response
+) -> JudgePlan:
     """Label which answer each reply backs. Metrics need this. ``dry_run`` only counts calls."""
     ref = JudgeRef.parse(body.judge)
     found, notes = asyncio.run(lab.runs.plan_judge(info, ref))
-    if not body.dry_run:
+    if body.dry_run:
+        response.status_code = 200
+    else:
         lab.runs.judge(info, ref, found, keys, body.max_calls)
     calls = found.calls
     return JudgePlan(
@@ -367,14 +383,14 @@ def conversations(
     lab: TheLab,
     info: Chosen,
     judge: JudgeName = None,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=MOST_ID)] = 0,
     limit: Annotated[int | None, Query(ge=1, le=1000)] = None,
 ) -> views.ConversationList:
     return views.conversations(lab.bench, info, judge, offset, limit)
 
 
 @router.get("/conversations/{conversation_id}")
-def conversation(lab: TheLab, conversation_id: int) -> views.ConversationView:
+def conversation(lab: TheLab, conversation_id: Id) -> views.ConversationView:
     return views.conversation(lab.bench, conversation_id)
 
 
@@ -410,7 +426,9 @@ def compare(lab: TheLab, a: Side, b: Side, judge: JudgeName = None) -> insight.C
 def search(
     lab: TheLab,
     q: Annotated[str, Query(min_length=1, max_length=500)],
-    experiment: Annotated[int | None, Query(description="Search only this one")] = None,
+    experiment: Annotated[
+        int | None, Query(ge=1, le=MOST_ID, description="Search only this one")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> insight.SearchView:
     """Replies by meaning, closest first. Needs embedded replies."""

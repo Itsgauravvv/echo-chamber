@@ -11,6 +11,7 @@ import pytest
 import uvicorn
 
 from sylab.api.app import create_app
+from sylab.api.routes import MOST_STREAMS
 from sylab.settings import Settings
 from tests.api.conftest import LONG, SPEC
 
@@ -108,3 +109,9 @@ async def test_the_server_answers_while_it_runs(site: httpx.AsyncClient) -> None
 
 async def test_an_unknown_experiment_has_no_stream(site: httpx.AsyncClient) -> None:
     assert (await site.get("/experiments/9/events")).status_code == 404
+
+
+async def test_closed_streams_make_room_for_new_ones(site: httpx.AsyncClient) -> None:
+    await site.post("/experiments", json=SPEC)
+    for _ in range(MOST_STREAMS + 5):
+        assert (await listen(site))[-1]["data"] == {"status": "pending"}

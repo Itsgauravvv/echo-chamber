@@ -62,7 +62,7 @@ async def test_create_plan_run_judge_and_measure(api: Api) -> None:
     await api.post("/experiments/1/start", expect=202)
     assert (await api.settle(1))["conversations"] == {"done": 4}
     asked = {"judge": "mock/judge"}
-    dry = await api.post("/experiments/1/judge", asked | {"dry_run": True}, 202)
+    dry = await api.post("/experiments/1/judge", asked | {"dry_run": True})
     assert dry["replies"] > 0
     assert (await api.get("/experiments/1"))["labels"] == []
     await api.post("/experiments/1/judge", asked, 202)
@@ -74,7 +74,7 @@ async def test_create_plan_run_judge_and_measure(api: Api) -> None:
 
 
 async def test_a_dry_run_stores_nothing(api: Api) -> None:
-    found = await api.post("/experiments?dry_run=true", GROQ, 201)
+    found = await api.post("/experiments?dry_run=true", GROQ)
     assert found["experiment"] is None
     assert found["plan"]["real_calls"] > 0
     assert await api.get("/experiments") == []

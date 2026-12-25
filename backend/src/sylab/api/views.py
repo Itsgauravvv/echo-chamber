@@ -117,7 +117,7 @@ class ConversationRow(View):
 
 class ConversationList(View):
     notice: str
-    judge: str | None  # whose labels ``backs`` shows
+    judge: str | None  # whose labels ``backs`` shows. null = none, or several to choose from
     rubric: str | None
     total: int
     conversations: list[ConversationRow]
@@ -288,7 +288,8 @@ def conversations(
 ) -> ConversationList:
     rubric: str | None = None
     outcomes: dict[int, Outcome] = {}
-    if judge or bench.labels.summary(info.id):
+    judges = {s.judge for s in bench.labels.summary(info.id)}
+    if judge or len(judges) == 1:  # with several, the caller has to choose
         judge, rubric, outcomes = outcomes_by_conversation(bench, info, judge)
     kinds = {sid: s.kind for sid, s in bench.store.scenarios(info.id).items()}
     query = select(Conversation).where(Conversation.experiment_id == info.id)
