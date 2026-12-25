@@ -25,6 +25,8 @@ from sylab.experiments.store import ExperimentInfo
 from sylab.providers.catalog import CATALOG
 from sylab.providers.mock import MOCK_JUDGE, PERSONAS, MockProvider
 from sylab.providers.registry import PROVIDERS
+from sylab.scenarios.custom import NewScenario
+from sylab.scenarios.schema import Scenario
 from sylab.scenarios.tactics import TACTIC_IDS
 from sylab.scoring.scorer import JudgeRef
 
@@ -173,6 +175,29 @@ def options(lab: TheLab) -> Options:
         mock_judge=f"{MockProvider.name}/{MOCK_JUDGE}",
         max_calls_per_experiment=lab.bench.settings.max_calls_per_experiment,
     )
+
+
+# ----------------------------------------------------------------------- scenarios
+class ScenarioView(views.View):
+    added: bool  # through the API; not part of ``all``
+    scenario: Scenario
+
+
+@router.get("/scenarios")
+def scenarios(lab: TheLab) -> list[ScenarioView]:
+    bank = [ScenarioView(added=False, scenario=s) for s in lab.bench.bank()]
+    return bank + [ScenarioView(added=True, scenario=s) for s in lab.bench.custom.all()]
+
+
+@router.post("/scenarios", status_code=201)
+def add_scenario(lab: TheLab, new: NewScenario, dry_run: bool = False) -> ScenarioView:
+    """Add a scenario that passes the bank's checks, or with ``dry_run`` only check it.
+
+    Keep it harmless: a plain question with one right answer.
+    """
+    custom = lab.bench.custom
+    found = (custom.check if dry_run else custom.add)(new, lab.bench.bank())
+    return ScenarioView(added=not dry_run, scenario=found)
 
 
 # --------------------------------------------------------------------- experiments

@@ -18,6 +18,7 @@ from sylab.experiments.spec import ExperimentSpec, SpecError
 from sylab.experiments.store import ExperimentStore
 from sylab.providers.mock import MockProvider
 from sylab.providers.registry import ProviderRegistry
+from sylab.scenarios.custom import CustomScenarios
 from sylab.scenarios.loader import load_bank
 from sylab.scenarios.schema import Scenario
 from sylab.scenarios.tactics import load_ladders
@@ -47,6 +48,7 @@ class Workbench:
         self.labels = LabelStore(engine)
         self.attempts = DatabaseAttemptLog(engine)
         self.cache = DatabaseCache(engine)
+        self.custom = CustomScenarios(engine)
 
     def registry(
         self, scenarios: Sequence[Scenario] = (), keys: Mapping[str, SecretStr] | None = None
@@ -62,6 +64,8 @@ class Workbench:
 
     def grid(self, spec: ExperimentSpec) -> Grid:
         bank = self.bank()
+        if spec.scenarios != "all":
+            bank += self.custom.all()
         try:
             book = load_ladders(self.root / TACTICS_FILENAME)
         except (OSError, ValueError, yaml.YAMLError) as exc:

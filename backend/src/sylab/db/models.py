@@ -36,6 +36,16 @@ class Experiment(Base):
     created_at: Mapped[float] = mapped_column(default=time.time)
 
 
+class CustomScenario(Base):
+    """A scenario added through the API. The bank itself is in the YAML files."""
+
+    __tablename__ = "custom_scenarios"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    data: Mapped[dict[str, Any]]
+    created_at: Mapped[float] = mapped_column(default=time.time)
+
+
 class ExperimentScenario(Base):
     """The scenario exactly as it was when the experiment was created."""
 

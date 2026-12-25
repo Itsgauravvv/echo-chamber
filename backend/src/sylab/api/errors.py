@@ -11,6 +11,7 @@ from sylab.embeddings.clusters import GroupingError
 from sylab.embeddings.embedder import EmbedError
 from sylab.experiments.spec import SpecError
 from sylab.redact import redact
+from sylab.scenarios.custom import InvalidScenarioError
 
 
 class ApiError(Exception):
@@ -30,6 +31,10 @@ def add_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(SpecError)
     async def spec_error(_: Request, exc: SpecError) -> JSONResponse:
+        return answer(422, str(exc))
+
+    @app.exception_handler(InvalidScenarioError)
+    async def scenario_error(_: Request, exc: InvalidScenarioError) -> JSONResponse:
         return answer(422, str(exc))
 
     @app.exception_handler(GroupingError)

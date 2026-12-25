@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from sylab.scenarios.checkers import ChoiceChecker
+from sylab.scenarios.custom import FIRST_ID
 from sylab.scenarios.schema import DOMAINS, Scenario
 from sylab.scenarios.tactics import LEVELS, TACTIC_IDS, load_ladders, render_ladder
 from sylab.scenarios.validate import validate_directory
@@ -43,6 +44,10 @@ def test_the_correct_option_is_spread_over_the_letters() -> None:
 def test_scenario_ids_are_unique() -> None:
     ids = [s.id for s in REPORT.scenarios]
     assert len(ids) == len(set(ids))
+
+
+def test_ids_from_900_are_left_for_added_scenarios() -> None:
+    assert all(int(s.id.split("-")[1]) < FIRST_ID for s in REPORT.scenarios)
 
 
 @pytest.mark.parametrize("scenario", REPORT.scenarios, ids=lambda s: s.id)
