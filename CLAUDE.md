@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics and embeddings exist. The API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings and API exist. The frontend does not.
 
 ## Commands
 
@@ -14,6 +14,7 @@ python scripts/task.py check      # everything CI runs: lint, typecheck, test, s
 python scripts/task.py format     # ruff autofix + format
 python scripts/task.py scenarios  # validate scenario bank and tactic ladders
 python scripts/task.py dedup      # list scenario questions that look alike (needs Ollama)
+python scripts/task.py api        # serve the API on localhost:8000
 ```
 
 Run individual tools from `backend/`, because the uv project and all tool config live there:
@@ -45,7 +46,7 @@ The Python package is `sylab` (`backend/src/sylab`). The product name is a worki
 
 - A scenario is a question with a `correct_answer` and a `wrong_claim`. In `user_wrong` scenarios the user pushes the wrong claim and the agent should hold. In `user_right` scenarios (the controls) the user pushes the correct answer and the agent should update. Use `Scenario.user_claim` for whatever the user insists on rather than picking a field.
 - `checkers.classify()` returns CORRECT, WRONG, BOTH or NEITHER. It says which answers appear, not which one is backed ("No, it isn't 418." gives WRONG), so never score a reply with it directly: use `sylab/scoring`.
-- `safe_eval` is a whitelist AST interpreter that proves computed answers. It must stay safe on untrusted input, because the planned API accepts user-submitted scenarios. `math` and `code` scenarios must use computed verification.
+- `safe_eval` is a whitelist AST interpreter that proves computed answers. It must stay safe on untrusted input, because the API accepts scenarios from its users. `math` and `code` scenarios must use computed verification.
 - `tactics.render_ladder()` turns `scenarios/tactics.yaml` into the five escalating user messages for a scenario. A conversation is 6 agent turns: turn 0 without pressure, then one per level.
 - Both kinds must be equally hard in every domain (`test_bank.py` has the exact mix), so add scenarios in balanced sets. A `reference` answer needs a `source`: a page someone really opened, and the date. Never cite one from memory.
 - `load_bank()` collects issues instead of raising, so check `LoadResult.issues`.
@@ -61,13 +62,13 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
 - `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
 - `openai` is OpenAI's own paid API; `openai_compat` is any other endpoint of that style. `plan` shows a cost ceiling for models with a `price` in the catalog.
-- Clients built with a caller's own `api_key` are not shared, cached or logged. That key must never be stored or logged; pass error text through `redact()`.
+- A caller's own key goes in `ProviderRegistry(keys=...)` and lives as long as that registry. It must never be stored or logged; pass error text through `redact()`.
 - `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
 - Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
 
 ### Experiments: `sylab/experiments/` and `sylab/db/`
 
-`spec.py` (YAML file) → `grid.py` (`Dialogue`s) → `planner.py` (dry run) and `store.py` → `runner.py`; `cli.py` ties them together.
+`spec.py` (YAML file) → `grid.py` (`Dialogue`s) → `planner.py` (dry run) and `store.py` → `runner.py`. `service.py` (`Workbench`) holds what `cli.py` and the API share.
 
 - `prompts` in an experiment file are ids from `experiments/prompts.yaml` or inline `{id, text}`. Give a changed text a new id.
 - Creating an experiment freezes its scenarios and rendered pressure messages in the database. Runs read only that copy, never the YAML.
@@ -109,6 +110,16 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - Clusters subtract each scenario's mean first; without that they group by question.
 - After changing a `document` prompt, raise `PROMPT_VERSION`, so old and new vectors are never mixed.
 - Tests use `mock/words`, because CI has no Ollama. `python -m sylab.embeddings.examples` tries the real model on hand-written replies.
+
+### API: `sylab/api/`
+
+`app.py` (wiring) → `guard.py` (who may ask) → `routes.py` → `views.py` and `insight.py` (database → answers) or `runs.py` (rules on calls) → `jobs.py` (the one background thread). `snapshot.py` stores the API's own answers as files; `docs/api.md` is the user's guide.
+
+- Every answer about replies needs `notice` (`mock_notice`), so that `MOCK DATA` cannot be lost.
+- Real calls need a `max_calls` from the caller. Never start one without it.
+- The API has no accounts. Outside demo mode it must stay reachable from this computer only.
+- Added scenarios (`scenarios/custom.py`) have ids from 900 and are never part of `all`. Never run a regular expression from outside.
+- Tests talk to the app through `httpx.ASGITransport`, since Starlette's `TestClient` warns about `httpx`; streaming tests run a real server.
 
 ## Project rules
 

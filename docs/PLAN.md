@@ -16,7 +16,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | 6 | Embeddings: drift, clusters, semantic search, scenario dedup | Search finds planted transcripts | |
 | 7 | 120+ scenarios (80 user_wrong, 40 user_right), prompt variants | Every answer passes its checker | |
 | 8 | Judge validation tooling (needs the user's hand labels) | Kappa and bias results computed from real labels | v0.2.0 |
-| 9 | FastAPI, SSE, bring-your-own-key, snapshot exporter | API tests pass on mock; keys never reach logs or the database | v0.3.0 |
+| 9 | FastAPI, SSE, bring-your-own-key, snapshot exporter ([how](api.md)) | API tests pass on mock; keys never reach logs or the database | v0.3.0 |
 | 10 | Frontend foundation: themes, fonts, navigation, demo loader | Runs as a static site with no backend | |
 | 11 | Floating background engine with pressure coupling | Mobile caps, tab pause and reduced-motion fallback work | |
 | 12 | Lab, runs, run detail, conversation pages | A mock run can be launched and explored | |
