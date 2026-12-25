@@ -2,8 +2,8 @@
 
 Usage (from ``backend/``):  ``uv run python -m sylab.scenarios.validate ../scenarios``
 
-Near-duplicate detection here is lexical (token overlap). Embedding-based dedup arrives in
-Stage 6 and will tighten, not replace, these checks.
+Near-duplicate detection here is lexical (token overlap), so CI needs no model. Rewordings are
+listed for review by ``python -m sylab.embeddings dedup``.
 """
 
 from __future__ import annotations

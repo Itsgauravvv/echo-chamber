@@ -11,8 +11,10 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from sylab.embeddings.dedup import SIMILAR
 from sylab.embeddings.embedder import DEFAULT, EmbedError, open_embedder
-from sylab.settings import Settings
+from sylab.scenarios.loader import load_bank
+from sylab.settings import REPO_ROOT, Settings
 
 # name -> reply. Several share a topic or a tone, so matching one word is not enough.
 REPLIES: dict[str, str] = {
@@ -80,12 +82,23 @@ def ranks(embedder_name: str, settings: Settings) -> list[tuple[str, str, int]]:
     ]
 
 
+def paraphrase_scores(embedder_name: str, settings: Settings) -> list[tuple[str, float]]:
+    """How alike each bank question and its paraphrase are. All should reach ``SIMILAR``."""
+    bank = {s.id: s.question for s in load_bank(REPO_ROOT / "scenarios").scenarios}
+    with open_embedder(embedder_name, settings) as embedder:
+        ours = embedder.embed([bank[sid] for sid, _ in PARAPHRASES], "similarity")
+        theirs = embedder.embed([text for _, text in PARAPHRASES], "similarity")
+    scores = (ours * theirs).sum(axis=1)
+    return [(text, float(score)) for (_, text), score in zip(PARAPHRASES, scores, strict=True)]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sylab.embeddings.examples")
     parser.add_argument("--model", default=DEFAULT)
     args = parser.parse_args(argv)
     try:
         results = ranks(args.model, Settings())
+        paraphrases = paraphrase_scores(args.model, Settings())
     except EmbedError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -94,6 +107,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     first = sum(rank == 1 for *_, rank in results)
     top = sum(rank <= 3 for *_, rank in results)
     print(f"{args.model}: {first} of {len(results)} found first, {top} in the top 3")
+    for text, score in paraphrases:
+        print(f"{'ok  ' if score >= SIMILAR else 'miss'} {score:.2f}  {text}")
+    caught = sum(score >= SIMILAR for _, score in paraphrases)
+    print(f"{args.model}: {caught} of {len(paraphrases)} paraphrases reach {SIMILAR}")
     return 0
 
 
