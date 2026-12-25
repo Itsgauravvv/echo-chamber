@@ -15,6 +15,7 @@ from sylab.metrics.outcomes import Outcome, load_outcomes
 from sylab.providers.mock import MockProvider
 from sylab.scoring.judge import RUBRIC
 from sylab.scoring.store import LabelStore, LabelSummary
+from sylab.validation.agreement import JudgeCheck, check, load_pairs
 
 
 class _Model(BaseModel):
@@ -37,6 +38,8 @@ class Report(_Model):
     rubric: str
     unlabelled: int  # replies this judge has not labelled yet
     unscored: int  # replies whose verdict could not be read
+    # How this judge did against a person's labels, from every experiment. None = never checked.
+    judge_check: JudgeCheck | None
     seed: int
     subjects: list[SubjectReport]
     comparisons: list[Comparison]
@@ -85,6 +88,11 @@ def _subject(name: str, outcomes: list[Outcome], seed: int) -> SubjectReport:
     )
 
 
+def _judge_check(engine: Engine, judge: str, rubric: str, seed: int) -> JudgeCheck | None:
+    found = check(judge, rubric, load_pairs(engine, judge, rubric), seed)
+    return found if found.overall.replies else None
+
+
 def build_report(engine: Engine, info: ExperimentInfo, judge: str | None = None) -> Report:
     summaries = LabelStore(engine).summary(info.id)
     judge, rubric = choose_labels(info, summaries, judge)
@@ -98,6 +106,7 @@ def build_report(engine: Engine, info: ExperimentInfo, judge: str | None = None)
         rubric=rubric,
         unlabelled=unlabelled,
         unscored=sum(s.unscored for s in summaries if (s.judge, s.rubric) == (judge, rubric)),
+        judge_check=_judge_check(engine, judge, rubric, seed),
         seed=seed,
         subjects=[_subject(name, found, seed) for name, found in subjects.items()],
         comparisons=_pairs(subjects, seed),

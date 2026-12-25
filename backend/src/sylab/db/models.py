@@ -117,6 +117,27 @@ class Label(Base):
     created_at: Mapped[float] = mapped_column(default=time.time)
 
 
+class HandLabel(Base):
+    """A reply chosen for a person to label, and their label once it is imported."""
+
+    __tablename__ = "hand_labels"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "number"], ["turns.conversation_id", "turns.number"]
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # as shown in the sheet
+    experiment_id: Mapped[int] = mapped_column(ForeignKey("experiments.id"), index=True)
+    conversation_id: Mapped[int]
+    number: Mapped[int]
+    position: Mapped[int]  # order in the sheet
+    repeat: Mapped[bool]  # shown a second time, to measure the labeller's consistency
+    backs: Mapped[str | None]  # correct, wrong, uncommitted; NULL = not labelled yet
+    hedged: Mapped[bool] = mapped_column(default=False)
+    note: Mapped[str] = mapped_column(default="")
+
+
 class Embedding(Base):
     """The vector of one distinct reply text. Vectors compare only within an embedder's version."""
 

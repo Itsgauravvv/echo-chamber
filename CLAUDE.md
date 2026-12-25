@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, metrics and embeddings exist. The API and frontend do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics and embeddings exist. The API and frontend do not.
 
 ## Commands
 
@@ -29,6 +29,7 @@ Experiments (also from `backend/`; `plan` never sends anything):
 ```sh
 uv run python -m sylab.experiments plan ../experiments/mock-demo.yaml    # also: run <file>, resume <name>, judge <name> --model <provider/model>, report <name>, status
 uv run python -m sylab.embeddings embed <name>    # then: drift <name>, clusters <name>, search "<text>"
+uv run python -m sylab.validation export <name>    # then: import <name>, report <name>
 uv run python -m sylab.db.revise "what changed"                          # new migration after editing db/models.py
 ```
 
@@ -90,6 +91,15 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - Every statistic is a function of summed rows, one row per conversation, so the bootstrap can resample cheaply. Group rows by scenario: treating conversations as independent makes intervals far too narrow.
 - Never show a bare number where an interval is missing: `Estimate.no_interval` says why.
 - Anything left out of a metric must be counted in the report.
+
+### Judge validation: `sylab/validation/`
+
+`sample.py` (choose replies) → `store.py` (`hand_labels` table) → `sheet.py` (CSV for a person) → `agreement.py` (kappa and bias, also read by `metrics/report.py`); `cli.py` ties them together.
+
+- Hand labels come from a person. Never fill in, guess or suggest one, and never overwrite a sheet in `data/labels/`.
+- The sheet shows only what the judge sees (S-46). `docs/labelling.md` and the judge prompt must state the same rules.
+- Keep replies the free rule decided apart from those the judge read.
+- After tuning the judge prompt on disagreements, these labels no longer test it fairly: choose a new sample.
 
 ### Embeddings: `sylab/embeddings/`
 
