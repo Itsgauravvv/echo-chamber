@@ -30,7 +30,8 @@ class Experiment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
     spec: Mapped[dict[str, Any]]
-    status: Mapped[str] = mapped_column(default="pending")  # pending, running, paused, completed
+    # pending, running, paused, completed, cancelled
+    status: Mapped[str] = mapped_column(default="pending")
     reason: Mapped[str | None]  # why it is paused
     created_at: Mapped[float] = mapped_column(default=time.time)
 

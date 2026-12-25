@@ -18,10 +18,25 @@ class RunLockedError(RuntimeError):
     pass
 
 
+def _connect(engine: Engine, timeout: float) -> sqlite3.Connection:
+    path = f"{engine.url.database}.lock"
+    return sqlite3.connect(path, timeout=timeout, isolation_level=None)
+
+
+def is_locked(engine: Engine) -> bool:
+    """Whether a run is using the database, without getting in the way of one that starts."""
+    with closing(_connect(engine, timeout=0)) as connection:
+        try:
+            connection.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        except sqlite3.OperationalError:
+            return True
+    return False
+
+
 @contextmanager
 def run_lock(engine: Engine) -> Iterator[None]:
-    path = f"{engine.url.database}.lock"
-    with closing(sqlite3.connect(path, timeout=0, isolation_level=None)) as connection:
+    # The short wait outlasts another process that only looks, as ``is_locked`` does.
+    with closing(_connect(engine, timeout=0.5)) as connection:
         try:
             connection.execute("BEGIN EXCLUSIVE")
         except sqlite3.OperationalError as exc:

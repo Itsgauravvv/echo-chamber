@@ -105,6 +105,8 @@ class Runner:
             self._store.save_turn(item.id, 0, dialogue.user_messages[0], opening, "pending")
             replies.append(opening)
         while len(replies) < TURNS and talk.lane.stopped is None:
+            # The mock never waits for anything, so without this a run could not be stopped.
+            await asyncio.sleep(0)
             number = len(replies)
             reply = await talk.client.complete(
                 dialogue.request(replies, talk.params), budget=talk.budget

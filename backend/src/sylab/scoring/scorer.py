@@ -141,6 +141,7 @@ class Scorer:
     async def _label(
         self, client: LLMClient, budget: CallBudget, judge: JudgeRef, reply: Reply
     ) -> None:
+        await asyncio.sleep(0)  # lets a stop through, as in Runner
         request = judge_request(judge.model, reply.scenario, reply.text)
         done = await client.complete(request, budget=budget)
         verdict = read_verdict(done.text, reply.scenario)

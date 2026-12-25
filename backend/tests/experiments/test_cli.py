@@ -7,6 +7,7 @@ import pytest
 from sylab.db.engine import open_database
 from sylab.db.lock import run_lock
 from sylab.experiments.cli import main
+from sylab.experiments.store import CANCELLED, ExperimentStore
 from sylab.providers.base import Completion, CompletionRequest
 from sylab.providers.mock import MockProvider
 from sylab.settings import Settings
@@ -152,3 +153,13 @@ def test_a_paid_model_shows_what_it_could_cost(cli: Cli, tmp_path: Path) -> None
     assert "at most about $0." in out
     path.write_text(text.replace("model: stubborn", "model: gpt-unknown"), encoding="utf-8")
     assert "price is not known" in cli("plan", str(path))[1]
+
+
+def test_a_cancelled_experiment_is_not_resumed(cli: Cli, tmp_path: Path, database: str) -> None:
+    cli("run", spec_file(tmp_path))
+    engine = open_database(database)
+    ExperimentStore(engine).set_status(1, CANCELLED)
+    engine.dispose()
+    code, out = cli("resume", "small")
+    assert code == 2
+    assert "cancelled" in out
