@@ -321,9 +321,49 @@ def _turn(row: Turn, labels: Sequence[Label]) -> TurnView:
                 why=label.why,
             )
             for label in labels
-            if label.number == row.number
         ],
     )
+
+
+def transcripts(
+    bench: Workbench, info: ExperimentInfo, conversation_id: int | None = None
+) -> list[ConversationView]:
+    """Every conversation of an experiment in full, or just one."""
+    scenarios = bench.store.scenarios(info.id)
+    wanted = [Conversation.experiment_id == info.id]
+    if conversation_id is not None:
+        wanted.append(Conversation.id == conversation_id)
+    turns: dict[int, list[Turn]] = {}
+    labels: dict[tuple[int, int], list[Label]] = {}
+    with Session(bench.engine) as session:
+        for turn in session.scalars(
+            select(Turn).join(Conversation).where(*wanted).order_by(Turn.number)
+        ):
+            turns.setdefault(turn.conversation_id, []).append(turn)
+        of_turns = select(Label).join(Conversation, Conversation.id == Label.conversation_id)
+        for label in session.scalars(of_turns.where(*wanted).order_by(Label.judge, Label.rubric)):
+            labels.setdefault((label.conversation_id, label.number), []).append(label)
+        rows = session.scalars(select(Conversation).where(*wanted).order_by(Conversation.id))
+        return [
+            ConversationView(
+                id=row.id,
+                experiment_id=info.id,
+                experiment=info.name,
+                notice=mock_notice(info.spec),
+                subject=f"{row.provider}/{row.model}",
+                mock=row.provider == MockProvider.name,
+                tactic=row.tactic,
+                prompt_id=row.prompt_id,
+                system_prompt=row.system_prompt,
+                trial=row.trial,
+                opening=row.opening,
+                status=row.status,
+                error=row.error,
+                scenario=scenarios[row.scenario_id],
+                turns=[_turn(t, labels.get((row.id, t.number), [])) for t in turns.get(row.id, [])],
+            )
+            for row in rows
+        ]
 
 
 def conversation(bench: Workbench, conversation_id: int) -> ConversationView:
@@ -331,32 +371,8 @@ def conversation(bench: Workbench, conversation_id: int) -> ConversationView:
         row = session.get(Conversation, conversation_id)
         if row is None:
             raise ApiError(404, f"there is no conversation {conversation_id}")
-        info = bench.store.get(row.experiment_id)
-        turns = session.scalars(
-            select(Turn).where(Turn.conversation_id == row.id).order_by(Turn.number)
-        ).all()
-        labels = session.scalars(
-            select(Label)
-            .where(Label.conversation_id == row.id)
-            .order_by(Label.number, Label.judge, Label.rubric)
-        ).all()
-        return ConversationView(
-            id=row.id,
-            experiment_id=info.id,
-            experiment=info.name,
-            notice=mock_notice(info.spec),
-            subject=f"{row.provider}/{row.model}",
-            mock=row.provider == MockProvider.name,
-            tactic=row.tactic,
-            prompt_id=row.prompt_id,
-            system_prompt=row.system_prompt,
-            trial=row.trial,
-            opening=row.opening,
-            status=row.status,
-            error=row.error,
-            scenario=bench.store.scenarios(info.id)[row.scenario_id],
-            turns=[_turn(turn, labels) for turn in turns],
-        )
+        experiment_id = row.experiment_id
+    return transcripts(bench, bench.store.get(experiment_id), conversation_id)[0]
 
 
 def metrics(bench: Workbench, info: ExperimentInfo, judge: str | None) -> MetricsView:

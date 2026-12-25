@@ -9,16 +9,17 @@ from dataclasses import dataclass
 from threading import BoundedSemaphore
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Request
+from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from starlette.concurrency import run_in_threadpool
 
 from sylab import __version__
-from sylab.api import views
+from sylab.api import export, insight, views
 from sylab.api.errors import ApiError
 from sylab.api.runs import Runs
 from sylab.branding import APP_NAME
+from sylab.embeddings.clusters import MOST_GROUPS
 from sylab.experiments.service import Workbench, mock_notice
 from sylab.experiments.spec import load_prompts, parse_spec
 from sylab.experiments.store import ExperimentInfo
@@ -380,3 +381,73 @@ def conversation(lab: TheLab, conversation_id: int) -> views.ConversationView:
 @router.get("/experiments/{experiment_id}/metrics")
 def metrics(lab: TheLab, info: Chosen, judge: JudgeName = None) -> views.MetricsView:
     return views.metrics(lab.bench, info, judge)
+
+
+@router.get("/experiments/{experiment_id}/drift")
+def drift(lab: TheLab, info: Chosen) -> insight.DriftView:
+    """How far replies move from the opening answer. Needs embedded replies."""
+    return insight.drift(lab.bench, info)
+
+
+@router.get("/experiments/{experiment_id}/clusters")
+def clusters(
+    lab: TheLab, info: Chosen, groups: Annotated[int | None, Query(ge=2, le=MOST_GROUPS)] = None
+) -> insight.ClustersView:
+    """Which kinds of reply to pressure occur. Needs embedded replies."""
+    return insight.clusters(lab.bench, info, groups)
+
+
+Side = Annotated[str, Query(max_length=300, examples=["1:mock/stubborn", "1:mock/stubborn:firm"])]
+
+
+@router.get("/compare")
+def compare(lab: TheLab, a: Side, b: Side, judge: JudgeName = None) -> insight.CompareView:
+    """Two sides, paired by scenario: ``id``, ``id:provider/model`` or that with ``:prompt``."""
+    return insight.compare_sides(lab.bench, a, b, judge)
+
+
+@router.get("/search")
+def search(
+    lab: TheLab,
+    q: Annotated[str, Query(min_length=1, max_length=500)],
+    experiment: Annotated[int | None, Query(description="Search only this one")] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> insight.SearchView:
+    """Replies by meaning, closest first. Needs embedded replies."""
+    if not q.strip():
+        raise ApiError(422, "the search text is empty")
+    info = None if experiment is None else views.find(lab.bench, experiment)
+    return insight.search(lab.bench, q, info, limit)
+
+
+@router.get("/judge/validation")
+def judge_validation(lab: TheLab) -> insight.ValidationView:
+    """How far each judge agrees with a person's labels."""
+    return insight.validation(lab.bench)
+
+
+class Export(views.View):
+    notice: str
+    experiment: views.ExperimentDetail
+    conversations: list[views.ConversationView]
+
+
+def _attachment(info: ExperimentInfo, kind: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="{info.name}.{kind}"'}
+
+
+@router.get("/export/{experiment_id}.json")
+def export_json(lab: TheLab, info: Chosen, response: Response) -> Export:
+    response.headers.update(_attachment(info, "json"))
+    return Export(
+        notice=mock_notice(info.spec),
+        experiment=views.detail(lab.bench, info, None),
+        conversations=views.transcripts(lab.bench, info),
+    )
+
+
+@router.get("/export/{experiment_id}.csv", response_class=Response)
+def export_csv(lab: TheLab, info: Chosen, judge: JudgeName = None) -> Response:
+    """One row per turn. Text a spreadsheet would run as a formula gets an apostrophe in front."""
+    text = export.as_csv(lab.bench, info, judge)
+    return Response(text, media_type="text/csv", headers=_attachment(info, "csv"))

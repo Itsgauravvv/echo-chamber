@@ -74,3 +74,15 @@ def load_replies(engine: Engine, info: ExperimentInfo) -> list[Spoken]:
                 )
             )
     return sorted(found, key=lambda s: (s.conversation_id, s.level))
+
+
+def load_everything(engine: Engine, embedder: Embedder) -> list[Spoken]:
+    """The replies of every experiment this embedder may describe."""
+    found: list[Spoken] = []
+    for info in ExperimentStore(engine).list_all():
+        try:
+            check_embedder(info.spec, embedder)
+        except SpecError:
+            continue  # the mock embedder skips experiments with real models
+        found += load_replies(engine, info)
+    return found
