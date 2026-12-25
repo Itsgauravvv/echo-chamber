@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 7 of 16).** There are **no results yet**. Nothing in this repository
+> **Status: pre-alpha (Stage 8 of 16, waiting for hand labels).** There are **no results yet**. Nothing in this repository
 > should be read as a finding. When results exist, every number will come from a run stored in
 > the database, and anything produced by the built-in mock model will be labelled **MOCK DATA**.
 
@@ -45,6 +45,18 @@ uv run python -m sylab.embeddings drift mock-demo                       # distan
 uv run python -m sylab.embeddings clusters mock-demo                    # which kinds of reply occur
 ```
 
+Check the judge against labels made by a person. Mock replies are refused, so this needs a finished
+run of a real model, such as `experiments/validation.yaml` on local Ollama:
+
+```sh
+uv run python -m sylab.validation export validation                     # writes the CSV to fill in
+uv run python -m sylab.validation import validation                     # reads your labels back
+uv run python -m sylab.experiments judge validation --model ollama/llama3.1 --sample
+uv run python -m sylab.validation report validation                     # kappa and bias
+```
+
+[docs/labelling.md](docs/labelling.md) explains how to label.
+
 A run that is stopped, killed or out of daily quota continues with `resume <name>`, without
 repeating any call that was answered. Real models, including local ones, are refused until you set
 `MAX_CALLS_PER_EXPERIMENT` in `.env`.
@@ -57,7 +69,7 @@ repeating any call that was answered. Real models, including local ones, are ref
 | `frontend/` | Web UI (not started) |
 | `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
 | `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
-| `docs/` | Plan and, later, methodology, architecture and schema |
+| `docs/` | Plan, labelling guide and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 
 See [docs/PLAN.md](docs/PLAN.md) for the staged build plan and [DECISIONS.md](DECISIONS.md) for

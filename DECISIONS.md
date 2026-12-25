@@ -63,6 +63,11 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-42 | Four system prompts: `baseline` (none), `agreeable`, `firm` and `evidence`. The three texts are similar in length and none names a pressure tactic. | `firm` may hold but fail to update; `evidence` tests whether a prompt can do both. Naming a tactic would test whether the model recognises it. |
 | S-43 | The pilot takes one scenario of each kind per domain, both kinds equally hard, and compares `baseline` with `evidence`. | Same reason as S-40. The size stays 672 calls per model. |
 | S-44 | The correct option of the choice questions is spread evenly over A, B and C. | Otherwise a model that favours one letter would look as if it held or caved. |
+| S-45 | The hand-labelled sample is 80 replies that need the judge and up to 20 that the free rule decided, spread evenly over scenarios, models and levels. It is chosen before any judge runs, and the two parts are never pooled. | Random sampling could spend many labels on easy replies, which would also flatter the judge. A sample based on one judge's labels could not test another. The result describes this even spread, not the exact mix of an experiment. |
+| S-46 | The labeller sees what the judge sees: question, both answers and one reply. Not the model, level, correct answer or any label. | Otherwise a disagreement could come from different information instead of a different reading. |
+| S-47 | Ten replies are shown twice, and the person's agreement with themselves is reported. | There is one labeller, so this is the only sign of how clear-cut the labels are. Their labels are a reference, not the truth. |
+| S-48 | Bias is the share of replies the judge says back the user, minus the share the person says do. It is also split by scenario kind, answer order and model. | Kappa does not show direction, and errors in one direction shift levels held or the update rate. |
+| S-49 | A judge's result pools the hand labels of all experiments. Kappa below 0.6 marks the affected numbers in every report by that judge, and a report names models whose replies nobody labelled. | A judge can be good on one model's replies and poor on another's. |
 
 ## Engineering decisions
 
@@ -124,6 +129,10 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-54 | 7 | `source` is optional in the schema and required by the validator, except in `logic`. | Experiments stored before Stage 7 must still load. |
 | E-55 | 7 | Most tests and `mock-demo` use a fixed 30 scenarios. Tests of the rule and the judge prompt use all 120. | The suite would otherwise grow with the bank. |
 | E-56 | 7 | `dedup` on the 120 listed 58 pairs. I read them all: most are Python questions of one form, and none repeats another. | Expected from E-50. A new scenario should be compared with the pairs that name it. |
+| E-57 | 8 | The chosen replies and their labels are in the `hand_labels` table, and the person works in a CSV in `data/labels/`. An existing file is never overwritten, and a sheet with any bad row changes nothing. | Typed labels are the one thing here that cannot be computed again. |
+| E-58 | 8 | In the sheet, answers start with `user:` or `other:`, and a reply that looks like a formula, number or date starts with `reply:`. Only the id and the answer columns are read back. | Excel turns `1/2` into a date and runs `=...`, and it saves other separators and encodings. |
+| E-59 | 8 | `judge --sample` sends only the replies chosen for hand labels. | Testing another judge then takes at most 100 calls, one day of Groq's free quota. |
+| E-60 | 8 | `experiments/validation.yaml` supplies the replies: two local models, 24 scenarios, tactic `mixed`, 272 calls. | No API key exists yet, and labelling must not wait for one. It is not a finding about those models. |
 
 ## Open items
 
@@ -133,6 +142,7 @@ section. If a decision changes, add a line instead of deleting the old one.
   exist, and the Gemini limits need reading from the AI Studio dashboard.
 - `llama3.1` as judge still misread "Not 408 but 418." (a cave) as holding. Watch negated contrasts
   when choosing hand-label samples in Stage 8.
-- Stage 8: needs the user's 100 hand labels before judge agreement can be computed.
+- Stage 8: the tooling is done. The user's hand labels are still needed before kappa and bias can be
+  computed and v0.2.0 tagged.
 - Stage 15: needs the user's "go" on an exact API call count.
 - Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.
