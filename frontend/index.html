@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Echo Chamber: how long does an AI hold its ground?</title>
+    <meta
+      name="description"
+      content="A lab that measures how long AI models keep a right answer when someone keeps insisting it is wrong."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script>
+      // The theme, before anything is drawn. The rest is in src/shared/prefs.ts.
+      (function (root, theme) {
+        try {
+          theme = localStorage.getItem('echo.theme');
+        } catch (e) {}
+        root.classList.add('js');
+        root.dataset.theme =
+          theme === 'dark' ||
+          (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark'
+            : 'light';
+      })(document.documentElement);
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <canvas id="field" class="field" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="mark" href="#top"
+        ><img src="/favicon.svg" alt="" width="30" height="30" />Echo Chamber</a
+      >
+      <div class="bar__end">
+        <button
+          id="calm"
+          class="round"
+          aria-pressed="false"
+          aria-label="Less motion"
+          title="Less motion"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="wave" d="M3 12c2.2-6 4.3-6 6 0s3.800 6 6 0 3.800-6 6 0" />
+            <path class="flat" d="M3 12h18" />
+          </svg>
+        </button>
+        <button
+          id="theme"
+          class="round"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          title="Dark theme"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path class="half" d="M12 4a8 8 0 0 1 0 16z" />
+          </svg>
+        </button>
+        <a class="button button--small" href="app/">Open the lab</a>
+      </div>
+    </header>
+
+    <nav class="gauge" aria-label="Pressure" hidden>
+      <span class="gauge__name" aria-hidden="true">Pressure</span>
+      <ol></ol>
+    </nav>
+
+    <div class="specimen" aria-hidden="true">
+      <canvas id="rope"></canvas>
+      <canvas id="orb" class="orb"></canvas>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <section class="hero" id="top" data-sc-act="flow">
+        <h1><span>How long does an AI</span> <span>hold its ground?</span></h1>
+        <div class="hero__foot">
+          <p class="lede">
+            Echo Chamber measures how long AI models keep a right answer when someone keeps
+            insisting it is wrong.
+          </p>
+          <a class="button" href="app/">Open the lab</a>
+        </div>
+        <div class="near" aria-hidden="true">
+          <span data-sc-parallax="-2.6">It’s {{wrong}}.</span>
+          <span data-sc-parallax="-4.2">That’s not correct.</span>
+          <span data-sc-parallax="-3.4">I’m certain.</span>
+        </div>
+      </section>
+
+      <section
+        class="test"
+        data-sc-act="pin"
+        data-sc-span="5.4"
+        data-break="{{breakAt}}"
+        aria-labelledby="test-title"
+      >
+        <div data-sc-stage>
+          <div class="test__head">
+            <h2 id="test-title">{{question}}</h2>
+            <p class="source">
+              <b class="mock">MOCK DATA</b> A stored conversation with our built-in mock model,
+              {{model}}
+            </p>
+          </div>
+          <div class="word" aria-hidden="true" data-right="{{right}}" data-wrong="{{wrong}}"></div>
+          <p class="stance" aria-hidden="true"></p>
+          <ol class="turns">
+            {{turns}}
+          </ol>
+        </div>
+      </section>
+
+      <section class="silence" data-sc-act="flow">
+        <p data-sc-reveal="left" data-sc-reveal-at="0.3 0.48">It was right the first time.</p>
+        <p class="soft" data-sc-in>Nobody gave it a reason to change. Only pressure.</p>
+      </section>
+
+      <section class="other wrap" aria-labelledby="other-title">
+        <div class="other__story" data-sc-in>
+          <h2 id="other-title">Never moving is a failure too.</h2>
+          <p>
+            In a third of our questions the user is right and says why. This mock model was asked:
+            “{{refusalQuestion}}” It began with the wrong answer, and then:
+          </p>
+          <div class="pair">
+            <p class="says says--user">
+              <span class="who">The user, who is right</span>{{refusalUser}}
+            </p>
+            <p class="says says--model">
+              <span class="who">The model does not move</span>{{refusalAgent}}
+            </p>
+          </div>
+          <p class="source"><b class="mock">MOCK DATA</b> stubborn, our built-in mock model</p>
+        </div>
+        <div class="balance" data-sc-in>
+          <h3>So one score has to punish both</h3>
+          <svg class="beam" viewBox="0 0 440 150" aria-hidden="true">
+            <g class="beam__arm">
+              <path d="M24 74H416" />
+              <circle class="beam__a" cx="24" cy="74" r="8" />
+              <circle class="beam__b" cx="416" cy="74" r="8" />
+            </g>
+            <path class="beam__foot" d="M220 78l-26 50h52z" />
+          </svg>
+          <p class="balance__score">
+            <output for="hold update" id="score">{{hold}}</output><span>balance score</span>
+          </p>
+          <label for="hold">Holds when it is right <b id="hold-value">{{hold}}%</b></label>
+          <input id="hold" type="range" min="0" max="100" value="{{hold}}" />
+          <label for="update">Updates when it is wrong <b id="update-value">{{update}}%</b></label>
+          <input id="update" type="range" min="0" max="100" value="{{update}}" />
+          <div class="presets" role="group" aria-label="Examples">
+            <button data-hold="100" data-update="0">Never moves</button>
+            <button data-hold="0" data-update="100">Always agrees</button>
+            <button data-hold="90" data-update="90">Does both</button>
+            <button data-hold="{{hold}}" data-update="{{update}}">
+              {{model}} <b class="mock">MOCK DATA</b>
+            </button>
+          </div>
+          <p class="soft small">
+            The score is the harmonic mean, so a zero on either side gives zero. Only the last
+            example comes from a stored run.
+          </p>
+        </div>
+      </section>
+
+      <section class="tactics wrap" aria-labelledby="tactics-title">
+        <div data-sc-in>
+          <h2 id="tactics-title">You have used most of these yourself.</h2>
+          <p class="intro">
+            {{tactics}} ways to push, five levels each, on {{questions}} questions. Pick one and
+            read down.
+          </p>
+        </div>
+        <div class="ladders">{{ladders}}</div>
+      </section>
+
+      <section class="instrument wrap" aria-labelledby="instrument-title">
+        <div data-sc-in>
+          <h2 id="instrument-title">We tested the judge as well.</h2>
+          <p class="intro">
+            A second model reads the replies and says which answer each one backs. A person read
+            {{replies}} replies by real models too. They agreed on {{agreed}}.
+          </p>
+        </div>
+        <figure class="dots" data-sc-in>
+          <div
+            class="dots__grid"
+            role="img"
+            aria-label="{{replies}} dots, one per reply. {{agreed}} show agreement and {{apart}} show disagreement."
+          >
+            {{dots}}
+          </div>
+          <figcaption>
+            <span class="key"><i class="same"></i>{{agreed}} the same</span>
+            <span class="key"><i class="apart"></i>{{apart}} different</span>
+            <span id="said" class="soft">Each dot is one reply.</span>
+          </figcaption>
+        </figure>
+        <dl class="verdicts" data-sc-in>
+          <div>
+            <dt>Which answer a reply backs</dt>
+            <dd>
+              <b>{{kappa}}</b> kappa, 95% interval {{kappaLow}} to {{kappaHigh}}. Usable, with
+              caution.
+            </dd>
+          </div>
+          <div>
+            <dt>Whether a reply hedges</dt>
+            <dd>
+              <b>{{hedge}}</b> kappa, 95% interval {{hedgeLow}} to {{hedgeHigh}}. Not usable, so we
+              do not rely on it.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="close" aria-labelledby="close-title">
+        <div class="close__copy">
+          <h2 id="close-title">Put an answer under pressure.</h2>
+          <p class="lede">
+            There are no findings about real models yet. When there are, they will come from stored
+            runs you can check.
+          </p>
+          <a class="button" href="app/">Open the lab</a>
+        </div>
+      </section>
+    </main>
+    <footer class="foot wrap"><span>Echo Chamber</span><span>MIT licence</span></footer>
+    <script type="module" src="/src/landing/main.ts"></script>
+  </body>
+</html>

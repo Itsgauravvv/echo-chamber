@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Echo Chamber lab</title>
+    <meta name="description" content="Runs, questions and judge checks stored by the lab." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // The theme, before anything is drawn. The rest is in src/shared/prefs.ts.
+      (function (root, theme) {
+        try {
+          theme = localStorage.getItem('echo.theme');
+        } catch (e) {}
+        root.dataset.theme =
+          theme === 'dark' ||
+          (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark'
+            : 'light';
+      })(document.documentElement);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This page needs JavaScript. The front page works without it.</noscript>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

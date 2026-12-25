@@ -59,4 +59,5 @@ uv run python -m sylab.api.snapshot <name>...
 
 This writes every page about those experiments to `frontend/public/snapshot/`: `/experiments/1/metrics`
 becomes `experiments/1/metrics.json`. `snapshot.json` lists what is inside and what is missing. The
-files contain full replies and are meant to be published, so look before you commit them.
+files contain full replies and are meant to be published, so look before you commit them. Build the
+website again afterwards: its front page takes its words and numbers from these files.

@@ -39,6 +39,27 @@ jobs:
       - name: Validate scenario bank and tactic ladders
         run: uv run python -m sylab.scenarios.validate ../scenarios
 
+  frontend:
+    name: Frontend (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies (frozen lockfile)
+        run: npm ci
+      - name: ESLint and Prettier
+        run: npm run lint
+      - name: TypeScript (strict)
+        run: npm run typecheck
+      - name: Vitest
+        run: npm test
+      - name: Build
+        run: npm run build
+
   # Added in later stages (kept out until they can pass):
-  #   frontend   - lint, tsc, vitest, vite build         (Stage 10+)
   #   docker     - multi-stage image build               (Stage 16)

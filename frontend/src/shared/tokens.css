@@ -1,0 +1,79 @@
+/* Colours, type and motion for both pages. Light first; dark under [data-theme='dark'], which
+   prefs.ts always sets, so "system" needs no second copy here. */
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+:root {
+  color-scheme: light;
+  --bg: #fdfdfc;
+  --surface: #ffffff;
+  --sunken: #f4f4f3;
+  --ink: #131316;
+  --ink-2: #55555f;
+  --ink-3: #6c6c77;
+  --line: rgb(19 19 22 / 0.09);
+  --line-2: rgb(19 19 22 / 0.18);
+  --hold: #0a7566; /* holding, as text */
+  --hold-mark: #12a48f; /* holding, as a mark */
+  --cave: #bd3a29;
+  --cave-mark: #ee5a4a;
+  --mock: #6b4d00;
+  --mock-bg: #fdf1d3;
+  --solid: #131316; /* the main button */
+  --on-solid: #ffffff;
+  --shade: 19 19 40;
+  --e1: 0 1px 2px rgb(var(--shade) / 0.05), 0 2px 8px -2px rgb(var(--shade) / 0.06);
+  --e2: 0 2px 4px rgb(var(--shade) / 0.04), 0 14px 34px -12px rgb(var(--shade) / 0.14);
+  --e3: 0 4px 10px rgb(var(--shade) / 0.06), 0 34px 80px -24px rgb(var(--shade) / 0.24);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-text: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0b0f;
+  --surface: #141419;
+  --sunken: #1c1c23;
+  --ink: #f2f2f5;
+  --ink-2: #bcbcc8;
+  --ink-3: #9a9aa7;
+  --line: rgb(242 242 245 / 0.1);
+  --line-2: rgb(242 242 245 / 0.2);
+  --hold: #4fdcc6;
+  --hold-mark: #2fcdb5;
+  --cave: #ff8b7a;
+  --cave-mark: #ff7a66;
+  --mock: #ffd984;
+  --mock-bg: #36290a;
+  --solid: #f2f2f5;
+  --on-solid: #131316;
+  --shade: 0 0 0;
+  --e1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --e2: 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 34px -12px rgb(0 0 0 / 0.6);
+  --e3: 0 4px 10px rgb(0 0 0 / 0.3), 0 34px 80px -24px rgb(0 0 0 / 0.8);
+}
+
+/* The field, and what stands in for it when WebGL is missing or motion is off before it starts. */
+.field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 88% -6%, rgb(18 164 143 / 0.13), transparent 70%),
+    radial-gradient(50rem 40rem at 4% 104%, rgb(122 140 255 / 0.13), transparent 70%),
+    radial-gradient(40rem 30rem at 100% 100%, rgb(238 130 90 / 0.1), transparent 70%);
+}
+.field[data-live] {
+  background: none;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
