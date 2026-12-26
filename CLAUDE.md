@@ -131,6 +131,8 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - `src/landing/engine/` is copied from the scroll-craft skill. Never edit it.
 - `src/app/data/types.ts` mirrors `backend/src/sylab/api/views.py`: change both together. Page tests run on the committed snapshot.
 - Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
+- `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
+- To see it live, start the API and the website, then run a mock experiment on a temporary `DATABASE_URL`.
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
 - Physics in `rope.ts` runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.

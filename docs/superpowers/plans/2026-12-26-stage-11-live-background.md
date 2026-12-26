@@ -32,7 +32,7 @@
 
 **Produces:** `type Act = {id, name, does: 'reply' | 'caved' | 'updated' | 'end'}`; `beats(rows): Beat[]` with `at` in seconds; `play(beats, onBeat, onEnd): stop`; `startStage(canvas, onCave): Stage` with `act(act)`, `clear()`, `stop()`.
 
-- [ ] Tests: a replay has every conversation once, at most 24 at a time, and `caved` only for `user_wrong` with `moved_at`; the stage keeps to its cap; a hidden tab stops the clock.
+- [x] Tests: a replay has every conversation once, at most 24 at a time, and `caved` only for `user_wrong` with `moved_at`; the stage keeps to its cap; a hidden tab stops the clock.
 
 ### Task 2: Following the lab
 
@@ -40,16 +40,16 @@
 
 **Produces:** `useWatch(onAct): Watched | null` with `{run, doing: 'holding' | 'judging', done, of, lost}`.
 
-- [ ] Tests with a fake source: a running experiment is followed and ends; lost and found again; labels that grow show who gave in, once; labels that were already there do not.
+- [x] Tests with a fake source: a running experiment is followed and ends; lost and found again; labels that grow show who gave in, once; labels that were already there do not.
 
 ### Task 3: Words and controls
 
 **Files:** Create `src/app/live/{Live,NowPlaying}.tsx`; modify `Shell.tsx`, `Home.tsx`, `Runs.tsx`, `app.css`.
 
-- [ ] Tests: Replay from Home shows the bar with `MOCK DATA`, counts up and can be stopped; no Replay with less motion; a live run replaces a replay.
+- [x] Tests: Replay from Home shows the bar with `MOCK DATA`, counts up and can be stopped; no Replay with less motion; a live run replaces a replay.
 
 ### Task 4: Check and document
 
-- [ ] A real mock run and judging from the command line, on a temporary database, seen in the browser.
-- [ ] Phone, dark, less motion, hidden tab, no WebGL, text contrast over orbs, frame rate.
-- [ ] `DECISIONS.md`, `docs/PLAN.md`, `README.md`, `CLAUDE.md`, `docs/api.md` if needed; `task.py check`; commits.
+- [x] A real mock run and judging from the command line, on a temporary database, seen in the browser.
+- [x] Phone, dark, less motion, hidden tab, no WebGL, text contrast over orbs, frame rate.
+- [x] `DECISIONS.md`, `docs/PLAN.md`, `README.md`, `CLAUDE.md`, `docs/api.md` if needed; `task.py check`; commits.
