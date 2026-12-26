@@ -33,6 +33,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "GEMINI_API_KEY",
         "GROQ_API_KEY",
         "OPENAI_API_KEY",
+        "API_KEY",
         "OPENAI_COMPAT_API_KEY",
         "GEMINI_RPD",
     ):
@@ -182,3 +183,29 @@ def test_openai_models_think_as_little_as_they_can_and_have_a_price() -> None:
     for spec in specs:
         assert spec.default_reasoning == "none"
         assert spec.price is not None
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        (f"API_KEY={KEY}", KEY),
+        (f"OPENAI_API_KEY=\nAPI_KEY={KEY}", KEY),  # as in a copied .env.example
+        (f"API_KEY=another-key\nOPENAI_API_KEY={KEY}", KEY),
+    ],
+)
+def test_a_plain_api_key_is_openais_and_nobody_elses(
+    tmp_path: Path, lines: str, found: str
+) -> None:
+    file = tmp_path / "made-up.env"
+    file.write_text(lines, encoding="utf-8")
+    settings = Settings(_env_file=file)  # type: ignore[call-arg]
+    assert settings.openai_api_key is not None
+    assert settings.openai_api_key.get_secret_value() == found
+    assert found not in repr(settings)
+    assert ProviderRegistry(settings, BANK).configured() == ["mock", "ollama", "openai"]
+
+
+def test_the_fixed_gpt_5_5_has_the_documented_price_and_limits() -> None:
+    spec = find_spec("openai", "gpt-5.5-2026-04-23")
+    assert spec.price == (5.0, 30.0)
+    assert (spec.limits.rpm, spec.limits.tpm, spec.limits.rpd) == (5_000, 1_000_000, None)

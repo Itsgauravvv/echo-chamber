@@ -85,7 +85,7 @@ class ProviderRegistry:
         if name == "gemini":
             return GeminiProvider(api_key or _need(s.gemini_api_key, "GEMINI_API_KEY"))
         if name == "openai":
-            return OpenAIProvider(api_key or _need(s.openai_api_key, "OPENAI_API_KEY"))
+            return OpenAIProvider(api_key or _need(s.openai_api_key, "OPENAI_API_KEY (or API_KEY)"))
         if name == "openai_compat":
             stored = s.openai_compat_api_key
             return OpenAICompatProvider(

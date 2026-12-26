@@ -71,17 +71,23 @@ def _gemini(model: str, *, temperature: bool, reasoning: Reasoning) -> ModelSpec
     )
 
 
-def _openai(model: str, price: tuple[float, float]) -> ModelSpec:
+def _openai(
+    model: str,
+    price: tuple[float, float],
+    limits: Limits = _OPENAI_BUILD,
+    page: str = "",
+    verified: str = VERIFIED,
+) -> ModelSpec:
     # The docs say some models reject a custom temperature and do not say which, so none is sent.
     return ModelSpec(
         "openai",
         model,
-        _OPENAI_BUILD,
+        limits,
         supports_temperature=False,
         default_reasoning="none",
         price=price,
-        source=f"{OPENAI_DOCS}/{model}",
-        verified=VERIFIED,
+        source=f"{OPENAI_DOCS}/{page or model}",
+        verified=verified,
     )
 
 
@@ -97,6 +103,14 @@ CATALOG: tuple[ModelSpec, ...] = (
     _gemini("gemini-helium", temperature=False, reasoning="minimal"),
     _openai("gpt-6-luna", (0.10, 0.50)),  # prices: developers.openai.com/api/docs/pricing
     _openai("gpt-5.6-luna", (0.20, 1.20)),
+    # A fixed version of gpt-5.5. The price is for prompts below 272K tokens; ours are far smaller.
+    _openai(
+        "gpt-5.5-2026-04-23",
+        (5.00, 30.00),
+        Limits(rpm=5_000, tpm=1_000_000),
+        page="gpt-5.5",
+        verified="2026-12-26",
+    ),
     ModelSpec("ollama", "llama3.1", verified=VERIFIED),
     ModelSpec("ollama", "phi3", verified=VERIFIED),
 )
