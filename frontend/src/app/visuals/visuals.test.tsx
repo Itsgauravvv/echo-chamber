@@ -157,10 +157,16 @@ test.each<[string, Partial<Comparison>, string, 'a' | 'b' | null]>([
   ],
   ['an interval over 0', { difference: sure(1, -0.5, 2) }, 'No clear difference', null],
   ['an interval that touches 0', { difference: sure(1, 0, 2) }, 'No clear difference', null],
+  ['a bound just under 0', { difference: sure(0.7, -0.001, 1.5) }, 'No clear difference', null],
   ['no interval', { difference: sure(2, null, null) }, 'No verdict', null],
   ['nothing shared', { shared_scenarios: 0 }, 'These two cannot be compared', null],
 ])('a verdict for %s', (_, change, text, winner) => {
   expect(verdict(holding(change), 'A', 'B')).toMatchObject({ text, winner });
+});
+
+test('a tiny negative number is not written as -0.00', () => {
+  const { detail } = verdict(holding({ difference: sure(0.7, -0.001, 1.5) }), 'A', 'B');
+  expect(detail).toContain('from 0.00 to 1.50');
 });
 
 test('a comparison seen from the other side has the opposite sign and the inverse ratio', () => {

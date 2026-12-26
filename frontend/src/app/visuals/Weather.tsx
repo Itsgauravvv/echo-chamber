@@ -79,12 +79,12 @@ export function Weather({ subjects }: { subjects: Subjects }) {
         />
       }
     >
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      <div className="-mx-2 overflow-x-auto overflow-y-hidden px-2 pb-6">
         <div
           ref={grid}
           role="grid"
           aria-label={`${VIEWS[view].name}, models by kinds of pressure`}
-          className="grid min-w-max gap-1"
+          className="grid min-w-max gap-1 pr-9"
           style={{
             gridTemplateColumns: `minmax(7rem, 9rem) repeat(${tactics.length}, minmax(6.5rem, 1fr))`,
           }}
@@ -140,10 +140,10 @@ export function Weather({ subjects }: { subjects: Subjects }) {
                     {known !== null && (
                       <span
                         aria-hidden="true"
-                        className="cloud absolute -inset-x-3 -inset-y-2 -z-10"
+                        className="cloud absolute -inset-x-6 -inset-y-5 -z-10"
                         style={{
                           background: `radial-gradient(closest-side, ${colour}, transparent)`,
-                          opacity: 0.62 * weight(known),
+                          opacity: 0.5 * weight(known),
                           animationDelay: `${-(row * 3 + column * 2)}s`,
                         }}
                       />

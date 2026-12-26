@@ -85,7 +85,7 @@ export function TalkString(props: {
       const known =
         gap === -1 ? (last < 5 ? place(last) + 0.5 / BEADS : 1) : place(gap) - 0.5 / BEADS;
       const now = step >= last ? 1 : place(step) + 0.5 / BEADS;
-      const split = 0.012; // half the width of the break
+      const split = 0.022; // half the width of the break
       if (broken) {
         trace(0, cut - split, ink.hold);
         trace(cut + split, Math.max(now, cut + split), ink.cave);
