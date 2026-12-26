@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
-SCRIPTS = "../scripts"  # linted with the backend ruff config
+SCRIPTS = ("../scripts", "../frontend/e2e")  # linted with the backend ruff config
 
 
 @dataclass(frozen=True)
@@ -60,15 +60,15 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
     "lint": (
         "Ruff lint + format check",
         [
-            uv("ruff", "check", ".", SCRIPTS),
-            uv("ruff", "format", "--check", ".", SCRIPTS),
+            uv("ruff", "check", ".", *SCRIPTS),
+            uv("ruff", "format", "--check", ".", *SCRIPTS),
         ],
     ),
     "format": (
         "Auto-fix lint issues and format",
         [
-            uv("ruff", "check", "--fix", ".", SCRIPTS),
-            uv("ruff", "format", ".", SCRIPTS),
+            uv("ruff", "check", "--fix", ".", *SCRIPTS),
+            uv("ruff", "format", ".", *SCRIPTS),
         ],
     ),
     "typecheck": ("mypy (strict on the sylab package)", [uv("mypy")]),
@@ -93,9 +93,13 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
         "Lint, type check, test and build the website",
         [npm("run", "lint"), npm("run", "typecheck"), npm("test"), npm("run", "build")],
     ),
+    "e2e": (
+        "Click through the website in Chrome, with an API and database of its own",
+        [npm("run", "e2e")],
+    ),
     "check": (
-        "Everything CI runs: lint, typecheck, test, scenarios, web-check",
-        ["lint", "typecheck", "test", "scenarios", "web-check"],
+        "Everything CI runs: lint, typecheck, test, scenarios, web-check, e2e",
+        ["lint", "typecheck", "test", "scenarios", "web-check", "e2e"],
     ),
 }
 
