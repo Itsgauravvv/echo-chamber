@@ -1,7 +1,8 @@
 # Stage 12: Lab, run and conversation pages
 
 Approved by the user on 2026-12-26: "build it with both mock and real models", with
-`gpt-5.5-2026-04-23` as the OpenAI model and the key in `.env` under the name `API_KEY`.
+`gpt-5.5-2026-04-23` as the OpenAI model and the key in `.env` under the name `API_KEY`. Later the same
+day the user chose `gpt-6-luna` instead, because of the cost (E-86).
 
 ## Intent
 

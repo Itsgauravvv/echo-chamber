@@ -40,7 +40,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 |----------|----------------------------|--------|
 | Groq (`gpt-oss-20b`, `gpt-oss-120b`, `qwen3.8-27b`) | 10 requests/min, **100 requests/day**, 8K tokens/min, 200K tokens/day | [rate limits](https://console.groq.com/docs/rate-limits) |
 | Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
-| OpenAI (`gpt-5.5-2026-04-23`, the user's choice; `gpt-6-luna`, `gpt-5.6-luna`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$15.51 on `gpt-5.5-2026-04-23`** and $0.28 on `gpt-6-luna`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
+| OpenAI (`gpt-6-luna`, the user's choice; `gpt-5.6-luna`, `gpt-5.5-2026-04-23`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$0.28 on `gpt-6-luna`** and $15.51 on `gpt-5.5-2026-04-23`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
 | Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
 Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), which replaces the

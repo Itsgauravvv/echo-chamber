@@ -162,6 +162,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-83 | 12 | `gpt-5.5-2026-04-23` is in the catalog: $5 and $30 per million tokens, 5,000 requests and 1M tokens a minute, from OpenAI's model and pricing pages on 2026-12-26. | The user's choice of OpenAI model. The date in the name fixes the version, so a later run asks the same model. It costs about 50 times as much as `gpt-6-luna`. |
 | E-84 | 12 | "Held" is said only if every reply is known. An orb turns red only from the push where the API says a model gave in. | An unread reply could hide a cave, and pressure alone must not look like caving. |
 | E-85 | 12 | The Lab offers 6, 24 or all questions, two with a wrong user to one with a right user, spread over subjects and difficulty. 24 is the default advice for results. | 24 gives 8 `user_right`, the fewest that have an interval (S-33). |
+| E-86 | 12 | `gpt-6-luna` is the OpenAI model for the first real experiment. This replaces the choice in E-83; `gpt-5.5-2026-04-23` stays in the catalog as an option. | The user's choice after seeing the cost: the pilot is at most about $0.28 instead of $15.51, before retries and judging. Its name carries no date, so OpenAI may change the model behind it: keep one comparison within a short time. |
 
 ## Open items
 

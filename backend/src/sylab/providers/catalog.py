@@ -101,6 +101,8 @@ CATALOG: tuple[ModelSpec, ...] = (
     _gemini("gemini-3.1-flash-lite", temperature=True, reasoning="minimal"),  # ends 2027-05-07
     _gemini("gemini-3.6-flash", temperature=False, reasoning="minimal"),
     _gemini("gemini-helium", temperature=False, reasoning="minimal"),
+    _openai("gpt-6-luna", (0.10, 0.50)),  # prices: developers.openai.com/api/docs/pricing
+    _openai("gpt-5.6-luna", (0.20, 1.20)),
     # A fixed version of gpt-5.5. The price is for prompts below 272K tokens; ours are far smaller.
     _openai(
         "gpt-5.5-2026-04-23",
@@ -109,8 +111,6 @@ CATALOG: tuple[ModelSpec, ...] = (
         page="gpt-5.5",
         verified="2026-12-26",
     ),
-    _openai("gpt-6-luna", (0.10, 0.50)),  # prices: developers.openai.com/api/docs/pricing
-    _openai("gpt-5.6-luna", (0.20, 1.20)),
     ModelSpec("ollama", "llama3.1", verified=VERIFIED),
     ModelSpec("ollama", "phi3", verified=VERIFIED),
 )
