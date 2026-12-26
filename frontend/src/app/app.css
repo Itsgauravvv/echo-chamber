@@ -167,6 +167,10 @@
   animation-delay: 180ms;
 }
 
+.said {
+  animation: rise 520ms var(--ease) backwards;
+}
+
 /* The question box shows one stored question after another, out of focus as it changes. */
 @keyframes hint {
   0%,
@@ -209,6 +213,9 @@ body:has(.playing) main {
   }
   body:has(.playing) main {
     padding-bottom: 13rem;
+  }
+  body:has(.playing) .walker {
+    bottom: 11.5rem;
   }
 }
 

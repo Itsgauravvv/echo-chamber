@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website's landing page and dashboard exist. Starting runs and reading transcripts on the website do not.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website (landing page, dashboard, starting runs and reading conversations) exist. No real model has been measured yet.
 
 ## Commands
 
@@ -132,7 +132,10 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - `src/app/data/types.ts` mirrors `backend/src/sylab/api/views.py`: change both together. Page tests run on the committed snapshot.
 - Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
 - `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
-- To see it live, start the API and the website, then run a mock experiment on a temporary `DATABASE_URL`.
+- `src/app/lab/` is what the pages Lab, Run and Talk share: `draft.ts` (choices → experiment, `obstacle`), `Permit.tsx` (the second yes), `outcome.ts` (row → words) and `Marks.tsx`.
+- `Source.post` exists only for a local API that is not read-only. Anything that sends real calls goes through `Permit`. The website never asks for, shows or sends a key.
+- To see it live, start the API and the website on a temporary `DATABASE_URL`, then start a mock run in the Lab.
+- Text that stands on the background needs a calm one: keep `setPressure` at 0.2 or less on pages to read.
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
 - Physics in `rope.ts` runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
@@ -141,5 +144,6 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 
 - **Never fabricate results.** Every number shown in the UI or README must come from a stored real run. Anything derived from `MockProvider` is labelled `MOCK DATA`.
 - **Read [DECISIONS.md](DECISIONS.md) before changing experiment design or statistics.** S- rows are scientific decisions (some for stages not built yet) and E- rows are engineering ones. Log new decisions there; when one changes, add a row instead of deleting the old one.
+- **Never open, print or load `.env`.** It holds the user's key. Tests and scripts use `Settings(_env_file=None)`.
 - **Ask the user before** pushing, creating repos or accounts, deploying, or running any experiment that uses paid or free-tier quota. For an experiment, give the planned number of API calls first.
 - Work one stage at a time in small commits, each passing lint and tests.

@@ -26,14 +26,15 @@ export interface Source {
   health: Health;
   get<T>(path: string): Promise<T>;
   follow?(path: string, on: Follower): () => void; // only where something can change
+  post?<T>(path: string, body?: object): Promise<T>; // only where the visitor may start things
 }
 
 const isLocal = (hostname: string) => ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
 
-async function read<T>(url: string): Promise<T> {
+async function read<T>(url: string, how?: RequestInit): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(url);
+    reply = await fetch(url, how);
   } catch {
     throw new DataError('The data could not be reached.', 0);
   }
@@ -69,12 +70,20 @@ function follow(path: string, on: Follower): () => void {
   return () => stream.close();
 }
 
+const post = <T>(path: string, body: object = {}) =>
+  read<T>(LOCAL_API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
 async function live(): Promise<Source | null> {
   try {
     const reply = await fetch(`${LOCAL_API}/health`, { signal: AbortSignal.timeout(PATIENCE) });
     const health = (await reply.json()) as Health;
     if (!reply.ok || health.name !== APP_NAME) return null; // something else uses the port
-    return { kind: 'live', health, get: (path) => read(LOCAL_API + path), follow };
+    const source: Source = { kind: 'live', health, get: (path) => read(LOCAL_API + path), follow };
+    return health.read_only ? source : { ...source, post };
   } catch {
     return null;
   }

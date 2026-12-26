@@ -3,13 +3,14 @@ import {
   CircleHelp,
   FlaskConical,
   House,
+  MessagesSquare,
   PanelLeft,
   Scale,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useNavigationType } from 'react-router';
 import { APP_NAME } from '../../shared/branding';
 import { onPrefs, prefs, setCalm, setTheme, type Theme } from '../../shared/prefs';
 import { LOCAL_API } from '../data/client';
@@ -22,7 +23,8 @@ import { Orb } from './Orbs';
 
 export const PAGES = [
   { to: '/', name: 'Home', icon: House },
-  { to: '/runs', name: 'Runs', icon: FlaskConical },
+  { to: '/lab', name: 'Lab', icon: FlaskConical },
+  { to: '/runs', name: 'Runs', icon: MessagesSquare },
   { to: '/questions', name: 'Questions', icon: CircleHelp },
   { to: '/judge', name: 'Judge check', icon: Scale },
 ] as const;
@@ -164,21 +166,30 @@ export function Shell({ children }: { children: ReactNode }) {
   const source = useSource();
   const [narrow, setNarrow] = useState(false);
   const [finding, setFinding] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const moved = useNavigationType();
+  const inRuns = /^\/(runs|conversations)\b/.test(pathname);
   const here = PAGES.findLast(({ to }) =>
-    to === '/' ? pathname === '/' : pathname.startsWith(to),
+    to === '/' ? pathname === '/' : to === '/runs' ? inRuns : pathname.startsWith(to),
   );
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
-  const section = here?.to ?? pathname;
+  const section = inRuns ? pathname : (here?.to ?? pathname); // a question opens over its list
+  const back = moved === 'POP' || !!(state as { back?: boolean } | null)?.back;
+  const heights = useRef(new Map<string, number>()); // how far down each page was left
 
   useEffect(() => {
     document.title = `${here?.name ?? 'Not found'} | ${APP_NAME} lab`;
     if (first.current) first.current = false;
     else {
-      scrollTo({ top: 0 });
+      scrollTo({ top: (back && heights.current.get(section)) || 0 });
       main.current?.focus({ preventScroll: true }); // so that a screen reader hears the new page
     }
+    const keep = () => heights.current.set(section, scrollY);
+    addEventListener('scroll', keep, { passive: true });
+    return () => removeEventListener('scroll', keep);
+    // `back` belongs to the move that changed the section.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, here?.name]);
 
   useEffect(() => {
@@ -250,7 +261,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <nav
           aria-label="Lab, bottom"
-          className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           {PAGES.map(({ to, name, icon: Icon }) => (
             <NavLink

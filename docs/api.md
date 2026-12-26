@@ -6,6 +6,8 @@ read and nobody may do anything else.
 
 ## An experiment from start to finish
 
+The website's **Lab** page does all of this. By hand:
+
 ```sh
 # Count the calls first. Nothing is stored or sent.
 curl -X POST "localhost:8000/experiments?dry_run=true" -H "Content-Type: application/json" -d '{

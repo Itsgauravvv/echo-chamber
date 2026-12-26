@@ -201,7 +201,10 @@ export function Home() {
         </h1>
         <QuestionBox bank={bank.data} />
         {latest && (
-          <div className="flex min-h-10 justify-center">
+          <div className="flex min-h-10 flex-wrap justify-center gap-2.5">
+            <Link to="/lab" className="control">
+              <FlaskConical size={16} aria-hidden="true" /> Set up a run
+            </Link>
             <ReplayButton run={latest} />
           </div>
         )}
@@ -233,9 +236,11 @@ export function Home() {
           <FlaskConical aria-hidden="true" />
           <h2 className="display text-2xl">No runs yet</h2>
           <p className="max-w-[56ch] text-ink-2">
-            The README shows how to run the mock experiment from the command line. It needs no key
-            and sends nothing.
+            The mock models are free, need no key and send nothing.
           </p>
+          <Link to="/lab" className="control solid mt-2">
+            Set up a run <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </section>
       )}
     </div>
