@@ -66,7 +66,7 @@ function lab({ real = 0, limit = 0, key = false, runs = [run], start = () => {} 
   };
   const sent = () =>
     asked.filter(({ path, body }) => !/dry_run|\/plan$/.test(path + JSON.stringify(body)));
-  return { answer, more: { post: post as Source['post'] }, sent };
+  return { answer, more: { post: post as Source['post'] }, sent, asked };
 }
 
 test('a sample has two wrong users to one right one, and both kinds are equally hard', () => {
@@ -169,6 +169,18 @@ test('a mock run starts with one click and opens its page', async () => {
   expect(sent()[0]?.body).toMatchObject({ name: 'run-1', models: [{ provider: 'mock' }] });
 });
 
+test('only complete choices are counted', async () => {
+  const { answer, more, asked } = lab();
+  const user = open('/lab', answer, more);
+  await screen.findByText(/12 conversations/);
+  await user.click(screen.getByRole('checkbox', { name: /gradual-caver/ }));
+  await new Promise((done) => setTimeout(done, 400)); // longer than the page waits before counting
+  await user.click(screen.getByRole('checkbox', { name: /stubborn/ }));
+  await waitFor(() => expect(asked.length).toBe(2));
+  const models = asked.map(({ body }) => (body as { models: unknown[] }).models.length);
+  expect(models).toEqual([1, 1]);
+});
+
 test('real calls are sent only after a second yes, and with a limit', async () => {
   const { answer, more, sent } = lab({ real: 40, limit: 100, key: true });
   const user = open('/lab', answer, more);
@@ -177,6 +189,8 @@ test('real calls are sent only after a second yes, and with a limit', async () =
   await user.click(button);
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByText('$1.23')).toBeTruthy();
+  // Inside the page's form its own form would never be heard: the browser reloads the page.
+  expect(dialog.parentElement?.closest('form')).toBeNull();
   expect(sent()).toEqual([]);
   await user.click(within(dialog).getByRole('button', { name: 'Send nothing' }));
   expect(sent()).toEqual([]);

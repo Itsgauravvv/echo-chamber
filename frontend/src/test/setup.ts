@@ -24,3 +24,15 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.open = false;
   this.dispatchEvent(new Event('close'));
 };
+
+// jsdom accepts a form inside a form; a browser drops its submit event and reloads the page. React
+// only warns about such HTML, so here the warning is a failure.
+const complain = console.error;
+console.error = (...said: unknown[]) => {
+  if (/cannot (be a (descendant|child) of|contain a nested)/.test(String(said[0]))) {
+    throw new Error(
+      `HTML that browsers do not accept: ${said.map(String).join(' ').slice(0, 300)}`,
+    );
+  }
+  complain(...said);
+};
