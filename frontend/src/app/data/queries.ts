@@ -109,7 +109,11 @@ export const usePlan = (experiment: object | null) =>
 export const useJudgePlan = (id: number, judge: string, version: string) =>
   useCount<JudgePlan>(`/experiments/${id}/judge`, { judge, dry_run: true }, version);
 
-/** Ask the lab to do something, and read everything about the runs again afterwards. */
+/** The API's own checks of a new question, without adding it. */
+export const useQuestionCheck = (question: object | null) =>
+  useCount<ScenarioView>('/scenarios?dry_run=true', question);
+
+/** Ask the lab to do something, and read what it may have changed again afterwards. */
 export function useAsk() {
   const source = useSource();
   const queries = useQueryClient();
@@ -118,6 +122,9 @@ export function useAsk() {
       if (!source.post) throw new DataError(NOT_HERE, 403);
       return source.post(path, body);
     },
-    onSettled: () => queries.invalidateQueries(ofRuns),
+    onSettled: (_, __, { path }) =>
+      queries.invalidateQueries(
+        path === '/scenarios' ? { queryKey: [source.kind, '/scenarios'] } : ofRuns,
+      ),
   });
 }

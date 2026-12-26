@@ -9,6 +9,12 @@ const PLACES: Entry[] = [
   { to: '/runs', title: 'Runs', note: 'page', words: 'runs experiments results' },
   { to: '/compare', title: 'Compare', note: 'page', words: 'compare two models prompts runs' },
   { to: '/questions', title: 'Questions', note: 'page', words: 'questions scenarios bank' },
+  {
+    to: '/method',
+    title: 'Method',
+    note: 'page',
+    words: 'method how it works limits measures statistics',
+  },
   { to: '/judge', title: 'Judge check', note: 'page', words: 'judge check kappa validation' },
 ];
 

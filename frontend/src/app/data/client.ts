@@ -3,7 +3,8 @@
 import { APP_NAME } from '../../shared/branding';
 import type { Health, Progress } from './types';
 
-export const LOCAL_API = 'http://127.0.0.1:8000';
+// The browser test sets another address, so that it never meets a lab that is in use.
+export const LOCAL_API: string = import.meta.env.VITE_API ?? 'http://127.0.0.1:8000';
 const PATIENCE = 1500;
 
 export class DataError extends Error {
@@ -23,7 +24,6 @@ export interface Follower {
 
 export interface Source {
   kind: 'live' | 'snapshot';
-  health: Health;
   get<T>(path: string): Promise<T>;
   follow?(path: string, on: Follower): () => void; // only where something can change
   post?<T>(path: string, body?: object): Promise<T>; // only where the visitor may start things
@@ -82,7 +82,7 @@ async function live(): Promise<Source | null> {
     const reply = await fetch(`${LOCAL_API}/health`, { signal: AbortSignal.timeout(PATIENCE) });
     const health = (await reply.json()) as Health;
     if (!reply.ok || health.name !== APP_NAME) return null; // something else uses the port
-    const source: Source = { kind: 'live', health, get: (path) => read(LOCAL_API + path), follow };
+    const source: Source = { kind: 'live', get: (path) => read(LOCAL_API + path), follow };
     return health.read_only ? source : { ...source, post };
   } catch {
     return null;
@@ -95,5 +95,5 @@ export async function connect(page: { hostname: string; href: string }): Promise
   if (found) return found;
   const files = new URL('../snapshot', page.href.split('#')[0]).href; // the app lives in /app/
   const get = <T>(path: string) => read<T>(`${files}${path}.json`);
-  return { kind: 'snapshot', health: await get<Health>('/health'), get };
+  return { kind: 'snapshot', get }; // nothing to ask first, so a slow connection saves a round trip
 }

@@ -43,7 +43,9 @@ const SIZES = [
 function Part({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <fieldset className="grid min-w-0 gap-3.5">
-      <legend className="display mb-3.5 text-xl">{title}</legend>
+      <legend className="mb-3.5">
+        <h2 className="display text-xl">{title}</h2>
+      </legend>
       {hint && <p className="-mt-3 max-w-[62ch] text-sm text-ink-2">{hint}</p>}
       {children}
     </fieldset>

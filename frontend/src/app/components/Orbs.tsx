@@ -1,11 +1,20 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { createOrb, lookFor, orbImage, type Look, type Orb as LiveHandle } from '../../shared/orb';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import {
+  createOrb,
+  lookFor,
+  onPictures,
+  orbImage,
+  picturesReady,
+  type Look,
+  type Orb as LiveHandle,
+} from '../../shared/orb';
 
 const fallback = (look: Look) =>
   ({ '--orb-a': look.colours[0], '--orb-b': look.colours[1] }) as CSSProperties;
 
 /** A model's orb, as a picture. Decorative: its name always stands next to it. */
 export function Orb({ name, className = 'size-6' }: { name: string; className?: string }) {
+  useSyncExternalStore(onPictures, picturesReady); // draws again once pictures can be taken
   const picture = orbImage(name);
   if (picture) return <img src={picture} alt="" className={`orb ${className}`} />;
   return <span className={`orb ${className}`} style={fallback(lookFor(name))} aria-hidden="true" />;

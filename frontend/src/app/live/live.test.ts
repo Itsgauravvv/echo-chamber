@@ -100,7 +100,6 @@ function lab(start: { runs: Experiment[]; rows?: Row[] }) {
   const asked: string[] = [];
   const source: Source = {
     kind: 'live',
-    health: { name: '', version: '', read_only: false },
     get: async <T>(path: string) => {
       asked.push(path);
       if (path === '/experiments') return now.runs as T;
@@ -240,10 +239,7 @@ test('nothing is asked in a hidden tab, after stopping, or of stored files', asy
   await it.wait(20_000);
   expect(it.asked.length).toBe(1);
   const get = vi.fn();
-  watchLab(
-    { kind: 'snapshot', health: { name: '', version: '', read_only: true }, get },
-    { onRuns: get, onAct: get, onState: get, onResults: get },
-  );
+  watchLab({ kind: 'snapshot', get }, { onRuns: get, onAct: get, onState: get, onResults: get });
   await it.wait(5000);
   expect(get).not.toHaveBeenCalled();
 });

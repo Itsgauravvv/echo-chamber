@@ -1,6 +1,6 @@
 // Draws the conversations over the field: an orb for each, a ring for each reply. Where a model gave
 // in, the orb turns coral and sinks and its ring is broken, so colour is not the only sign.
-import { orbImage } from '../../shared/orb';
+import { canPicture, orbImage } from '../../shared/orb';
 import { onPrefs, prefs } from '../../shared/prefs';
 import type { Act } from './replay';
 
@@ -105,7 +105,7 @@ function anywhereOpen(taken: Spot[]): Spot {
 }
 
 /** Orbs are pictures made with WebGL, so without it there is nothing to draw. */
-export const canDraw = () => orbImage('mock/stubborn') !== null;
+export const canDraw = canPicture;
 
 export interface Stage {
   act(act: Act): void;
@@ -133,7 +133,9 @@ export function startStage(
     let found = pictures.get(key);
     if (!found) {
       found = new Image();
-      found.src = orbImage(name, 128, pressure) ?? '';
+      const source = orbImage(name, 128, pressure);
+      if (!source) return found; // empty, and asked for again with the next frame
+      found.src = source;
       pictures.set(key, found);
     }
     return found;

@@ -66,7 +66,6 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
   const found = quad(canvas, FRAGMENT);
   if (!found) return NONE;
   const { gl, at, draw } = found;
-  canvas.dataset.live = '';
 
   const ripples = Array.from({ length: 4 }, () => ({ x: 0, y: 0, born: -99, strength: 0 }));
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -77,6 +76,7 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
   let target = 0;
   let frame = 0;
   let dead = false;
+  let ready = false; // until then the CSS gradient is shown
 
   const place = (x: number, y: number): [number, number] => [
     (x - innerWidth / 2) / innerHeight,
@@ -134,12 +134,13 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
   function run() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (dead) return;
+    if (dead || !ready) return;
     if (prefs().calm) still();
     else if (!document.hidden) frame = requestAnimationFrame(loop);
   }
 
   const onResize = () => {
+    if (!ready) return;
     resize();
     if (!frame) still();
   };
@@ -153,7 +154,7 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
     run();
   };
   const unsubscribe = onPrefs(() => {
-    if (dead) return;
+    if (dead || !ready) return;
     colours();
     run();
   });
@@ -161,15 +162,24 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
   addEventListener('pointermove', onMove, { passive: true });
   document.addEventListener('visibilitychange', run);
   canvas.addEventListener('webglcontextlost', onLost);
-  resize();
-  colours();
-  run();
+  found.whenReady((works) => {
+    if (dead) return;
+    if (!works) {
+      dead = true;
+      return;
+    }
+    ready = true;
+    canvas.dataset.live = '';
+    resize();
+    colours();
+    run();
+  });
 
   return {
     live: true,
     setPressure(value) {
       target = Math.min(1, Math.max(0, value));
-      if (!frame && !dead && !document.hidden) still();
+      if (!frame && !dead && ready && !document.hidden) still();
     },
     ripple(x, y, strength = 1) {
       if (prefs().calm) return;

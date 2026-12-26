@@ -23,10 +23,7 @@ test('a public copy reads the snapshot and never asks for localhost', async () =
   const source = await connect(abroad);
   await source.get('/experiments/2/metrics');
   expect(source.kind).toBe('snapshot');
-  expect(asked).toEqual([
-    'https://example.org/lab/snapshot/health.json',
-    'https://example.org/lab/snapshot/experiments/2/metrics.json',
-  ]);
+  expect(asked).toEqual(['https://example.org/lab/snapshot/experiments/2/metrics.json']);
 });
 
 test('on this computer the API is used when it answers', async () => {

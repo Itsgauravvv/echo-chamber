@@ -4,10 +4,12 @@ import { Shell } from './components/Shell';
 import { Failure, Loading } from './components/states';
 import type { Source } from './data/client';
 import { SourceContext } from './data/queries';
+import { AddQuestion } from './pages/AddQuestion';
 import { Compare } from './pages/Compare';
 import { Home } from './pages/Home';
 import { JudgeCheck } from './pages/JudgeCheck';
 import { Lab } from './pages/Lab';
+import { Method } from './pages/Method';
 import { Missing } from './pages/Missing';
 import { Questions } from './pages/Questions';
 import { Run } from './pages/Run';
@@ -33,7 +35,9 @@ export function App({ connect }: { connect: () => Promise<Source> }) {
           <Route path="runs/:id" element={<Run />} />
           <Route path="conversations/:id" element={<Talk />} />
           <Route path="compare" element={<Compare />} />
+          <Route path="questions/new" element={<AddQuestion />} />
           <Route path="questions/:id?" element={<Questions />} />
+          <Route path="method" element={<Method />} />
           <Route path="judge" element={<JudgeCheck />} />
           <Route path="*" element={<Missing />} />
         </Routes>

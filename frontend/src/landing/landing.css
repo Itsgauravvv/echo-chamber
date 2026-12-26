@@ -842,9 +842,10 @@ p {
 }
 .dots__grid {
   display: grid;
-  grid-template-columns: repeat(14, 1fr);
+  grid-template-columns: repeat(14, minmax(0, 1fr));
 }
 .dots__grid i {
+  min-width: 0;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -926,6 +927,16 @@ p {
 .close .button {
   justify-self: start;
 }
+.text-link {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
 .foot {
   position: relative;
   z-index: 1;
@@ -943,10 +954,13 @@ p {
   .ladders.is-tabs {
     grid-template-columns: minmax(0, 1fr);
   }
+  .instrument {
+    grid-template-columns: minmax(0, 1fr); /* twelve columns' gaps alone are wider than a phone */
+  }
   .instrument > :first-child,
   .dots,
   .verdicts {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: auto;
   }
   .tabs {
@@ -1063,6 +1077,9 @@ p {
   }
   .close__copy {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .text-link {
+    grid-column: 1;
   }
   .close h2 {
     font-size: 13.5vw;

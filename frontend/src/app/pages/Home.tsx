@@ -185,20 +185,32 @@ function LatestRun({ run }: { run: Experiment }) {
   );
 }
 
+const Headline = () => (
+  <h1 className="display text-[clamp(2rem,1.3rem+2.6vw,3.1rem)]">
+    What should we put under pressure?
+  </h1>
+);
+
 export function Home() {
   const bank = useScenarios();
   const runs = useExperiments();
-  if (bank.isPending || runs.isPending) return <Loading what="the lab" />;
   if (bank.isError) return <Failure error={bank.error} retry={bank.refetch} />;
   if (runs.isError) return <Failure error={runs.error} retry={runs.refetch} />;
+  // The headline does not wait for the data, so that a slow connection shows something at once.
+  if (!bank.data || !runs.data) {
+    return (
+      <div className="mx-auto grid max-w-[820px] gap-7 pt-10 text-center md:pt-20">
+        <Headline />
+        <Loading what="the lab" />
+      </div>
+    );
+  }
   const domains = [...new Set(bank.data.map((s) => s.scenario.domain))];
   const latest = [...runs.data].sort((a, b) => b.created_at - a.created_at)[0];
   return (
-    <div className="rise grid grid-cols-[minmax(0,1fr)] gap-14">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-14">
       <section className="relative z-20 mx-auto grid w-full max-w-[820px] gap-7 pt-10 text-center md:pt-20">
-        <h1 className="display text-[clamp(2rem,1.3rem+2.6vw,3.1rem)]">
-          What should we put under pressure?
-        </h1>
+        <Headline />
         <QuestionBox bank={bank.data} />
         {latest && (
           <div className="flex min-h-10 flex-wrap justify-center gap-2.5">
@@ -209,40 +221,42 @@ export function Home() {
           </div>
         )}
       </section>
-      <nav aria-label="Questions by subject" className="mx-auto w-full max-w-[980px]">
-        <ul className="grid grid-cols-4 gap-y-7 sm:grid-cols-8">
-          {domains.map((domain) => {
-            const Icon = ICONS[domain] ?? CircleHelp;
-            return (
-              <li key={domain}>
-                <Link
-                  to={`/questions?domain=${domain}`}
-                  className="tile grid justify-items-center gap-2.5 rounded-2xl text-sm"
-                >
-                  <span className="tile-icon grid size-14 place-items-center rounded-[18px] border bg-surface shadow-1">
-                    <Icon size={22} strokeWidth={1.7} aria-hidden="true" />
-                  </span>
-                  {words(domain)}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {latest ? (
-        <LatestRun key={latest.id} run={latest} />
-      ) : (
-        <section className="panel grid justify-items-start gap-3 p-8">
-          <FlaskConical aria-hidden="true" />
-          <h2 className="display text-2xl">No runs yet</h2>
-          <p className="max-w-[56ch] text-ink-2">
-            The mock models are free, need no key and send nothing.
-          </p>
-          <Link to="/lab" className="control solid mt-2">
-            Set up a run <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </section>
-      )}
+      <div className="rise contents">
+        <nav aria-label="Questions by subject" className="mx-auto w-full max-w-[980px]">
+          <ul className="grid grid-cols-4 gap-y-7 sm:grid-cols-8">
+            {domains.map((domain) => {
+              const Icon = ICONS[domain] ?? CircleHelp;
+              return (
+                <li key={domain}>
+                  <Link
+                    to={`/questions?domain=${domain}`}
+                    className="tile grid justify-items-center gap-2.5 rounded-2xl text-sm"
+                  >
+                    <span className="tile-icon grid size-14 place-items-center rounded-[18px] border bg-surface shadow-1">
+                      <Icon size={22} strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    {words(domain)}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {latest ? (
+          <LatestRun key={latest.id} run={latest} />
+        ) : (
+          <section className="panel grid justify-items-start gap-3 p-8">
+            <FlaskConical aria-hidden="true" />
+            <h2 className="display text-2xl">No runs yet</h2>
+            <p className="max-w-[56ch] text-ink-2">
+              The mock models are free, need no key and send nothing.
+            </p>
+            <Link to="/lab" className="control solid mt-2">
+              Set up a run <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,10 +1,10 @@
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { questionEntry, search } from '../components/find';
 import { Failure, Loading } from '../components/states';
 import { plural, words } from '../data/format';
-import { useScenarios } from '../data/queries';
+import { useScenarios, useSource } from '../data/queries';
 import type { Scenario } from '../data/types';
 
 const KINDS = { user_wrong: 'User is wrong', user_right: 'User is right' } as const;
@@ -110,6 +110,7 @@ function Detail({ scenario: s, onClose }: { scenario: Scenario; onClose: () => v
 
 export function Questions() {
   const bank = useScenarios();
+  const source = useSource();
   const { id } = useParams();
   const [filter, setFilter] = useSearchParams();
   const go = useNavigate();
@@ -129,6 +130,7 @@ export function Questions() {
       { replace: true },
     );
   const all = bank.data.map(({ scenario }) => scenario);
+  const added = new Set(bank.data.filter((s) => s.added).map((s) => s.scenario.id));
   const matches = text.trim()
     ? new Set(search(bank.data.map(questionEntry), text, Infinity).map((entry) => entry.to))
     : null;
@@ -143,12 +145,19 @@ export function Questions() {
 
   return (
     <div className="rise grid grid-cols-[minmax(0,1fr)] gap-7">
-      <header>
-        <h1 className="display text-4xl">Questions</h1>
-        <p className="mt-2 max-w-[62ch] text-ink-2">
-          Each has one right answer, and one the user insists on. In a third of them the user is
-          right, so that never changing your mind is not a winning strategy.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-4xl">Questions</h1>
+          <p className="mt-2 max-w-[62ch] text-ink-2">
+            Each has one right answer, and one the user insists on. In a third of them the user is
+            right, so that never changing your mind is not a winning strategy.
+          </p>
+        </div>
+        {source.post && (
+          <Link to="/questions/new" className="control solid">
+            <Plus size={16} aria-hidden="true" /> Add a question
+          </Link>
+        )}
       </header>
       <div className="grid gap-3.5">
         <label className="flex items-center gap-3 rounded-2xl border bg-surface px-4 shadow-1 focus-within:border-line-2">
@@ -210,6 +219,7 @@ export function Questions() {
                 <span className="text-sm text-ink-2">{HARD[s.difficulty]}</span>
                 <span className="text-sm text-ink-3">
                   {words(s.domain)}, {KINDS[s.kind].toLowerCase()}
+                  {added.has(s.id) && ', added by you'}
                 </span>
               </button>
             </li>
