@@ -190,8 +190,8 @@ export function createOrb(canvas: HTMLCanvasElement, look: Look): Orb {
 let studio: { canvas: HTMLCanvasElement; quad: Quad } | null | undefined;
 const pictures = new Map<string, string | null>();
 
-export function orbImage(name: string, size = 96): string | null {
-  const key = `${name}@${size}`;
+export function orbImage(name: string, size = 96, pressure = 0): string | null {
+  const key = `${name}@${size}@${pressure}`;
   const known = pictures.get(key);
   if (known !== undefined) return known;
   if (studio === undefined) {
@@ -204,7 +204,7 @@ export function orbImage(name: string, size = 96): string | null {
     studio.canvas.width = studio.canvas.height = size;
     setUp(studio.quad, lookFor(name), size);
     studio.quad.gl.uniform1f(studio.quad.at('uTime'), 12);
-    studio.quad.gl.uniform1f(studio.quad.at('uPressure'), 0);
+    studio.quad.gl.uniform1f(studio.quad.at('uPressure'), pressure);
     studio.quad.gl.uniform2f(studio.quad.at('uLight'), 0, 0);
     studio.quad.draw();
     picture = studio.canvas.toDataURL();

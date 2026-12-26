@@ -154,6 +154,9 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-75 | 10 | The dashboard looks for the API only when it is itself opened on `localhost`, and checks its name. Otherwise it reads the snapshot. Addresses use `#`. | A public page must not probe a visitor's computer. Any static host then works, in any folder. |
 | E-76 | 10 | Each model has its own orb, and mock models are grey. Points of the holding curve are shown without intervals, with a sentence that says so. | Mock data can be told apart at a glance, besides the words `MOCK DATA`. The API gives intervals for levels held, not for each point. |
 | E-77 | 10 | The scroll engine is copied unchanged from the scroll-craft skill (MIT, licence kept beside it). Page-specific behaviour is our own code. | It can be replaced by a newer copy. |
+| E-78 | 11 | Conversations are drawn as orbs on a second canvas, at most 40 (12 on a phone). A bar says the same in words, and its counts are always complete. | The animation is a sample, so no number may exist only there. A picture per orb is much cheaper than a shader loop. |
+| E-79 | 11 | Coral appears while a run is judged, not while it is held. The page re-reads the conversations when a run's label count grows, and uses the API's `moved_at`. | Only labels say who gave in. Judging from the command line leaves the run's status unchanged and `/events` ends at once. The site must not repeat the rule for giving in. |
+| E-80 | 11 | A replay shows each conversation's stored outcome, but the order and pace are ours (24 at a time). It starts only when asked. | Snapshots do not hold when a reply arrived. Movement nobody asked for would look like a real run. |
 
 ## Open items
 

@@ -186,6 +186,32 @@
   animation: hint 4.2s ease-in-out both;
 }
 
+/* The conversations, drawn over the field and under everything else. */
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+/* Room to scroll the end of the page past the player. */
+body:has(.playing) main {
+  padding-bottom: 9rem;
+}
+.playing {
+  bottom: 1.25rem;
+  animation: rise 420ms var(--ease) backwards;
+}
+@media (max-width: 767px) {
+  .playing {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
+  }
+  body:has(.playing) main {
+    padding-bottom: 13rem;
+  }
+}
+
 .tile-icon {
   transition:
     transform 320ms var(--ease),

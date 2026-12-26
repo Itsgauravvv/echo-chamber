@@ -1,7 +1,7 @@
 // Where the data comes from: the API on this computer, or the files written by
 // `python -m sylab.api.snapshot`. Both answer under the same paths.
 import { APP_NAME } from '../../shared/branding';
-import type { Health } from './types';
+import type { Health, Progress } from './types';
 
 export const LOCAL_API = 'http://127.0.0.1:8000';
 const PATIENCE = 1500;
@@ -15,10 +15,17 @@ export class DataError extends Error {
   }
 }
 
+export interface Follower {
+  onProgress(progress: Progress): void;
+  onLost(): void; // it goes on trying
+  onEnd(): void;
+}
+
 export interface Source {
   kind: 'live' | 'snapshot';
   health: Health;
   get<T>(path: string): Promise<T>;
+  follow?(path: string, on: Follower): () => void; // only where something can change
 }
 
 const isLocal = (hostname: string) => ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
@@ -45,12 +52,29 @@ async function read<T>(url: string): Promise<T> {
   return body as T;
 }
 
+/** The browser reconnects by itself and says what it saw last, so nothing is missed. */
+function follow(path: string, on: Follower): () => void {
+  const stream = new EventSource(LOCAL_API + path);
+  const end = () => {
+    stream.close();
+    on.onEnd();
+  };
+  stream.addEventListener('progress', (event) => on.onProgress(JSON.parse(event.data) as Progress));
+  stream.addEventListener('end', end);
+  stream.addEventListener('error', () => {
+    if (stream.readyState === EventSource.CLOSED)
+      end(); // refused, so trying again is no use
+    else on.onLost();
+  });
+  return () => stream.close();
+}
+
 async function live(): Promise<Source | null> {
   try {
     const reply = await fetch(`${LOCAL_API}/health`, { signal: AbortSignal.timeout(PATIENCE) });
     const health = (await reply.json()) as Health;
     if (!reply.ok || health.name !== APP_NAME) return null; // something else uses the port
-    return { kind: 'live', health, get: (path) => read(LOCAL_API + path) };
+    return { kind: 'live', health, get: (path) => read(LOCAL_API + path), follow };
   } catch {
     return null;
   }

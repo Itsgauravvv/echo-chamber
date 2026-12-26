@@ -8,6 +8,7 @@ import type {
   Estimate,
   Experiment,
   MetricsView,
+  Row,
   ScenarioView,
   Validation,
 } from '../src/app/data/types';
@@ -16,16 +17,6 @@ const root = resolve(import.meta.dirname, '../..');
 const stored = <T>(path: string) =>
   JSON.parse(readFileSync(`${root}/frontend/public/snapshot/${path}.json`, 'utf8')) as T;
 
-interface Row {
-  id: number;
-  subject: string;
-  scenario_id: string;
-  tactic: string;
-  trial: number;
-  backs: (string | null)[];
-  hedged: boolean[];
-  moved_at: number | null;
-}
 interface Talk {
   subject: string;
   notice: string;
