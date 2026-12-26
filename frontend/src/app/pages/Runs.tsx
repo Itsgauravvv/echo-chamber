@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { Mock } from '../components/figures';
 import { Orb } from '../components/Orbs';
@@ -22,11 +22,16 @@ export function Runs() {
             times.
           </p>
         </div>
-        {source.post && (
-          <Link to="/lab" className="control solid">
-            <Plus size={16} aria-hidden="true" /> Set up a run
+        <div className="flex flex-wrap gap-2.5">
+          <Link to="/compare" className="control">
+            <ArrowLeftRight size={16} aria-hidden="true" /> Compare two
           </Link>
-        )}
+          {source.post && (
+            <Link to="/lab" className="control solid">
+              <Plus size={16} aria-hidden="true" /> Set up a run
+            </Link>
+          )}
+        </div>
       </header>
       {sorted.length === 0 && <p>No runs are stored yet.</p>}
       <ul className="grid gap-2.5">

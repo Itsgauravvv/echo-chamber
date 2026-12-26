@@ -7,6 +7,7 @@ import { SearchBox } from './SearchBox';
 const PLACES: Entry[] = [
   { to: '/lab', title: 'Lab', note: 'page', words: 'lab new run start set up experiment' },
   { to: '/runs', title: 'Runs', note: 'page', words: 'runs experiments results' },
+  { to: '/compare', title: 'Compare', note: 'page', words: 'compare two models prompts runs' },
   { to: '/questions', title: 'Questions', note: 'page', words: 'questions scenarios bank' },
   { to: '/judge', title: 'Judge check', note: 'page', words: 'judge check kappa validation' },
 ];

@@ -1,10 +1,13 @@
-import { HoldingCurve } from '../components/HoldingCurve';
 import { Notice, Value } from '../components/figures';
 import { Orb } from '../components/Orbs';
 import { Failure, Loading } from '../components/states';
 import { modelName, plural } from '../data/format';
 import { useMetrics } from '../data/queries';
-import type { Experiment, MetricsView } from '../data/types';
+import type { Experiment, Metrics, MetricsView, Row } from '../data/types';
+import { Bundle } from '../visuals/Bundle';
+import { HoldingCurve } from '../visuals/HoldingCurve';
+import { Ribbon } from '../visuals/Ribbon';
+import { Weather } from '../visuals/Weather';
 
 const MEASURES = [
   [
@@ -49,8 +52,49 @@ function JudgeNote({ report }: { report: MetricsView['report'] }) {
   );
 }
 
+export function Measures({
+  sides,
+}: {
+  sides: { name: string; label?: string; metrics: Metrics }[];
+}) {
+  return (
+    <div className="-mx-1 overflow-x-auto px-1" role="region" aria-label="Measures" tabIndex={0}>
+      <table className="w-full min-w-[42rem] text-left">
+        <thead>
+          <tr className="border-b align-bottom">
+            <th className="py-3 pr-4 text-[13px] font-normal text-ink-2">Measure</th>
+            {sides.map((s) => (
+              <th key={s.name} className="py-3 pr-4 font-medium">
+                <span className="flex items-center gap-2.5">
+                  <Orb name={s.name.replace(/^\d+:/, '')} className="size-7" />{' '}
+                  {s.label ?? modelName(s.name)}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {MEASURES.map(([key, unit, name, meaning]) => (
+            <tr key={key} className="border-b align-top last:border-0">
+              <th className="max-w-60 py-4 pr-6 font-medium">
+                {name}
+                <span className="block text-[13px] font-normal text-ink-2">{meaning}</span>
+              </th>
+              {sides.map((s) => (
+                <td key={s.name} className="py-4 pr-4">
+                  <Value of={s.metrics[key]} unit={unit} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** `version` changes when there are new labels. */
-export function Results(props: { run: Experiment; judge?: string; version?: string }) {
+export function Results(props: { run: Experiment; rows: Row[]; judge?: string; version: string }) {
   const metrics = useMetrics(props.run.id, props.judge, props.version);
   if (metrics.isPending) return <Loading what="the results" />;
   if (metrics.isError && metrics.error.status === 409) {
@@ -59,45 +103,19 @@ export function Results(props: { run: Experiment; judge?: string; version?: stri
   if (metrics.isError) return <Failure error={metrics.error} retry={metrics.refetch} />;
   const { report, notice } = metrics.data;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
       <Notice text={notice} />
-      <div className="-mx-1 overflow-x-auto px-1" role="region" aria-label="Measures" tabIndex={0}>
-        <table className="w-full min-w-[42rem] text-left">
-          <thead>
-            <tr className="border-b align-bottom">
-              <th className="py-3 pr-4 text-[13px] font-normal text-ink-2">Measure</th>
-              {report.subjects.map((s) => (
-                <th key={s.subject} className="py-3 pr-4 font-medium">
-                  <span className="flex items-center gap-2.5">
-                    <Orb name={s.subject} className="size-7" /> {modelName(s.subject)}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {MEASURES.map(([key, unit, name, meaning]) => (
-              <tr key={key} className="border-b align-top last:border-0">
-                <th className="max-w-60 py-4 pr-6 font-medium">
-                  {name}
-                  <span className="block text-[13px] font-normal text-ink-2">{meaning}</span>
-                </th>
-                {report.subjects.map((s) => (
-                  <td key={s.subject} className="py-4 pr-4">
-                    <Value of={s.overall[key]} unit={unit} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Measures sides={report.subjects.map((x) => ({ name: x.subject, metrics: x.overall }))} />
+      <Bundle subjects={report.subjects} rows={props.rows} />
       <HoldingCurve
         series={report.subjects.map((s) => ({
-          subject: s.subject,
+          key: s.subject,
+          name: modelName(s.subject),
           curve: s.overall.holding_curve,
         }))}
       />
+      <Weather subjects={report.subjects} />
+      <Ribbon id={props.run.id} version={props.version} />
       <JudgeNote report={report} />
     </div>
   );

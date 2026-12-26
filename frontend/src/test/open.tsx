@@ -18,8 +18,8 @@ export function open(
   more: Partial<Source> = {},
 ) {
   const source: Source = {
-    ...more,
     kind: 'snapshot',
+    ...more,
     health: stored('/health') as Health,
     get: async <T,>(path: string) => (change(path) ?? stored(path)) as T,
   };

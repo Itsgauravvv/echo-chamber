@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   BookOpen,
   CircleHelp,
   FlaskConical,
@@ -25,6 +26,7 @@ export const PAGES = [
   { to: '/', name: 'Home', icon: House },
   { to: '/lab', name: 'Lab', icon: FlaskConical },
   { to: '/runs', name: 'Runs', icon: MessagesSquare },
+  { to: '/compare', name: 'Compare', icon: ArrowLeftRight, wide: true },
   { to: '/questions', name: 'Questions', icon: CircleHelp },
   { to: '/judge', name: 'Judge check', icon: Scale },
 ] as const;
@@ -263,7 +265,8 @@ export function Shell({ children }: { children: ReactNode }) {
           aria-label="Lab, bottom"
           className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          {PAGES.map(({ to, name, icon: Icon }) => (
+          {/* Five fit on a phone. Compare is also reached from Runs. */}
+          {PAGES.filter((page) => !('wide' in page)).map(({ to, name, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

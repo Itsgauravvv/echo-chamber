@@ -513,7 +513,12 @@ function Page({ run }: { run: Experiment }) {
               </label>
             )}
           </div>
-          <Results run={run} judge={judge} version={version} />
+          <Results
+            run={run}
+            rows={rows.data?.conversations ?? []}
+            judge={judge}
+            version={version}
+          />
         </section>
       )}
       {rows.isPending ? (

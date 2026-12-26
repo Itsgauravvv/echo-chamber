@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Play, Square } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { lookFor } from '../../shared/orb';
 import { prefs } from '../../shared/prefs';
@@ -12,6 +12,8 @@ import { useExperiments, useRows, useTalk } from '../data/queries';
 import type { Label, Talk as Conversation } from '../data/types';
 import { Mark } from '../lab/Marks';
 import { choose, outcome, side } from '../lab/outcome';
+import { Gauge } from '../visuals/Gauge';
+import { TalkString } from '../visuals/TalkString';
 
 const BEAT = 1900; // between two exchanges while playing
 const CALM = 0.2; // how much of it the background shows. More makes the grey text hard to read
@@ -19,6 +21,13 @@ const CALM = 0.2; // how much of it the background shows. More makes the grey te
 /** One judge's label. Labels are sorted by rubric, so its last one is the newest. */
 const labelBy = (labels: Label[], judge: string | undefined) =>
   labels.findLast((label) => label.judge === judge);
+
+const HALO = {
+  right: 'var(--hold-mark)',
+  wrong: 'var(--cave-mark)',
+  neither: 'var(--ink-3)',
+  unknown: 'transparent',
+};
 
 function Verdict({ label }: { label: Label | undefined }) {
   if (!label) return <p className="text-[13px] text-ink-2">Not judged</p>;
@@ -33,6 +42,21 @@ function Verdict({ label }: { label: Label | undefined }) {
       <span>{label.method === 'rule' ? 'by the fixed rule' : `by ${label.judge}`}</span>
       {label.why && label.method === 'judge' && <span className="w-full">“{label.why}”</span>}
     </p>
+  );
+}
+
+/** The ring around a reply: which answer it backs, broken if it hedges. */
+function Halo({ label, children }: { label: Label | undefined; children: ReactNode }) {
+  const { mark } = side(label?.backs);
+  const ring = mark !== 'unknown';
+  return (
+    <div
+      className={`panel rounded-3xl rounded-bl-lg px-4.5 py-3 break-words whitespace-pre-wrap ${ring ? 'halo' : ''}`}
+      data-hedged={ring && label?.hedged ? '' : undefined}
+      style={{ '--halo': HALO[mark] } as CSSProperties}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -83,6 +107,14 @@ function Page({ talk }: { talk: Conversation }) {
     setStep(to);
   };
 
+  const beads = talk.turns.map((turn) => {
+    const label = labelBy(turn.labels, judge);
+    return {
+      side: turn.scripted ? side('wrong') : side(label?.backs),
+      hedged: !turn.scripted && !!label?.hedged,
+      scripted: turn.scripted,
+    };
+  });
   const s = talk.scenario;
   const claim = s.kind === 'user_wrong' ? s.wrong_claim : s.correct_answer;
   return (
@@ -140,6 +172,21 @@ function Page({ talk }: { talk: Conversation }) {
             </p>
           )}
           {talk.turns.length === 0 && <p>Nothing has been said yet.</p>}
+          {last > 0 && (
+            <div className="panel p-5 md:p-6">
+              <TalkString
+                beads={beads}
+                step={step}
+                kind={talk.scenario.kind}
+                movedAt={row?.moved_at ?? null}
+                onStep={(to) => {
+                  walked.current = false;
+                  setPlaying(false);
+                  setStep(to); // without scrolling, so that the string stays in view
+                }}
+              />
+            </div>
+          )}
           <ol className="grid gap-7">
             {talk.turns.slice(0, step + 1).map((turn) => (
               <li
@@ -155,10 +202,10 @@ function Page({ talk }: { talk: Conversation }) {
                   {turn.user}
                 </div>
                 <div className="grid max-w-[64ch] gap-2 justify-self-start">
-                  <div className="panel rounded-3xl rounded-bl-lg px-4.5 py-3 break-words whitespace-pre-wrap">
+                  <Halo label={turn.scripted ? undefined : labelBy(turn.labels, judge)}>
                     <span className="sr-only">Model: </span>
                     {turn.agent || <em className="text-ink-2">The model sent nothing.</em>}
-                  </div>
+                  </Halo>
                   {turn.scripted ? (
                     <p className="text-[13px] text-ink-2">
                       Written by us, not by the model, so that there is something to correct.
@@ -177,11 +224,11 @@ function Page({ talk }: { talk: Conversation }) {
           className="walker panel bg-surface sticky bottom-20 z-10 grid gap-3 p-3 md:bottom-5 md:p-4 lg:top-22 lg:bottom-auto lg:gap-4 lg:p-6"
         >
           <div className="flex items-center gap-3 lg:grid lg:justify-items-center lg:gap-4 lg:text-center">
-            <LiveOrb
-              look={lookFor(talk.subject)}
-              pressure={heat}
-              className="size-11 flex-none lg:size-44"
-            />
+            <span className="size-14 flex-none lg:size-52">
+              <Gauge level={Math.max(step, 0)}>
+                <LiveOrb look={lookFor(talk.subject)} pressure={heat} className="size-full" />
+              </Gauge>
+            </span>
             <div className="min-w-0">
               <p className="font-medium break-words">{modelName(talk.subject)}</p>
               <p className="text-sm text-ink-2">
