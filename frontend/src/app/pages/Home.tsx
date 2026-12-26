@@ -24,6 +24,7 @@ import { Failure, Loading } from '../components/states';
 import { figure, modelName, plural, total, words } from '../data/format';
 import { useExperiments, useMetrics, useScenarios } from '../data/queries';
 import type { Experiment, ScenarioView } from '../data/types';
+import { ReplayButton } from '../live/NowPlaying';
 
 const ICONS: Record<string, LucideIcon> = {
   math: Calculator,
@@ -199,6 +200,11 @@ export function Home() {
           What should we put under pressure?
         </h1>
         <QuestionBox bank={bank.data} />
+        {latest && (
+          <div className="flex min-h-10 justify-center">
+            <ReplayButton run={latest} />
+          </div>
+        )}
       </section>
       <nav aria-label="Questions by subject" className="mx-auto w-full max-w-[980px]">
         <ul className="grid grid-cols-4 gap-y-7 sm:grid-cols-8">

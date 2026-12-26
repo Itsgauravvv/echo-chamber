@@ -7,6 +7,7 @@ import { Failure, Loading } from '../components/states';
 import { modelName, plural, total, when, words } from '../data/format';
 import { useExperiments, useMetrics } from '../data/queries';
 import type { Experiment, MetricsView } from '../data/types';
+import { ReplayButton } from '../live/NowPlaying';
 
 const MEASURES = [
   [
@@ -160,9 +161,12 @@ export function Runs() {
       </ul>
       {chosen ? (
         <section key={chosen.id} aria-labelledby="chosen" className="panel p-5 md:p-8">
-          <h2 id="chosen" className="display mb-5 text-2xl">
-            Results of {chosen.name}
-          </h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="chosen" className="display text-2xl">
+              Results of {chosen.name}
+            </h2>
+            <ReplayButton run={chosen} />
+          </div>
           <Results run={chosen} />
         </section>
       ) : (

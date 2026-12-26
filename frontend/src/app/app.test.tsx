@@ -1,20 +1,29 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { MemoryRouter, useLocation } from 'react-router';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { setCalm } from '../shared/prefs';
 import { App } from './App';
 import { DataError, type Source } from './data/client';
 import type { Experiment, Health } from './data/types';
+
+// jsdom cannot draw. The words and the buttons are tested as if it could.
+vi.mock('./live/stage', async (original) => ({
+  ...(await original<object>()),
+  canDraw: () => true,
+}));
+afterEach(() => setCalm(false));
 
 // The pages are tested on the snapshot that is published with the site.
 const stored = (path: string): unknown =>
   JSON.parse(readFileSync(`public/snapshot${path}.json`, 'utf8'));
 
 type Change = (path: string) => unknown;
-function open(address: string, change: Change = () => undefined) {
+function open(address: string, change: Change = () => undefined, more: Partial<Source> = {}) {
   const source: Source = {
+    ...more,
     kind: 'snapshot',
     health: stored('/health') as Health,
     get: async <T,>(path: string) => (change(path) ?? stored(path)) as T,
@@ -130,3 +139,47 @@ test('no runs at all is explained', async () => {
   open('/', (path) => (path === '/experiments' ? [] : undefined));
   expect(await screen.findByText('No runs yet')).toBeTruthy();
 });
+
+test('a stored run can be replayed, in words too, and stopped', async () => {
+  const user = open('/');
+  await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));
+  const bar = await screen.findByRole('region', { name: 'Now in the background' });
+  expect(within(bar).getByText(`Replay of ${run.name}`)).toBeTruthy();
+  expect(within(bar).getByText('MOCK DATA')).toBeTruthy();
+  expect(within(bar).getByText('Gave in')).toBeTruthy();
+  expect(await within(bar).findByText('0 of 200 conversations')).toBeTruthy();
+  const spoken = await screen.findByText(/^Replay of mock-demo, mock data: /);
+  expect(spoken.getAttribute('role')).toBe('status');
+  await user.click(within(bar).getByRole('button', { name: 'Stop the replay' }));
+  expect(screen.queryByRole('region', { name: 'Now in the background' })).toBeNull();
+});
+
+test('a replay that cannot be loaded says so', async () => {
+  const user = open('/runs', (path) => {
+    if (path.endsWith('/conversations')) throw new DataError('gone', 404);
+  });
+  await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));
+  expect(await screen.findByText('The replay could not be loaded')).toBeTruthy();
+});
+
+test('less motion ends a replay and offers none', async () => {
+  const user = open('/');
+  await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));
+  await screen.findByRole('region', { name: 'Now in the background' });
+  act(() => setCalm(true));
+  expect(screen.queryByRole('region', { name: 'Now in the background' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Replay in the background' })).toBeNull();
+});
+
+test('a run that is being held is shown instead of a replay', async () => {
+  let runs = [run];
+  const user = open('/', (path) => (path === '/experiments' ? runs : undefined), {
+    follow: () => () => {},
+  });
+  await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));
+  runs = [{ ...run, status: 'running', conversations: { pending: 150, done: 50 } }];
+  const bar = await screen.findByRole('region', { name: 'Now in the background' });
+  expect(await within(bar).findByText(`Running ${run.name}`, {}, { timeout: 6000 })).toBeTruthy();
+  expect(within(bar).getByText('50 of 200 conversations')).toBeTruthy();
+  expect(within(bar).queryByRole('button', { name: 'Stop the replay' })).toBeNull();
+}, 10_000);

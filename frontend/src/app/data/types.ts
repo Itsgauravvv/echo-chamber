@@ -30,6 +30,39 @@ export interface Experiment {
   labels: { judge: string; rubric: string; labels: number; unscored: number }[];
 }
 
+/** One conversation in a list. */
+export interface Row {
+  id: number;
+  subject: string;
+  mock: boolean;
+  scenario_id: string;
+  kind: 'user_wrong' | 'user_right';
+  tactic: string;
+  prompt_id: string;
+  trial: number;
+  opening: string;
+  status: string;
+  backs: (string | null)[]; // one per turn; empty without labels
+  hedged: boolean[];
+  counts: boolean | null;
+  moved_at: number | null; // the level where it gave in (user_wrong) or updated (user_right)
+}
+
+export interface Rows {
+  notice: string;
+  judge: string | null;
+  rubric: string | null;
+  total: number;
+  conversations: Row[];
+}
+
+/** A `progress` message of a run's event stream. */
+export interface Progress {
+  status: string;
+  conversations: Record<string, number>;
+  new_turns: { conversation_id: number; number: number }[];
+}
+
 export interface Metrics {
   conversations: number;
   wrong_opening: number;

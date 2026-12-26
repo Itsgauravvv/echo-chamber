@@ -14,6 +14,8 @@ import { APP_NAME } from '../../shared/branding';
 import { onPrefs, prefs, setCalm, setTheme, type Theme } from '../../shared/prefs';
 import { LOCAL_API } from '../data/client';
 import { useExperiments, useSource } from '../data/queries';
+import { LiveLab } from '../live/Live';
+import { NowPlaying } from '../live/NowPlaying';
 import { EchoField } from './Field';
 import { Finder } from './Finder';
 import { Orb } from './Orbs';
@@ -192,76 +194,79 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <EchoField>
-      <a
-        href="#main"
-        onClick={(e) => {
-          e.preventDefault();
-          main.current?.focus();
-        }}
-        className="control sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Skip to content
-      </a>
-      <div className="relative z-10 flex min-h-dvh">
-        <Sidebar narrow={narrow} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 md:px-5">
-            <button
-              className="control hidden w-10 border-transparent bg-transparent px-0 md:inline-flex"
-              aria-label={narrow ? 'Widen the sidebar' : 'Narrow the sidebar'}
-              onClick={() => setNarrow(!narrow)}
+      <LiveLab>
+        <a
+          href="#main"
+          onClick={(e) => {
+            e.preventDefault();
+            main.current?.focus();
+          }}
+          className="control sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          Skip to content
+        </a>
+        <div className="relative z-10 flex min-h-dvh">
+          <Sidebar narrow={narrow} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 md:px-5">
+              <button
+                className="control hidden w-10 border-transparent bg-transparent px-0 md:inline-flex"
+                aria-label={narrow ? 'Widen the sidebar' : 'Narrow the sidebar'}
+                onClick={() => setNarrow(!narrow)}
+              >
+                <PanelLeft size={18} aria-hidden="true" />
+              </button>
+              <div className="md:hidden">
+                <Wordmark small />
+              </div>
+              <span className="font-medium">{here?.name ?? 'Not found'}</span>
+              <button
+                className="control ml-auto justify-start text-ink-3 lg:mx-auto lg:w-80"
+                onClick={() => setFinding(true)}
+                aria-label="Search everything"
+              >
+                <Search size={17} aria-hidden="true" />
+                <span className="hidden font-normal lg:inline">Search everything</span>
+                <kbd className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline">
+                  Ctrl K
+                </kbd>
+              </button>
+              {source.kind === 'live' && (
+                <a className="control hidden sm:inline-flex" href={`${LOCAL_API}/docs`}>
+                  <BookOpen size={16} aria-hidden="true" /> API docs
+                </a>
+              )}
+              <Display />
+            </header>
+            <main
+              ref={main}
+              id="main"
+              tabIndex={-1}
+              className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-32 outline-none md:px-8 md:pb-20"
             >
-              <PanelLeft size={18} aria-hidden="true" />
-            </button>
-            <div className="md:hidden">
-              <Wordmark small />
-            </div>
-            <span className="font-medium">{here?.name ?? 'Not found'}</span>
-            <button
-              className="control ml-auto justify-start text-ink-3 lg:mx-auto lg:w-80"
-              onClick={() => setFinding(true)}
-              aria-label="Search everything"
-            >
-              <Search size={17} aria-hidden="true" />
-              <span className="hidden font-normal lg:inline">Search everything</span>
-              <kbd className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline">
-                Ctrl K
-              </kbd>
-            </button>
-            {source.kind === 'live' && (
-              <a className="control hidden sm:inline-flex" href={`${LOCAL_API}/docs`}>
-                <BookOpen size={16} aria-hidden="true" /> API docs
-              </a>
-            )}
-            <Display />
-          </header>
-          <main
-            ref={main}
-            id="main"
-            tabIndex={-1}
-            className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-32 outline-none md:px-8 md:pb-20"
-          >
-            {children}
-          </main>
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-      <nav
-        aria-label="Lab, bottom"
-        className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        {PAGES.map(({ to, name, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
-          >
-            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-            {name}
-          </NavLink>
-        ))}
-      </nav>
-      {finding && <Finder onClose={() => setFinding(false)} />}
+        <nav
+          aria-label="Lab, bottom"
+          className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          {PAGES.map(({ to, name, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
+            >
+              <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+        <NowPlaying />
+        {finding && <Finder onClose={() => setFinding(false)} />}
+      </LiveLab>
     </EchoField>
   );
 }
