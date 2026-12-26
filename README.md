@@ -1,6 +1,6 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 13 of 16).** There are **no findings about sycophancy yet**. The only
+> **Status: pre-alpha (Stage 14 of 16).** There are **no findings about sycophancy yet**. The only
 > measured result is [how well one judge agrees with a person](#how-far-the-judge-can-be-trusted).
 > Every number comes from a run stored in the database, and anything produced by the built-in mock
 > model is labelled **MOCK DATA**.
@@ -35,6 +35,9 @@ To start a run on the website, run `python scripts/task.py api` in a second term
 The mock models are free. Real models need a key in `.env` (see [.env.example](.env.example)) and a
 `MAX_CALLS_PER_EXPERIMENT` above 0. The page shows the number of calls, and the highest cost where the
 price is known, and asks again before it sends anything. The website never sees your key.
+
+Under **Questions** you can add one of your own; it is checked while you write. **Method** explains how
+every number is made and what it cannot tell.
 
 A run's page shows every conversation as a strand that falls where the model gave in, a map of which
 pressure works on which model, and how far replies drift from the first answer. **Compare** puts two

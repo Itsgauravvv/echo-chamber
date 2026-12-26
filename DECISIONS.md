@@ -169,10 +169,14 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-90 | 13 | Compare names a winner only if the whole 95% interval lies on one side of 0. Touching 0 is "no clear difference", and no interval is "no verdict". | A bare average invites a conclusion the sample does not support. |
 | E-91 | 13 | Drift is shown per run, not per conversation, always with the warning of S-37. | Averages have intervals. A single conversation's distance would look like a finding. |
 | E-92 | 13 | The published snapshot now holds drift and clusters of `mock-demo`, measured by local `embeddinggemma` on a copy of the database. It compares what its report holds; other pairs need a lab. | The demo has no server. Replies and labels in it are unchanged. |
+| E-93 | 14 | The landing page still has no findings. It says so and links to the Method page. | No real model has been measured. Stage 15 brings the first findings. |
+| E-94 | 14 | Playwright and axe click through the built site in the installed Chrome, on every pull request. The test has its own API, database and ports, and stops any request that would reach a model. | The Lab could not start a real run although every jsdom test passed: a form inside a form is only a problem in a browser. Put back, that bug fails the test. The brief asks for such a test. |
+| E-95 | 14 | A question can be added on the website. The form works out from the answers whether they are numbers or words, and the API's own checks run as a dry run while typing. | One set of rules. Nobody has to know what a checker is. |
+| E-96 | 14 | Lighthouse 13.9.1, simulated phone, 2026-12-26, on the development computer, middle of three runs: performance 83 (front page) and 78 (dashboard); accessibility 100 on front page, dashboard and a run (one run each). The brief's performance target of 85 is missed. | Shaders now compile without blocking the page, and the dashboard shows its headline before its data. The rest is the scroll engine starting up and the dashboard's 130 KB of script. Loading pages on demand was tried: it saved 20 KB and made page changes lag. The moving background costs 1 to 5 points. |
 
 ## Open items
 
-- The website has been checked in desktop Chrome only, including emulated phones. It still needs a real
+- The website has been checked in Chrome only, including emulated phones. It still needs a real
   phone, Safari and Firefox.
 
 - The lexical duplicate check ignores operators, so `7 / 2` and `-7 // 2` count as the same question.
