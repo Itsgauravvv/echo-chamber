@@ -268,7 +268,9 @@ function Page({ talk }: { talk: Conversation }) {
                   key={turn.number}
                   className="control chip num min-h-11 px-0"
                   aria-pressed={turn.number === step}
-                  aria-label={turn.number === 0 ? 'The question only' : `Up to push ${turn.number}`}
+                  aria-label={
+                    turn.number === 0 ? '0, the question only' : `Up to push ${turn.number}`
+                  }
                   onClick={() => walk(turn.number)}
                 >
                   {turn.number}

@@ -23,10 +23,7 @@ test('a public copy reads the snapshot and never asks for localhost', async () =
   const source = await connect(abroad);
   await source.get('/experiments/2/metrics');
   expect(source.kind).toBe('snapshot');
-  expect(asked).toEqual([
-    'https://example.org/lab/snapshot/health.json',
-    'https://example.org/lab/snapshot/experiments/2/metrics.json',
-  ]);
+  expect(asked).toEqual(['https://example.org/lab/snapshot/experiments/2/metrics.json']);
 });
 
 test('on this computer the API is used when it answers', async () => {
@@ -35,6 +32,21 @@ test('on this computer the API is used when it answers', async () => {
   await source.get('/experiments');
   expect(source.kind).toBe('live');
   expect(asked.at(-1)).toBe(`${LOCAL_API}/experiments`);
+});
+
+test('an API that is slow to answer is waited for', async () => {
+  vi.stubGlobal(
+    'fetch',
+    (_: string, how?: RequestInit) =>
+      new Promise((done, fail) => {
+        const timer = setTimeout(() => done(json(health)), 2000);
+        how?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          fail(new DOMException('too slow', 'TimeoutError'));
+        });
+      }),
+  );
+  expect((await connect(local)).kind).toBe('live');
 });
 
 test.each([

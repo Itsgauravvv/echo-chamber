@@ -1,7 +1,9 @@
 import {
   ArrowLeftRight,
   BookOpen,
+  BookText,
   CircleHelp,
+  Ellipsis,
   FlaskConical,
   House,
   MessagesSquare,
@@ -28,7 +30,8 @@ export const PAGES = [
   { to: '/runs', name: 'Runs', icon: MessagesSquare },
   { to: '/compare', name: 'Compare', icon: ArrowLeftRight, wide: true },
   { to: '/questions', name: 'Questions', icon: CircleHelp },
-  { to: '/judge', name: 'Judge check', icon: Scale },
+  { to: '/judge', name: 'Judge check', icon: Scale, wide: true },
+  { to: '/method', name: 'Method', icon: BookText, wide: true },
 ] as const;
 
 const usePrefs = () => useSyncExternalStore(onPrefs, prefs);
@@ -236,11 +239,14 @@ export function Shell({ children }: { children: ReactNode }) {
               <button
                 className="control ml-auto justify-start text-ink-3 lg:mx-auto lg:w-80"
                 onClick={() => setFinding(true)}
-                aria-label="Search everything"
+                aria-keyshortcuts="Control+K"
               >
                 <Search size={17} aria-hidden="true" />
-                <span className="hidden font-normal lg:inline">Search everything</span>
-                <kbd className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline">
+                <span className="sr-only font-normal lg:not-sr-only">Search everything</span>
+                <kbd
+                  aria-hidden="true"
+                  className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline"
+                >
                   Ctrl K
                 </kbd>
               </button>
@@ -265,7 +271,7 @@ export function Shell({ children }: { children: ReactNode }) {
           aria-label="Lab, bottom"
           className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          {/* Five fit on a phone. Compare is also reached from Runs. */}
+          {/* Five fit on a phone. The rest is under More. */}
           {PAGES.filter((page) => !('wide' in page)).map(({ to, name, icon: Icon }) => (
             <NavLink
               key={to}
@@ -274,6 +280,33 @@ export function Shell({ children }: { children: ReactNode }) {
               className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
             >
               <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+              {name}
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            popoverTarget="more"
+            data-here={!!here && 'wide' in here}
+            className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 data-[here=true]:font-medium data-[here=true]:text-ink"
+          >
+            <Ellipsis size={20} strokeWidth={1.8} aria-hidden="true" />
+            More
+          </button>
+        </nav>
+        <nav
+          id="more"
+          popover="auto"
+          aria-label="More pages"
+          className="fixed inset-auto right-3 bottom-20 m-0 w-60 rounded-3xl border bg-surface p-2 text-ink shadow-3"
+        >
+          {PAGES.filter((page) => 'wide' in page).map(({ to, name, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={(event) => event.currentTarget.closest<HTMLElement>('nav')?.hidePopover?.()}
+              className="flex min-h-12 items-center gap-3 rounded-2xl px-3.5 hover:bg-sunken aria-[current=page]:bg-sunken aria-[current=page]:font-medium"
+            >
+              <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
               {name}
             </NavLink>
           ))}

@@ -17,6 +17,7 @@ python scripts/task.py dedup      # list scenario questions that look alike (nee
 python scripts/task.py api        # serve the API on localhost:8000
 python scripts/task.py web        # serve the website on localhost:5173
 python scripts/task.py web-check  # lint, type check, test and build the website (part of check)
+python scripts/task.py e2e        # click through the website in Chrome, on its own API (part of check)
 ```
 
 Run individual tools from `backend/`, because the uv project and all tool config live there:
@@ -136,6 +137,9 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - `src/app/visuals/` has one file per picture. `Figure.tsx` gives each a title, a note and a table; `canvas.tsx` runs the moving ones and stops them when nobody can see them; `LevelPlot.tsx` is the line chart. A new picture needs a table and keyboard access.
 - Never draw something the data does not hold, such as a confidence or an interval per point (E-87, E-89). `lab/compare.ts` decides when a winner may be named.
 - `Source.post` exists only for a local API that is not read-only. Anything that sends real calls goes through `Permit`. The website never asks for, shows or sends a key.
+- jsdom is not a browser. Anything someone clicks to start, send or add needs a step in `frontend/e2e/site.spec.ts`, and a new page goes into its `PAGES`, where axe checks it in both themes.
+- WebGL is ready only after `whenReady`; until then the CSS stand-in shows. Never ask for a shader's `LINK_STATUS` before that, because the page then freezes.
+- The Method page must stay true: when a rule in DECISIONS.md changes, check `pages/Method.tsx`.
 - To see it live, start the API and the website on a temporary `DATABASE_URL`, then start a mock run in the Lab.
 - Text that stands on the background needs a calm one: keep `setPressure` at 0.2 or less on pages to read.
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.

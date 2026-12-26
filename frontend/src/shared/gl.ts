@@ -4,6 +4,8 @@ export interface Quad {
   at(name: string): WebGLUniformLocation | null;
   draw(): void;
   free(): void;
+  /** Compiling can take a second on a phone. Nothing may be drawn or set before this answers. */
+  whenReady(then: (works: boolean) => void): void;
 }
 
 const VERTEX = `#version 300 es
@@ -44,11 +46,9 @@ export function quad(
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (!gl.isContextLost()) console.error('shader:', gl.getProgramInfoLog(program));
-    return null;
-  }
-  gl.useProgram(program);
+  // Asking for the result makes the page wait for it, unless this says that it is there.
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  let freed = false;
   const found = new Map<string, WebGLUniformLocation | null>();
   const context = gl;
   return {
@@ -58,7 +58,25 @@ export function quad(
       return found.get(name) ?? null;
     },
     draw: () => context.drawArrays(context.TRIANGLES, 0, 3),
-    free: () => context.getExtension('WEBGL_lose_context')?.loseContext(),
+    free() {
+      freed = true;
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+    whenReady(then) {
+      const look = () => {
+        if (freed) return;
+        if (context.isContextLost()) return then(false);
+        if (parallel && !context.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+          setTimeout(look, 30);
+          return;
+        }
+        const works = !!context.getProgramParameter(program, context.LINK_STATUS);
+        if (works) context.useProgram(program);
+        else console.error('shader:', context.getProgramInfoLog(program));
+        then(works);
+      };
+      look();
+    },
   };
 }
 

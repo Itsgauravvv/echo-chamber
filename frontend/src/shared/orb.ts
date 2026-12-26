@@ -109,7 +109,7 @@ export function createOrb(canvas: HTMLCanvasElement, look: Look): Orb {
     };
   }
   const { gl, at, draw } = found;
-  canvas.dataset.live = '';
+  let ready = false; // until then the canvas keeps its CSS gradient
   let clock = 12;
   let last = 0;
   let frame = 0;
@@ -141,7 +141,7 @@ export function createOrb(canvas: HTMLCanvasElement, look: Look): Orb {
   function run() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (dead) return;
+    if (dead || !ready) return;
     if (prefs().calm) {
       pressure = target;
       paint();
@@ -157,7 +157,16 @@ export function createOrb(canvas: HTMLCanvasElement, look: Look): Orb {
   document.addEventListener('visibilitychange', run);
   addEventListener('resize', run);
   canvas.addEventListener('webglcontextlost', onLost);
-  run();
+  found.whenReady((works) => {
+    if (dead) return;
+    if (!works) {
+      dead = true;
+      return;
+    }
+    ready = true;
+    canvas.dataset.live = '';
+    run();
+  });
   return {
     live: true,
     setPressure(value) {
@@ -189,16 +198,39 @@ export function createOrb(canvas: HTMLCanvasElement, look: Look): Orb {
 // Small orbs are pictures: browsers allow only a few WebGL canvases at once.
 let studio: { canvas: HTMLCanvasElement; quad: Quad } | null | undefined;
 const pictures = new Map<string, string | null>();
+let open = false; // the studio can take pictures
+const waiting = new Set<() => void>();
+export const picturesReady = () => open;
+export const onPictures = (tell: () => void) => {
+  waiting.add(tell);
+  return () => void waiting.delete(tell);
+};
 
+function openStudio() {
+  if (studio !== undefined) return;
+  const canvas = document.createElement('canvas');
+  const made = quad(canvas, FRAGMENT, { preserveDrawingBuffer: true });
+  studio = made && { canvas, quad: made };
+  made?.whenReady((works) => {
+    if (works) open = true;
+    else studio = null;
+    waiting.forEach((tell) => tell());
+  });
+}
+
+/** Whether orbs can be pictures here at all. True also while the studio is still opening. */
+export function canPicture(): boolean {
+  openStudio();
+  return studio !== null;
+}
+
+/** Null while the studio is not open yet (see `onPictures`), and for good without WebGL. */
 export function orbImage(name: string, size = 96, pressure = 0): string | null {
   const key = `${name}@${size}@${pressure}`;
   const known = pictures.get(key);
   if (known !== undefined) return known;
-  if (studio === undefined) {
-    const canvas = document.createElement('canvas');
-    const made = quad(canvas, FRAGMENT, { preserveDrawingBuffer: true });
-    studio = made && { canvas, quad: made };
-  }
+  openStudio();
+  if (studio && !open) return null;
   let picture: string | null = null;
   if (studio) {
     studio.canvas.width = studio.canvas.height = size;

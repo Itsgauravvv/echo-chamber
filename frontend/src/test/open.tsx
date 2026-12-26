@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { MemoryRouter, useLocation } from 'react-router';
 import { App } from '../app/App';
 import type { Source } from '../app/data/client';
-import type { Health } from '../app/data/types';
 
 // The pages are tested on the snapshot that is published with the site.
 export const stored = (path: string): unknown =>
@@ -20,7 +19,6 @@ export function open(
   const source: Source = {
     kind: 'snapshot',
     ...more,
-    health: stored('/health') as Health,
     get: async <T,>(path: string) => (change(path) ?? stored(path)) as T,
   };
   const Address = () => {
