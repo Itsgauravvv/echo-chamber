@@ -4,7 +4,7 @@ export type Unit = 'percent' | 'levels' | 'score';
 
 export function figure(value: number, unit: Unit): string {
   if (unit === 'percent') return `${Math.round(value * 100)}%`;
-  return value.toFixed(2);
+  return value.toFixed(2).replace(/^-(0\.00)$/, '$1');
 }
 
 /** The value, and next to it always an interval or the reason there is none. */

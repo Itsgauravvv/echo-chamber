@@ -7,9 +7,15 @@ interface Echo {
   setPressure(pressure: number): void;
   act(act: Act): void; // something happened in a conversation
   clear(): void; // no conversations any more
+  ripple(x: number, y: number): void; // an echo from a point in the window
 }
 const nothing = () => {};
-const EchoContext = createContext<Echo>({ setPressure: nothing, act: nothing, clear: nothing });
+const EchoContext = createContext<Echo>({
+  setPressure: nothing,
+  act: nothing,
+  clear: nothing,
+  ripple: nothing,
+});
 export const useEcho = () => use(EchoContext);
 
 /** The background: faint, cleared behind text, and answering to taps, pressure and conversations. */
@@ -42,6 +48,7 @@ export function EchoField({ children }: { children: ReactNode }) {
       setPressure: (p) => field.current?.setPressure(p),
       act: (act) => stage.current?.act(act),
       clear: () => stage.current?.clear(),
+      ripple: (x, y) => field.current?.ripple(x, y, 2),
     }),
     [],
   );

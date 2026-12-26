@@ -8,6 +8,8 @@ import {
 import { createContext, use } from 'react';
 import { DataError, type Source } from './client';
 import type {
+  Compared,
+  Drift,
   Experiment,
   ExperimentDetail,
   JudgePlan,
@@ -72,6 +74,14 @@ export const useMetrics = (id: number | undefined, judge?: string, version?: str
   });
 export const useRows = (id: number, judge?: string, version?: string, every?: number | false) =>
   useData<Rows>(`/experiments/${id}/conversations${by(judge)}`, { version, every });
+export const useDrift = (id: number, version: string) =>
+  useData<Drift>(`/experiments/${id}/drift`, { version });
+/** A stored copy cannot answer this; see `fromReport`. */
+export const useComparison = (a: string, b: string, judge: string | undefined, enabled: boolean) =>
+  useData<Compared>(
+    `/compare?${new URLSearchParams({ a, b, ...(judge ? { judge } : {}) }).toString()}`,
+    { enabled },
+  );
 export const useTalk = (id: string) => useData<Talk>(`/conversations/${id}`);
 export const useScenarios = () => useData<ScenarioView[]>('/scenarios');
 export const useValidation = () => useData<Validation>('/judge/validation');

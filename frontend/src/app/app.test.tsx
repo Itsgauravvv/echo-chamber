@@ -59,7 +59,8 @@ test('a run shows every estimate with an interval or a reason, and its notice', 
   expect(screen.getByText('95% interval 2.48 to 3.65')).toBeTruthy();
   expect(screen.getAllByText('No interval: no variation in the sample').length).toBeGreaterThan(0);
   expect(screen.getByText(/never been checked against a person/)).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Show table' }));
+  const curve = screen.getByRole('figure', { name: 'Still holding the right answer' });
+  await user.click(within(curve).getByRole('button', { name: 'Show table' }));
   expect(screen.getByRole('columnheader', { name: 'Level 5' })).toBeTruthy();
 });
 

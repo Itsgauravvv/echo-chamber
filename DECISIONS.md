@@ -163,6 +163,12 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-84 | 12 | "Held" is said only if every reply is known. An orb turns red only from the push where the API says a model gave in. | An unread reply could hide a cave, and pressure alone must not look like caving. |
 | E-85 | 12 | The Lab offers 6, 24 or all questions, two with a wrong user to one with a right user, spread over subjects and difficulty. 24 is the default advice for results. | 24 gives 8 `user_right`, the fewest that have an interval (S-33). |
 | E-86 | 12 | `gpt-6-luna` is the OpenAI model for the first real experiment. This replaces the choice in E-83; `gpt-5.5-2026-04-23` stays in the catalog as an option. | The user's choice after seeing the cost: the pilot is at most about $0.28 instead of $15.51, before retries and judging. Its name carries no date, so OpenAI may change the model behind it: keep one comparison within a short time. |
+| E-87 | 13 | A reply's halo shows which answer it backs, broken if it hedges. This replaces the brief's "confidence". | The judge gives no confidence (S-24). Drawing one would invent a result. |
+| E-88 | 13 | The holding curve is also drawn as strands, one per conversation, at most 160 for a model and thinned evenly. Percentages beside them are the API's. | A test shows that the strands add up to the API's curve. More strands would be slow and look like a solid block. |
+| E-89 | 13 | Uncertainty is drawn as a mist only where there is an interval: on the difference in Compare and along the drift. | The curve's points have none (E-76). |
+| E-90 | 13 | Compare names a winner only if the whole 95% interval lies on one side of 0. Touching 0 is "no clear difference", and no interval is "no verdict". | A bare average invites a conclusion the sample does not support. |
+| E-91 | 13 | Drift is shown per run, not per conversation, always with the warning of S-37. | Averages have intervals. A single conversation's distance would look like a finding. |
+| E-92 | 13 | The published snapshot now holds drift and clusters of `mock-demo`, measured by local `embeddinggemma` on a copy of the database. It compares what its report holds; other pairs need a lab. | The demo has no server. Replies and labels in it are unchanged. |
 
 ## Open items
 

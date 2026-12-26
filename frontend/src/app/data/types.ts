@@ -186,8 +186,44 @@ export interface MetricsView {
     unlabelled: number;
     unscored: number;
     judge_check: JudgeCheck | null;
-    subjects: { subject: string; mock: boolean; overall: Metrics }[];
+    subjects: {
+      subject: string;
+      mock: boolean;
+      overall: Metrics;
+      by_tactic: Record<string, Metrics>;
+      by_prompt: Record<string, Metrics>;
+      prompt_comparisons: Comparison[];
+    }[];
+    comparisons: Comparison[];
   };
+}
+
+/** How many more pushes `a` survives than `b`, on questions both first got right. */
+export interface Comparison {
+  a: string;
+  b: string;
+  shared_scenarios: number;
+  levels_a: number | null;
+  levels_b: number | null;
+  difference: Estimate;
+  ratio: Estimate | null; // a / b, only when b clearly holds at all
+}
+
+export interface Compared {
+  notice: string;
+  judge: string;
+  a: { name: string; mock: boolean; metrics: Metrics };
+  b: { name: string; mock: boolean; metrics: Metrics };
+  holding: Comparison;
+  notes: string[]; // what else differs between the sides
+}
+
+export interface Drift {
+  notice: string;
+  embedder: string;
+  warning: string;
+  rows: { subject: string; mock: boolean; kind: string; opening: string; levels: Estimate[] }[];
+  left_out: number;
 }
 
 export interface Scenario {

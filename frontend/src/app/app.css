@@ -171,6 +171,33 @@
   animation: rise 520ms var(--ease) backwards;
 }
 
+/* Which answer a reply backs. Broken if it hedges. */
+.halo {
+  outline: 2px solid var(--halo);
+  outline-offset: 3px;
+  box-shadow: 0 0 26px -6px var(--halo);
+}
+.halo[data-hedged] {
+  outline-style: dashed;
+}
+
+/* A pressure front. It drifts a little, and stands still with less motion. */
+.cloud {
+  filter: blur(9px);
+  animation: cloud 9s ease-in-out infinite;
+}
+@keyframes cloud {
+  50% {
+    transform: translate(5px, -3px) scale(1.06);
+  }
+}
+/* How sure a difference is. */
+.mist {
+  background: linear-gradient(90deg, transparent, var(--ink-3) 25% 75%, transparent);
+  opacity: 0.5;
+  filter: blur(7px);
+}
+
 /* The question box shows one stored question after another, out of focus as it changes. */
 @keyframes hint {
   0%,
