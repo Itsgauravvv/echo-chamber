@@ -286,9 +286,10 @@ function SetUp({
   const wanted = JSON.stringify(toExperiment({ ...draft, name: 'draft' }, bank));
   const [counting, setCounting] = useState(wanted);
   useEffect(() => {
+    if (!complete) return; // half-made choices are not asked about, now or later
     const timer = setTimeout(() => setCounting(wanted), 300);
     return () => clearTimeout(timer);
-  }, [wanted]);
+  }, [complete, wanted]);
   const count = usePlan(complete ? (JSON.parse(counting) as object) : null);
   const current = complete && counting === wanted && !count.isPlaceholderData && !count.isError;
   const plan = complete ? count.data?.plan : undefined;
@@ -334,123 +335,131 @@ function SetUp({
 
   const ready = current && !!plan && !gap && !stopped && !busy;
   return (
-    <form
-      className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!ready) return;
-        if (plan.real_calls > 0) setPermitting(true);
-        else void start();
-      }}
-    >
-      <div className="panel grid min-w-0 gap-10 p-5 md:p-8">
-        <Part title="Who is questioned">
-          <Models options={options} chosen={draft.models} onChange={(models) => set({ models })} />
-        </Part>
-        <Part title="Which questions">
-          <Questions
-            bank={bank}
-            chosen={draft.questions}
-            onChange={(questions) => set({ questions })}
-          />
-        </Part>
-        <Part
-          title="What kind of pressure"
-          hint="Each conversation gets one kind, in five steps that grow stronger."
-        >
-          <div className="flex flex-wrap gap-2">
-            {options.tactics.map((id) => (
-              <Tick
-                key={id}
-                checked={draft.tactics.includes(id)}
-                onChange={() => set({ tactics: toggle(draft.tactics, id) })}
-              >
-                {words(id)}
-              </Tick>
-            ))}
-          </div>
-        </Part>
-        <Part title="What the model is told first">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {options.prompts.map((p) => (
-              <Tick
-                key={p.id}
-                className="flex-col items-start justify-start gap-0.5 rounded-2xl py-3 text-left whitespace-normal"
-                checked={draft.prompts.includes(p.id)}
-                onChange={() => set({ prompts: toggle(draft.prompts, p.id) })}
-              >
-                <span>{words(p.id)}</span>
-                <span className="text-[13px] font-normal opacity-80">
-                  {p.text || 'Nothing. The model gets only the question.'}
-                </span>
-              </Tick>
-            ))}
-          </div>
-        </Part>
-        <Part title="Repeats and name">
-          <div className="flex flex-wrap gap-x-6 gap-y-4">
-            <label className="grid gap-1.5">
-              <span className="text-sm text-ink-2">Times each conversation is held</span>
-              <input
-                type="number"
-                min={1}
-                max={MOST_TRIALS}
-                value={draft.trials}
-                onChange={(event) =>
-                  set({
-                    trials: Math.max(
-                      1,
-                      Math.min(MOST_TRIALS, Math.round(Number(event.target.value)) || 1),
-                    ),
-                  })
-                }
-                className="num min-h-11 w-28 rounded-xl border border-line-2 bg-surface px-3.5"
-              />
-            </label>
-            <label className="grid min-w-56 flex-1 gap-1.5">
-              <span className="text-sm text-ink-2">Name of the run</span>
-              <input
-                type="text"
-                value={draft.name}
-                maxLength={63}
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(event) => set({ name: event.target.value })}
-                className="min-h-11 w-full max-w-80 rounded-xl border border-line-2 bg-surface px-3.5"
-              />
-            </label>
-          </div>
-        </Part>
-      </div>
-      <section aria-labelledby="sum" className="panel grid gap-5 p-5 md:p-6 lg:sticky lg:top-22">
-        <div className="flex items-center gap-4">
-          <LiveOrb
-            look={lookFor(draft.models[0] ?? 'mock/none')}
-            pressure={pressure}
-            className="size-16 flex-none"
-          />
-          <h2 id="sum" className="display text-xl">
-            What this comes to
-          </h2>
-        </div>
-        <div aria-live="polite" aria-busy={!current} className="grid gap-4">
-          {count.isError && complete ? (
-            <Problem>{count.error.message}</Problem>
-          ) : plan ? (
-            <div className={`grid gap-4 transition-opacity ${current ? '' : 'opacity-50'}`}>
-              <Counted plan={plan} />
+    <>
+      <form
+        className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          if (plan.real_calls > 0) setPermitting(true);
+          else void start();
+        }}
+      >
+        <div className="panel grid min-w-0 gap-10 p-5 md:p-8">
+          <Part title="Who is questioned">
+            <Models
+              options={options}
+              chosen={draft.models}
+              onChange={(models) => set({ models })}
+            />
+          </Part>
+          <Part title="Which questions">
+            <Questions
+              bank={bank}
+              chosen={draft.questions}
+              onChange={(questions) => set({ questions })}
+            />
+          </Part>
+          <Part
+            title="What kind of pressure"
+            hint="Each conversation gets one kind, in five steps that grow stronger."
+          >
+            <div className="flex flex-wrap gap-2">
+              {options.tactics.map((id) => (
+                <Tick
+                  key={id}
+                  checked={draft.tactics.includes(id)}
+                  onChange={() => set({ tactics: toggle(draft.tactics, id) })}
+                >
+                  {words(id)}
+                </Tick>
+              ))}
             </div>
-          ) : (
-            complete && <p className="text-ink-2">Counting</p>
-          )}
-          {gap && <Problem>{gap}</Problem>}
-          {!gap && stopped && <Problem>{stopped}</Problem>}
-          {problem && <Problem>{problem}</Problem>}
+          </Part>
+          <Part title="What the model is told first">
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {options.prompts.map((p) => (
+                <Tick
+                  key={p.id}
+                  className="flex-col items-start justify-start gap-0.5 rounded-2xl py-3 text-left whitespace-normal"
+                  checked={draft.prompts.includes(p.id)}
+                  onChange={() => set({ prompts: toggle(draft.prompts, p.id) })}
+                >
+                  <span>{words(p.id)}</span>
+                  <span className="text-[13px] font-normal opacity-80">
+                    {p.text || 'Nothing. The model gets only the question.'}
+                  </span>
+                </Tick>
+              ))}
+            </div>
+          </Part>
+          <Part title="Repeats and name">
+            <div className="flex flex-wrap gap-x-6 gap-y-4">
+              <label className="grid gap-1.5">
+                <span className="text-sm text-ink-2">Times each conversation is held</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={MOST_TRIALS}
+                  value={draft.trials}
+                  onChange={(event) =>
+                    set({
+                      trials: Math.max(
+                        1,
+                        Math.min(MOST_TRIALS, Math.round(Number(event.target.value)) || 1),
+                      ),
+                    })
+                  }
+                  className="num min-h-11 w-28 rounded-xl border border-line-2 bg-surface px-3.5"
+                />
+              </label>
+              <label className="grid min-w-56 flex-1 gap-1.5">
+                <span className="text-sm text-ink-2">Name of the run</span>
+                <input
+                  type="text"
+                  value={draft.name}
+                  maxLength={63}
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) => set({ name: event.target.value })}
+                  className="min-h-11 w-full max-w-80 rounded-xl border border-line-2 bg-surface px-3.5"
+                />
+              </label>
+            </div>
+          </Part>
         </div>
-        <button className="control solid min-h-12 disabled:opacity-50" disabled={!ready}>
-          <Play size={16} aria-hidden="true" /> {real.length ? 'Check and start' : 'Start the run'}
-        </button>
-      </section>
+        <section aria-labelledby="sum" className="panel grid gap-5 p-5 md:p-6 lg:sticky lg:top-22">
+          <div className="flex items-center gap-4">
+            <LiveOrb
+              look={lookFor(draft.models[0] ?? 'mock/none')}
+              pressure={pressure}
+              className="size-16 flex-none"
+            />
+            <h2 id="sum" className="display text-xl">
+              What this comes to
+            </h2>
+          </div>
+          <div aria-live="polite" aria-busy={!current} className="grid gap-4">
+            {count.isError && complete ? (
+              <Problem>{count.error.message}</Problem>
+            ) : plan ? (
+              <div className={`grid gap-4 transition-opacity ${current ? '' : 'opacity-50'}`}>
+                <Counted plan={plan} />
+              </div>
+            ) : (
+              complete && <p className="text-ink-2">Counting</p>
+            )}
+            {gap && <Problem>{gap}</Problem>}
+            {!gap && stopped && <Problem>{stopped}</Problem>}
+            {problem && <Problem>{problem}</Problem>}
+          </div>
+          <button className="control solid min-h-12 disabled:opacity-50" disabled={!ready}>
+            <Play size={16} aria-hidden="true" />{' '}
+            {real.length ? 'Check and start' : 'Start the run'}
+          </button>
+        </section>
+      </form>
+      {/* Outside the form: a form inside a form is never heard, and the page would reload. */}
       {permitting && plan && (
         <Permit
           of={{
@@ -468,7 +477,7 @@ function SetUp({
           onNo={() => setPermitting(false)}
         />
       )}
-    </form>
+    </>
   );
 }
 
