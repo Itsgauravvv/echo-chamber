@@ -31,7 +31,7 @@
 
 **Files:** Create `visuals/{canvas.ts,Figure,TalkString,Gauge}.tsx`; modify `pages/Talk.tsx`, `app.css`.
 
-- [ ] Tests: the slider moves the step by keyboard; the table lists six replies with side and hedge; a halo is dashed only when hedged.
+- [x] Tests: the slider moves the step by keyboard; the table lists six replies with side and hedge; a halo is dashed only when hedged.
 
 ### Task 2: Bundle and weather map
 
@@ -39,13 +39,13 @@
 
 **Produces:** `strands(rows, most): {level: number, end: 'gave_in' | 'held' | 'unknown'}[]`, longest first.
 
-- [ ] Tests: order, thinning keeps the shares; the map prints value and interval, says "not measured", arrows move between cells; the table has the same numbers.
+- [x] Tests: order, thinning keeps the shares; the map prints value and interval, says "not measured", arrows move between cells; the table has the same numbers.
 
 ### Task 3: Drift ribbon
 
 **Files:** Create `visuals/Ribbon.tsx`; modify `data/{types,queries}.ts`, `Run.tsx`; snapshot with drift.
 
-- [ ] Tests: the warning is shown; a missing interval gives a line without a ribbon; 409 explains.
+- [x] Tests: the warning is shown; a missing interval gives a line without a ribbon; 409 explains.
 
 ### Task 4: Compare
 
@@ -53,8 +53,8 @@
 
 **Produces:** `sides(runs, details)`, `fromReport(report, a, b): Compared | null` (turns the sign round if the order is turned), `verdict(compared): string`.
 
-- [ ] Tests: verdict words for clear, unclear, no overlap and low N; turned order; the demo and a live lab.
+- [x] Tests: verdict words for clear, unclear, no overlap and low N; turned order; the demo and a live lab.
 
 ### Task 5: Check and document
 
-- [ ] Browser: desktop, phone, both themes, less motion, contrast, frame rate. Docs, all checks, commits.
+- [x] Browser: desktop, phone, both themes, less motion, contrast, frame rate. Docs, all checks, commits.
