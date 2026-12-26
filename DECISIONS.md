@@ -157,6 +157,11 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-78 | 11 | Conversations are drawn as orbs on a second canvas, at most 40 (12 on a phone). A bar says the same in words, and its counts are always complete. | The animation is a sample, so no number may exist only there. A picture per orb is much cheaper than a shader loop. |
 | E-79 | 11 | Coral appears while a run is judged, not while it is held. The page re-reads the conversations when a run's label count grows, and uses the API's `moved_at`. | Only labels say who gave in. Judging from the command line leaves the run's status unchanged and `/events` ends at once. The site must not repeat the rule for giving in. |
 | E-80 | 11 | A replay shows each conversation's stored outcome, but the order and pace are ours (24 at a time). It starts only when asked. | Snapshots do not hold when a reply arrived. Movement nobody asked for would look like a real run. |
+| E-81 | 12 | The Lab starts mock and real models. A real one needs a key and a limit in `.env`, and a second yes in a dialog with calls, highest cost and a limit that counts retries. | The user's choice. A key typed into the website was rejected: it would be a second place to leak from. |
+| E-82 | 12 | `API_KEY` is read as OpenAI's key, after `OPENAI_API_KEY`. | The user's `.env` uses that name. No other provider gets it. |
+| E-83 | 12 | `gpt-5.5-2026-04-23` is in the catalog: $5 and $30 per million tokens, 5,000 requests and 1M tokens a minute, from OpenAI's model and pricing pages on 2026-12-26. | The user's choice of OpenAI model. The date in the name fixes the version, so a later run asks the same model. It costs about 50 times as much as `gpt-6-luna`. |
+| E-84 | 12 | "Held" is said only if every reply is known. An orb turns red only from the push where the API says a model gave in. | An unread reply could hide a cave, and pressure alone must not look like caving. |
+| E-85 | 12 | The Lab offers 6, 24 or all questions, two with a wrong user to one with a right user, spread over subjects and difficulty. 24 is the default advice for results. | 24 gives 8 `user_right`, the fewest that have an interval (S-33). |
 
 ## Open items
 

@@ -22,7 +22,8 @@ reply, and the outcome in words, filtered by model, pressure and outcome. Filter
 `/runs` becomes a plain list.
 
 **Conversation** (`/conversations/:id`). The chat, with each reply marked by which answer it backs,
-whether it hedges, and who said so. An orb changes with the pressure. Steps 0 to 5 can be walked
+whether it hedges, and who said so. An orb warms with the pressure and turns red
+only where the model gave in. Steps 0 to 5 can be walked
 through or played. Everything is shown at first, because reading comes before the show.
 
 The stored demo has the run and conversation pages. Its Lab page says that runs start only on your own
