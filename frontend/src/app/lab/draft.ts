@@ -95,3 +95,7 @@ export function obstacle(
 }
 
 export const dollars = (cost: number) => (cost < 0.01 ? 'under $0.01' : `$${cost.toFixed(2)}`);
+
+/** The API's notes, without the one that only repeats the cost shown next to them. */
+export const notesOf = (plan: { max_cost: number | null; notes: string[] }) =>
+  plan.notes.filter((note) => plan.max_cost === null || !note.startsWith('paid API'));

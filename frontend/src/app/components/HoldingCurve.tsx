@@ -73,8 +73,8 @@ export function HoldingCurve({ series }: { series: Series[] }) {
         <span>
           <span className="block font-medium">Still holding the right answer</span>
           <span className="text-[13px] text-ink-2">
-            Share of conversations after each push. These points have no interval; levels held,
-            above, does.{early && ' A line stops where the next replies have no label.'}
+            Share of conversations after each push. These points have no interval of their own.
+            {early && ' A line stops where the next replies have no label.'}
           </span>
         </span>
         <button className="control" aria-pressed={table} onClick={() => setTable(!table)}>

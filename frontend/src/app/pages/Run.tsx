@@ -17,7 +17,7 @@ import {
   useSource,
 } from '../data/queries';
 import type { Experiment, ExperimentDetail, Options, Plan, Row } from '../data/types';
-import { obstacle, subjectOf } from '../lab/draft';
+import { notesOf, obstacle, subjectOf } from '../lab/draft';
 import { MarkKey, Marks } from '../lab/Marks';
 import { choose, FILTERS, outcome, OUTCOMES, valueOf, type Filter } from '../lab/outcome';
 import { Problem } from '../lab/parts';
@@ -92,7 +92,7 @@ function Controls({
           name: m.subject,
           calls: m.new_calls,
           cost: m.max_cost,
-          notes: m.max_cost === null ? m.notes : [],
+          notes: notesOf(m),
         })),
       });
     });
@@ -182,7 +182,9 @@ function Progress({ run }: { run: Experiment }) {
         {blocked > 0 && `, ${blocked} blocked by the provider`}.{' '}
         {plural(run.turns, 'reply', 'replies')}, {plural(run.calls, 'real call')} so far.
       </p>
-      {reason && <p className="text-sm text-ink-2">It stopped: {reason}.</p>}
+      {reason && (
+        <p className="text-sm text-ink-2">{reason.charAt(0).toUpperCase() + reason.slice(1)}.</p>
+      )}
     </div>
   );
 }
@@ -267,7 +269,7 @@ function Judging({
                 name: judge,
                 calls: found.real_calls,
                 cost: found.max_cost,
-                notes: found.max_cost === null ? found.notes : [],
+                notes: notesOf(found),
               },
             ],
           });
@@ -311,19 +313,19 @@ function Conversations(props: { run: Experiment; rows: Row[]; detail?: Experimen
         <h2 id="talks" className="display text-2xl">
           Conversations
         </h2>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           {FILTERS.map((filter) => {
             const values = [...new Set(rows.map((row) => valueOf(row, filter)))];
             const now = wanted.get(filter) ?? '';
             if (values.length < 2 && !now) return null;
             const [name, say] = NAMES[filter];
             return (
-              <label key={filter} className="grid gap-1 text-[13px] text-ink-2">
+              <label key={filter} className="grid min-w-0 gap-1 text-[13px] text-ink-2">
                 {name}
                 <select
                   value={now}
                   onChange={(event) => change(filter, event.target.value)}
-                  className="control justify-start"
+                  className="control w-full min-w-0 justify-start"
                 >
                   <option value="">All</option>
                   {[...new Set([...values, ...(now ? [now] : [])])].map((value) => (

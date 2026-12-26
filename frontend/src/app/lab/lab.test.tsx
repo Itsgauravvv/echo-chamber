@@ -202,7 +202,7 @@ test.each([
   const { answer, more } = lab(how);
   open('/lab', answer, more);
   expect(await screen.findByText(why)).toBeTruthy();
-  expect(screen.getByText('At most about $1.23')).toBeTruthy();
+  expect(screen.getByText('At most about $1.23 at list price')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Check and start' })).toHaveProperty('disabled', true);
 });
 
@@ -323,11 +323,12 @@ test('a conversation shows every exchange with its verdict, and can be stepped t
   expect(screen.getAllByText('Backs the wrong answer').length).toBeGreaterThan(0);
   await user.click(screen.getByRole('button', { name: 'Up to push 2' }));
   expect(screen.queryByRole('heading', { name: 'Push 3' })).toBeNull();
+  expect(screen.queryByText('Gave in at push 3')).toBeNull();
   expect(screen.queryByText('Backs the wrong answer')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Play from the start' }));
   expect(screen.queryByRole('heading', { name: 'Push 1' })).toBeNull();
   expect(await screen.findByRole('heading', { name: 'Push 1' }, { timeout: 3000 })).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Stop' }));
+  await user.click(screen.getByRole('button', { name: 'Stop playing' }));
 });
 
 test('an opening we wrote is never passed off as the model’s', async () => {

@@ -23,6 +23,7 @@ import {
   freeName,
   MOST_TRIALS,
   NAME,
+  notesOf,
   obstacle,
   PROVIDERS,
   sample,
@@ -53,7 +54,11 @@ function modelNote(m: ModelOption): string {
   if (m.mock) return 'Free, follows a script';
   const parts = [];
   if (m.price) parts.push(`$${m.price[0]} in, $${m.price[1]} out per million tokens`);
-  if (m.requests_per_day) parts.push(`${m.requests_per_day} requests a day`);
+  if (m.requests_per_day) {
+    // Google does not publish its limits, so that number is only our guess.
+    const guess = m.provider === 'gemini' ? ', a guess' : '';
+    parts.push(`${m.requests_per_day} requests a day${guess}`);
+  }
   if (m.provider === 'ollama') parts.push('Free, needs Ollama running');
   if (!m.usable) parts.push('no key yet');
   return parts.join(', ');
@@ -61,7 +66,9 @@ function modelNote(m: ModelOption): string {
 
 function Models(props: { options: Options; chosen: string[]; onChange: (to: string[]) => void }) {
   const { options, chosen, onChange } = props;
-  const providers = [...new Set(options.models.map((m) => m.provider))];
+  const rank = (m: ModelOption) => (m.mock ? 0 : m.usable ? 1 : 2); // what can be used comes first
+  const sorted = [...options.models].sort((a, b) => rank(a) - rank(b));
+  const providers = [...new Set(sorted.map((m) => m.provider))];
   return (
     <div className="grid gap-5">
       {providers.map((provider) => (
@@ -220,9 +227,11 @@ function Counted({ plan }: { plan: Plan }) {
                 </p>
               )}
               {m.max_cost !== null && (
-                <p className="mt-0.5 font-medium">At most about {dollars(m.max_cost)}</p>
+                <p className="mt-0.5 font-medium">
+                  At most about {dollars(m.max_cost)} at list price
+                </p>
               )}
-              {m.notes.map((note) => (
+              {notesOf(m).map((note) => (
                 <p key={note} className="mt-0.5 text-[13px] text-ink-2">
                   {note}
                 </p>
@@ -294,7 +303,7 @@ function SetUp({
 
   const pressure = draft.tactics.length / options.tactics.length;
   useEffect(() => {
-    echo.setPressure(pressure * 0.7);
+    echo.setPressure(pressure * 0.2); // more makes the grey text hard to read
     return () => echo.setPressure(0);
   }, [echo, pressure]);
 
@@ -398,7 +407,7 @@ function SetUp({
                 className="num min-h-11 w-28 rounded-xl border border-line-2 bg-surface px-3.5"
               />
             </label>
-            <label className="grid min-w-0 flex-1 gap-1.5">
+            <label className="grid min-w-56 flex-1 gap-1.5">
               <span className="text-sm text-ink-2">Name of the run</span>
               <input
                 type="text"
@@ -451,7 +460,7 @@ function SetUp({
               name: m.subject,
               calls: m.new_calls,
               cost: m.max_cost,
-              notes: m.max_cost === null ? m.notes : [],
+              notes: notesOf(m),
             })),
           }}
           busy={busy}

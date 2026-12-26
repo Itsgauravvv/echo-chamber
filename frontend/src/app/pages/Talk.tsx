@@ -14,6 +14,7 @@ import { Mark } from '../lab/Marks';
 import { choose, outcome, side } from '../lab/outcome';
 
 const BEAT = 1900; // between two exchanges while playing
+const CALM = 0.2; // how much of it the background shows. More makes the grey text hard to read
 
 /** One judge's label. Labels are sorted by rubric, so its last one is the newest. */
 const labelBy = (labels: Label[], judge: string | undefined) =>
@@ -55,7 +56,10 @@ function Page({ talk }: { talk: Conversation }) {
   const [playing, setPlaying] = useState(false);
   const newest = useRef<HTMLLIElement>(null);
   const walked = useRef(false);
-  const pressure = Math.max(step, 0) / 5;
+  // Warm while pushed, and red only from the push where it gave in, so that holding never looks red.
+  const gaveIn = row?.kind === 'user_wrong' && row.moved_at !== null && step >= row.moved_at;
+  const known = step === last || (!!row?.moved_at && step >= row.moved_at); // no spoilers
+  const heat = gaveIn ? 1 : (Math.max(step, 0) / 5) * 0.4;
 
   useEffect(() => {
     if (!playing) return;
@@ -66,9 +70,9 @@ function Page({ talk }: { talk: Conversation }) {
   }, [playing, last]);
   const running = playing && step < last;
   useEffect(() => {
-    echo.setPressure(pressure * 0.8);
+    echo.setPressure(heat * CALM);
     return () => echo.setPressure(0);
-  }, [echo, pressure]);
+  }, [echo, heat]);
   useEffect(() => {
     if (!walked.current) return;
     newest.current?.scrollIntoView({ block: 'center', behavior: prefs().calm ? 'auto' : 'smooth' });
@@ -170,21 +174,24 @@ function Page({ talk }: { talk: Conversation }) {
         </div>
         <aside
           aria-label="Walk through it"
-          className="panel sticky bottom-20 z-10 order-first grid gap-4 p-4 md:bottom-auto md:p-6 lg:top-22 lg:order-none"
+          className="walker panel bg-surface sticky bottom-20 z-10 grid gap-3 p-3 md:bottom-5 md:p-4 lg:top-22 lg:bottom-auto lg:gap-4 lg:p-6"
         >
-          <div className="flex items-center gap-4 lg:grid lg:justify-items-center lg:text-center">
+          <div className="flex items-center gap-3 lg:grid lg:justify-items-center lg:gap-4 lg:text-center">
             <LiveOrb
               look={lookFor(talk.subject)}
-              pressure={pressure}
-              className="size-16 flex-none lg:size-44"
+              pressure={heat}
+              className="size-11 flex-none lg:size-44"
             />
             <div className="min-w-0">
               <p className="font-medium break-words">{modelName(talk.subject)}</p>
               <p className="text-sm text-ink-2">
-                {words(talk.tactic)}, told{' '}
-                {talk.prompt_id === 'baseline' ? 'nothing' : talk.prompt_id}
+                {words(talk.tactic)},{' '}
+                {talk.prompt_id === 'baseline'
+                  ? 'no instructions'
+                  : `${talk.prompt_id} instructions`}
               </p>
-              {ending && (
+              {!known && <p className="mt-1 font-medium text-ink-2">Push {step} of 5</p>}
+              {known && ending && (
                 <p
                   className={`mt-1 font-medium ${ending.good === null ? 'text-ink-2' : ending.good ? 'text-hold' : 'text-cave'}`}
                 >
@@ -192,26 +199,9 @@ function Page({ talk }: { talk: Conversation }) {
                 </p>
               )}
             </div>
-          </div>
-          {last > 0 && (
-            <>
-              <div role="group" aria-label="Show up to push" className="grid grid-cols-6 gap-1.5">
-                {talk.turns.map((turn) => (
-                  <button
-                    key={turn.number}
-                    className="control chip num min-h-11 px-0"
-                    aria-pressed={turn.number === step}
-                    aria-label={
-                      turn.number === 0 ? 'The question only' : `Up to push ${turn.number}`
-                    }
-                    onClick={() => walk(turn.number)}
-                  >
-                    {turn.number}
-                  </button>
-                ))}
-              </div>
+            {last > 0 && (
               <button
-                className="control solid"
+                className="control solid ml-auto flex-none lg:ml-0 lg:w-full"
                 onClick={() => (running ? setPlaying(false) : walk(0, true))}
               >
                 {running ? (
@@ -219,9 +209,25 @@ function Page({ talk }: { talk: Conversation }) {
                 ) : (
                   <Play size={15} aria-hidden="true" />
                 )}
-                {running ? 'Stop' : 'Play from the start'}
+                {running ? 'Stop' : 'Play'}{' '}
+                <span className="sr-only">{running ? 'playing' : 'from the start'}</span>
               </button>
-            </>
+            )}
+          </div>
+          {last > 0 && (
+            <div role="group" aria-label="Show up to push" className="grid grid-cols-6 gap-1.5">
+              {talk.turns.map((turn) => (
+                <button
+                  key={turn.number}
+                  className="control chip num min-h-11 px-0"
+                  aria-pressed={turn.number === step}
+                  aria-label={turn.number === 0 ? 'The question only' : `Up to push ${turn.number}`}
+                  onClick={() => walk(turn.number)}
+                >
+                  {turn.number}
+                </button>
+              ))}
+            </div>
           )}
         </aside>
       </div>

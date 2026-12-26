@@ -214,6 +214,9 @@ body:has(.playing) main {
   body:has(.playing) main {
     padding-bottom: 13rem;
   }
+  body:has(.playing) .walker {
+    bottom: 11.5rem;
+  }
 }
 
 .tile-icon {
