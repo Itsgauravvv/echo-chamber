@@ -1,13 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { MemoryRouter, useLocation } from 'react-router';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { setCalm } from '../shared/prefs';
-import { App } from './App';
-import { DataError, type Source } from './data/client';
-import type { Experiment, Health } from './data/types';
+import { address, open, stored } from '../test/open';
+import { DataError } from './data/client';
+import type { Experiment } from './data/types';
 
 // jsdom cannot draw. The words and the buttons are tested as if it could.
 vi.mock('./live/stage', async (original) => ({
@@ -16,33 +12,6 @@ vi.mock('./live/stage', async (original) => ({
 }));
 afterEach(() => setCalm(false));
 
-// The pages are tested on the snapshot that is published with the site.
-const stored = (path: string): unknown =>
-  JSON.parse(readFileSync(`public/snapshot${path}.json`, 'utf8'));
-
-type Change = (path: string) => unknown;
-function open(address: string, change: Change = () => undefined, more: Partial<Source> = {}) {
-  const source: Source = {
-    ...more,
-    kind: 'snapshot',
-    health: stored('/health') as Health,
-    get: async <T,>(path: string) => (change(path) ?? stored(path)) as T,
-  };
-  const Address = () => {
-    const { pathname, search } = useLocation();
-    return <output data-testid="address">{pathname + search}</output>;
-  };
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[address]}>
-        <App connect={async () => source} />
-        <Address />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  return userEvent.setup();
-}
-const address = () => screen.getByTestId('address').textContent;
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
 
 test('home shows the latest run, marked as mock, and answers to the slider', async () => {
@@ -84,7 +53,7 @@ test('Ctrl K searches everything', async () => {
 });
 
 test('a run shows every estimate with an interval or a reason, and its notice', async () => {
-  const user = open('/runs');
+  const user = open(`/runs/${run.id}`);
   await screen.findByRole('heading', { name: `Results of ${run.name}` });
   expect(await screen.findByText(run.notice)).toBeTruthy();
   expect(screen.getByText('95% interval 2.48 to 3.65')).toBeTruthy();
@@ -95,7 +64,7 @@ test('a run shows every estimate with an interval or a reason, and its notice', 
 });
 
 test('a run without labels says why it has no results', async () => {
-  open('/runs', (path) => {
+  open(`/runs/${run.id}`, (path) => {
     if (path.endsWith('/metrics')) throw new DataError('its replies have no labels yet', 409);
   });
   expect(await screen.findByText(/no labels yet/)).toBeTruthy();
@@ -155,7 +124,7 @@ test('a stored run can be replayed, in words too, and stopped', async () => {
 });
 
 test('a replay that cannot be loaded says so', async () => {
-  const user = open('/runs', (path) => {
+  const user = open(`/runs/${run.id}`, (path) => {
     if (path.endsWith('/conversations')) throw new DataError('gone', 404);
   });
   await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));

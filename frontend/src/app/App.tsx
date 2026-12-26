@@ -6,9 +6,12 @@ import type { Source } from './data/client';
 import { SourceContext } from './data/queries';
 import { Home } from './pages/Home';
 import { JudgeCheck } from './pages/JudgeCheck';
+import { Lab } from './pages/Lab';
 import { Missing } from './pages/Missing';
 import { Questions } from './pages/Questions';
+import { Run } from './pages/Run';
 import { Runs } from './pages/Runs';
+import { Talk } from './pages/Talk';
 
 export function App({ connect }: { connect: () => Promise<Source> }) {
   const source = useQuery({
@@ -24,7 +27,10 @@ export function App({ connect }: { connect: () => Promise<Source> }) {
       <Shell>
         <Routes>
           <Route index element={<Home />} />
-          <Route path="runs/:id?" element={<Runs />} />
+          <Route path="lab" element={<Lab />} />
+          <Route path="runs" element={<Runs />} />
+          <Route path="runs/:id" element={<Run />} />
+          <Route path="conversations/:id" element={<Talk />} />
           <Route path="questions/:id?" element={<Questions />} />
           <Route path="judge" element={<JudgeCheck />} />
           <Route path="*" element={<Missing />} />

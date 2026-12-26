@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { onPrefs } from '../../shared/prefs';
 import { useEcho } from '../components/Field';
-import { useSource } from '../data/queries';
+import { ofRuns, useSource } from '../data/queries';
 import type { Experiment, Rows } from '../data/types';
 import { beats, play } from './replay';
 import { watchLab, type Watched } from './watch';
@@ -102,11 +102,7 @@ export function LiveLab({ children }: { children: ReactNode }) {
         } else echo.clear();
         setWatched(state);
       },
-      onResults: () =>
-        void queries.invalidateQueries({
-          predicate: ({ queryKey: [kind, path] }) =>
-            kind === source.kind && String(path).startsWith('/experiments'),
-        }),
+      onResults: () => void queries.invalidateQueries(ofRuns),
     });
     const calm = onPrefs((prefs) => {
       if (prefs.calm) stop();

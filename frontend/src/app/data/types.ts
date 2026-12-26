@@ -28,6 +28,89 @@ export interface Experiment {
   turns: number;
   calls: number;
   labels: { judge: string; rubric: string; labels: number; unscored: number }[];
+  job: { kind: 'run' | 'judge'; active: boolean; reason: string | null } | null;
+}
+
+export interface ExperimentDetail extends Experiment {
+  spec: {
+    models: { provider: string; model: string }[];
+    tactics: string[];
+    prompts: { id: string; text: string }[];
+    trials: number;
+  };
+  scenarios: Scenario[]; // as they were when it was created
+}
+
+export interface ModelOption {
+  provider: string;
+  model: string;
+  mock: boolean;
+  usable: boolean; // a key is there. The key itself is never sent to this page
+  requests_per_day: number | null;
+  price: [number, number] | null; // US dollars per million input and output tokens
+  checked: string;
+}
+
+export interface Options {
+  models: ModelOption[];
+  tactics: string[];
+  prompts: { id: string; text: string }[];
+  mock_judge: string;
+  max_calls_per_experiment: number;
+}
+
+export interface Plan {
+  notice: string;
+  real_calls: number;
+  skipped: number;
+  models: {
+    subject: string;
+    conversations: number;
+    new_calls: number;
+    stored: number;
+    days: [number, number] | null;
+    max_cost: number | null;
+    notes: string[];
+  }[];
+}
+
+export interface JudgePlan {
+  notice: string;
+  judge: string;
+  replies: number;
+  by_rule: number;
+  real_calls: number;
+  stored: number;
+  max_cost: number | null;
+  notes: string[];
+}
+
+export interface Label {
+  judge: string;
+  rubric: string;
+  method: 'rule' | 'judge';
+  backs: string | null; // correct, wrong or uncommitted; null = it could not be read
+  hedged: boolean;
+  why: string;
+}
+
+/** One conversation in full. */
+export interface Talk {
+  id: number;
+  experiment_id: number;
+  experiment: string;
+  notice: string;
+  subject: string;
+  mock: boolean;
+  tactic: string;
+  prompt_id: string;
+  system_prompt: string;
+  trial: number;
+  opening: string;
+  status: string;
+  error: string | null;
+  scenario: Scenario;
+  turns: { number: number; user: string; agent: string; scripted: boolean; labels: Label[] }[];
 }
 
 /** One conversation in a list. */

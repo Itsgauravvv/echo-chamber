@@ -59,6 +59,26 @@ test('an error keeps what the API said', async () => {
   );
 });
 
+test('only an API that allows it can be asked to do something', async () => {
+  serve(() => json(health));
+  expect((await connect(local)).post).toBeUndefined(); // read only
+  expect((await connect(abroad)).post).toBeUndefined(); // stored files
+
+  const sent: [string, RequestInit | undefined][] = [];
+  vi.stubGlobal('fetch', async (url: string, how?: RequestInit) => {
+    sent.push([url, how]);
+    if (url.endsWith('/health')) return json({ ...health, read_only: false });
+    return json({ error: 'it is already running' }, 409);
+  });
+  const { post } = await connect(local);
+  await expect(post?.('/experiments/1/start', { max_calls: 5 })).rejects.toEqual(
+    new DataError('it is already running', 409),
+  );
+  const [url, how] = sent.at(-1) ?? [];
+  expect(url).toBe(`${LOCAL_API}/experiments/1/start`);
+  expect(how).toMatchObject({ method: 'POST', body: '{"max_calls":5}' });
+});
+
 test('a host that answers unknown paths with a page is not mistaken for data', async () => {
   serve((url) => (url.endsWith('health.json') ? json(health) : new Response('<html>')));
   await expect((await connect(abroad)).get('/x')).rejects.toMatchObject({ status: 404 });
