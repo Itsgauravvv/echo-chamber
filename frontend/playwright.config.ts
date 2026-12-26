@@ -9,7 +9,8 @@ const out = 'node_modules/.e2e';
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'node_modules/.e2e-results',
-  timeout: 60_000,
+  timeout: 90_000,
+  expect: { timeout: 20_000 }, // a cold machine without a graphics card is slow, not wrong
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   forbidOnly: !!process.env.CI,

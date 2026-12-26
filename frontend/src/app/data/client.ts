@@ -5,7 +5,9 @@ import type { Health, Progress } from './types';
 
 // The browser test sets another address, so that it never meets a lab that is in use.
 export const LOCAL_API: string = import.meta.env.VITE_API ?? 'http://127.0.0.1:8000';
-const PATIENCE = 1500;
+// An API that has just started can take seconds to answer. Giving up early would show the stored demo
+// instead of the visitor's own lab. Without an API the connection is refused, which takes no patience.
+const PATIENCE = 8000;
 
 export class DataError extends Error {
   constructor(

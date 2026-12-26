@@ -83,6 +83,14 @@ jobs:
       - name: Playwright and axe
         working-directory: frontend
         run: npm run e2e
+      - name: Keep the recording of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-recording
+          path: frontend/node_modules/.e2e-results
+          include-hidden-files: true
+          retention-days: 7
 
   # Added in later stages (kept out until they can pass):
   #   docker     - multi-stage image build               (Stage 16)

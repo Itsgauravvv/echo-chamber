@@ -34,6 +34,21 @@ test('on this computer the API is used when it answers', async () => {
   expect(asked.at(-1)).toBe(`${LOCAL_API}/experiments`);
 });
 
+test('an API that is slow to answer is waited for', async () => {
+  vi.stubGlobal(
+    'fetch',
+    (_: string, how?: RequestInit) =>
+      new Promise((done, fail) => {
+        const timer = setTimeout(() => done(json(health)), 2000);
+        how?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          fail(new DOMException('too slow', 'TimeoutError'));
+        });
+      }),
+  );
+  expect((await connect(local)).kind).toBe('live');
+});
+
 test.each([
   ['another program', () => json({ name: 'Something else' })],
   ['a page', () => new Response('<html>')],
