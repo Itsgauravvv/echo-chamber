@@ -1,7 +1,8 @@
 import { Check, Play } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { lookFor } from '../../shared/orb';
+import { middleOf, useChamber, WAY_IN } from '../chamber/Gate';
 import { useEcho } from '../components/Field';
 import { Mock, Notice } from '../components/figures';
 import { LiveOrb, Orb } from '../components/Orbs';
@@ -267,6 +268,8 @@ function SetUp({
 }) {
   const go = useNavigate();
   const echo = useEcho();
+  const chamber = useChamber();
+  const orb = useRef<HTMLDivElement>(null);
   const ask = useAsk();
   const [draft, setDraft] = useState<Draft>(() => ({
     name: freeName(runs.map((run) => run.name)),
@@ -327,7 +330,10 @@ function SetUp({
           path: `/experiments/${made.experiment.id}/start`,
           body: most ? { max_calls: most } : {},
         });
-        go(home);
+        const from = middleOf(orb.current);
+        const inside = chamber.enter({ run: made.experiment.id, part: 'run', from });
+        // The page changes unseen, so that whoever comes out again is at the run.
+        setTimeout(() => go(home), inside ? WAY_IN : 0);
       } catch (error) {
         go(home, { state: { problem: (error as DataError).message } }); // it exists, so go there
       }
@@ -435,11 +441,13 @@ function SetUp({
         </div>
         <section aria-labelledby="sum" className="panel grid gap-5 p-5 md:p-6 lg:sticky lg:top-22">
           <div className="flex items-center gap-4">
-            <LiveOrb
-              look={lookFor(draft.models[0] ?? 'mock/none')}
-              pressure={pressure}
-              className="size-16 flex-none"
-            />
+            <div ref={orb} className="size-16 flex-none">
+              <LiveOrb
+                look={lookFor(draft.models[0] ?? 'mock/none')}
+                pressure={pressure}
+                className="size-full"
+              />
+            </div>
             <h2 id="sum" className="display text-xl">
               What this comes to
             </h2>

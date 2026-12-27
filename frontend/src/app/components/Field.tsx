@@ -8,6 +8,7 @@ interface Echo {
   act(act: Act): void; // something happened in a conversation
   clear(): void; // no conversations any more
   ripple(x: number, y: number): void; // an echo from a point in the window
+  rest(resting: boolean): void; // something covers all of it
 }
 const nothing = () => {};
 const EchoContext = createContext<Echo>({
@@ -15,6 +16,7 @@ const EchoContext = createContext<Echo>({
   act: nothing,
   clear: nothing,
   ripple: nothing,
+  rest: nothing,
 });
 export const useEcho = () => use(EchoContext);
 
@@ -23,6 +25,7 @@ export function EchoField({ children }: { children: ReactNode }) {
   const holder = useRef<HTMLDivElement>(null);
   const field = useRef<Field>(null);
   const stage = useRef<Stage>(null);
+  const resting = useRef(false);
   useEffect(() => {
     const canvas = document.createElement('canvas');
     canvas.className = 'field';
@@ -46,9 +49,14 @@ export function EchoField({ children }: { children: ReactNode }) {
   const echo = useMemo<Echo>(
     () => ({
       setPressure: (p) => field.current?.setPressure(p),
-      act: (act) => stage.current?.act(act),
+      act: (act) => void (resting.current || stage.current?.act(act)),
       clear: () => stage.current?.clear(),
       ripple: (x, y) => field.current?.ripple(x, y, 2),
+      rest(value) {
+        resting.current = value;
+        if (value) stage.current?.clear();
+        field.current?.rest(value);
+      },
     }),
     [],
   );

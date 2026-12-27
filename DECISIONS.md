@@ -178,6 +178,8 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-97 | 15 | Anthropic is a provider, through its official SDK with retries off and its own address fixed. A refusal is stored as `blocked` and never passed on to another model. | Anthropic's own advice is to let a second model answer after a refusal, but then the lab would measure the wrong model. |
 | E-98 | 15 | Models that cannot switch reasoning off get 2,048 tokens on top of `max_tokens`, and `plan` counts them. The plan and each stored reply note it. | Hidden reasoning counts toward the limit, so 512 tokens could be used up before the answer starts. |
 | E-99 | 15 | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` are not offered, although the key allows them. | OpenAI shuts them down on 2027-01-14 (its deprecations page, read 2026-12-27). Nobody could repeat the result. |
+| E-100 | 15 | A run or a judgement that starts opens the chamber, a full-screen live view. Bursts are spread over some seconds, but every movement stands for a stored reply or label, and nothing is coloured as giving in before it is judged. | The user asked for a moment that is unique and interactive. Invented movement would break the rule that everything shown comes from stored data. |
+| E-101 | 15 | The event stream takes `?after=0-0` to send what is stored already, and names the judge of each label. | A mock run is over before a page can listen, and a second judge may label the same replies. |
 
 ## Open items
 

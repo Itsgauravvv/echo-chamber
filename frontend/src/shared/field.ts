@@ -56,10 +56,17 @@ export interface Field {
   live: boolean;
   setPressure(pressure: number): void;
   ripple(clientX: number, clientY: number, strength?: number): void;
+  rest(resting: boolean): void; // something covers it, so it need not be drawn
   stop(): void;
 }
 
-const NONE: Field = { live: false, setPressure: () => {}, ripple: () => {}, stop: () => {} };
+const NONE: Field = {
+  live: false,
+  setPressure: () => {},
+  ripple: () => {},
+  rest: () => {},
+  stop: () => {},
+};
 
 export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}): Field {
   const { lines = 0.3, tint = 0.4, quiet = 1, fps = 60 } = options;
@@ -76,6 +83,7 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
   let target = 0;
   let frame = 0;
   let dead = false;
+  let resting = false;
   let ready = false; // until then the CSS gradient is shown
 
   const place = (x: number, y: number): [number, number] => [
@@ -136,7 +144,7 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
     frame = 0;
     if (dead || !ready) return;
     if (prefs().calm) still();
-    else if (!document.hidden) frame = requestAnimationFrame(loop);
+    else if (!document.hidden && !resting) frame = requestAnimationFrame(loop);
   }
 
   const onResize = () => {
@@ -186,6 +194,10 @@ export function startField(canvas: HTMLCanvasElement, options: FieldOptions = {}
       const [px, py] = place(x, y);
       ripples[next] = { x: px, y: py, born: clock, strength };
       next = (next + 1) % ripples.length;
+    },
+    rest(value) {
+      resting = value;
+      run();
     },
     stop() {
       dead = true;

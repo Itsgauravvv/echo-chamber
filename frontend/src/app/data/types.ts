@@ -144,6 +144,7 @@ export interface Progress {
   status: string;
   conversations: Record<string, number>;
   new_turns: { conversation_id: number; number: number }[];
+  new_labels: { conversation_id: number; number: number; judge: string; backs: string | null }[];
 }
 
 export interface Metrics {

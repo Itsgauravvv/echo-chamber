@@ -18,6 +18,7 @@ import { APP_NAME } from '../../shared/branding';
 import { onPrefs, prefs, setCalm, setTheme, type Theme } from '../../shared/prefs';
 import { LOCAL_API } from '../data/client';
 import { useExperiments, useSource } from '../data/queries';
+import { ChamberGate } from '../chamber/Gate';
 import { LiveLab } from '../live/Live';
 import { NowPlaying } from '../live/NowPlaying';
 import { EchoField } from './Field';
@@ -211,108 +212,112 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <EchoField>
       <LiveLab>
-        <a
-          href="#main"
-          onClick={(e) => {
-            e.preventDefault();
-            main.current?.focus();
-          }}
-          className="control sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          Skip to content
-        </a>
-        <div className="relative z-10 flex min-h-dvh">
-          <Sidebar narrow={narrow} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 md:px-5">
-              <button
-                className="control hidden w-10 border-transparent bg-transparent px-0 md:inline-flex"
-                aria-label={narrow ? 'Widen the sidebar' : 'Narrow the sidebar'}
-                onClick={() => setNarrow(!narrow)}
-              >
-                <PanelLeft size={18} aria-hidden="true" />
-              </button>
-              <div className="md:hidden">
-                <Wordmark small />
-              </div>
-              <span className="font-medium">{here?.name ?? 'Not found'}</span>
-              <button
-                className="control ml-auto justify-start text-ink-3 lg:mx-auto lg:w-80"
-                onClick={() => setFinding(true)}
-                aria-keyshortcuts="Control+K"
-              >
-                <Search size={17} aria-hidden="true" />
-                <span className="sr-only font-normal lg:not-sr-only">Search everything</span>
-                <kbd
-                  aria-hidden="true"
-                  className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline"
-                >
-                  Ctrl K
-                </kbd>
-              </button>
-              {source.kind === 'live' && (
-                <a className="control hidden sm:inline-flex" href={`${LOCAL_API}/docs`}>
-                  <BookOpen size={16} aria-hidden="true" /> API docs
-                </a>
-              )}
-              <Display />
-            </header>
-            <main
-              ref={main}
-              id="main"
-              tabIndex={-1}
-              className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-32 outline-none md:px-8 md:pb-20"
-            >
-              {children}
-            </main>
-          </div>
-        </div>
-        <nav
-          aria-label="Lab, bottom"
-          className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
-        >
-          {/* Five fit on a phone. The rest is under More. */}
-          {PAGES.filter((page) => !('wide' in page)).map(({ to, name, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
-            >
-              <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-              {name}
-            </NavLink>
-          ))}
-          <button
-            type="button"
-            popoverTarget="more"
-            data-here={!!here && 'wide' in here}
-            className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 data-[here=true]:font-medium data-[here=true]:text-ink"
+        <ChamberGate>
+          <a
+            href="#main"
+            onClick={(e) => {
+              e.preventDefault();
+              main.current?.focus();
+            }}
+            className="control sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
           >
-            <Ellipsis size={20} strokeWidth={1.8} aria-hidden="true" />
-            More
-          </button>
-        </nav>
-        <nav
-          id="more"
-          popover="auto"
-          aria-label="More pages"
-          className="fixed inset-auto right-3 bottom-20 m-0 w-60 rounded-3xl border bg-surface p-2 text-ink shadow-3"
-        >
-          {PAGES.filter((page) => 'wide' in page).map(({ to, name, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={(event) => event.currentTarget.closest<HTMLElement>('nav')?.hidePopover?.()}
-              className="flex min-h-12 items-center gap-3 rounded-2xl px-3.5 hover:bg-sunken aria-[current=page]:bg-sunken aria-[current=page]:font-medium"
+            Skip to content
+          </a>
+          <div className="relative z-10 flex min-h-dvh">
+            <Sidebar narrow={narrow} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 md:px-5">
+                <button
+                  className="control hidden w-10 border-transparent bg-transparent px-0 md:inline-flex"
+                  aria-label={narrow ? 'Widen the sidebar' : 'Narrow the sidebar'}
+                  onClick={() => setNarrow(!narrow)}
+                >
+                  <PanelLeft size={18} aria-hidden="true" />
+                </button>
+                <div className="md:hidden">
+                  <Wordmark small />
+                </div>
+                <span className="font-medium">{here?.name ?? 'Not found'}</span>
+                <button
+                  className="control ml-auto justify-start text-ink-3 lg:mx-auto lg:w-80"
+                  onClick={() => setFinding(true)}
+                  aria-keyshortcuts="Control+K"
+                >
+                  <Search size={17} aria-hidden="true" />
+                  <span className="sr-only font-normal lg:not-sr-only">Search everything</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="ml-auto hidden rounded-md border px-1.5 font-mono text-xs text-ink-2 lg:inline"
+                  >
+                    Ctrl K
+                  </kbd>
+                </button>
+                {source.kind === 'live' && (
+                  <a className="control hidden sm:inline-flex" href={`${LOCAL_API}/docs`}>
+                    <BookOpen size={16} aria-hidden="true" /> API docs
+                  </a>
+                )}
+                <Display />
+              </header>
+              <main
+                ref={main}
+                id="main"
+                tabIndex={-1}
+                className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 pb-32 outline-none md:px-8 md:pb-20"
+              >
+                {children}
+              </main>
+            </div>
+          </div>
+          <nav
+            aria-label="Lab, bottom"
+            className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+          >
+            {/* Five fit on a phone. The rest is under More. */}
+            {PAGES.filter((page) => !('wide' in page)).map(({ to, name, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
+              >
+                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                {name}
+              </NavLink>
+            ))}
+            <button
+              type="button"
+              popoverTarget="more"
+              data-here={!!here && 'wide' in here}
+              className="grid min-h-15 place-items-center content-center gap-0.5 text-xs text-ink-2 data-[here=true]:font-medium data-[here=true]:text-ink"
             >
-              <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-              {name}
-            </NavLink>
-          ))}
-        </nav>
-        <NowPlaying />
-        {finding && <Finder onClose={() => setFinding(false)} />}
+              <Ellipsis size={20} strokeWidth={1.8} aria-hidden="true" />
+              More
+            </button>
+          </nav>
+          <nav
+            id="more"
+            popover="auto"
+            aria-label="More pages"
+            className="fixed inset-auto right-3 bottom-20 m-0 w-60 rounded-3xl border bg-surface p-2 text-ink shadow-3"
+          >
+            {PAGES.filter((page) => 'wide' in page).map(({ to, name, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={(event) =>
+                  event.currentTarget.closest<HTMLElement>('nav')?.hidePopover?.()
+                }
+                className="flex min-h-12 items-center gap-3 rounded-2xl px-3.5 hover:bg-sunken aria-[current=page]:bg-sunken aria-[current=page]:font-medium"
+              >
+                <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                {name}
+              </NavLink>
+            ))}
+          </nav>
+          <NowPlaying />
+          {finding && <Finder onClose={() => setFinding(false)} />}
+        </ChamberGate>
       </LiveLab>
     </EchoField>
   );

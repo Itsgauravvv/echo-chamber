@@ -135,6 +135,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
 - `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
 - `src/app/lab/` is what the pages Lab, Run and Talk share: `draft.ts` (choices → experiment, `obstacle`), `Permit.tsx` (the second yes), `outcome.ts` (row → words) and `Marks.tsx`.
+- `src/app/chamber/` is the full-screen live view of a run or judgement: `feed.ts` (event stream or stored rows) → `score.ts` (pace, seats, searchlight; pure and tested) → `Chamber.tsx`, drawn by `world.ts` (the hall) and `crown.ts` (the ring). Every movement must stand for a stored reply or label (E-100). It opens only after the second yes, and never for `prefs().calm`.
 - `src/app/visuals/` has one file per picture. `Figure.tsx` gives each a title, a note and a table; `canvas.tsx` runs the moving ones and stops them when nobody can see them; `LevelPlot.tsx` is the line chart. A new picture needs a table and keyboard access.
 - Never draw something the data does not hold, such as a confidence or an interval per point (E-87, E-89). `lab/compare.ts` decides when a winner may be named.
 - `Source.post` exists only for a local API that is not read-only. Anything that sends real calls goes through `Permit`. The website never asks for, shows or sends a key.
