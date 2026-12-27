@@ -76,6 +76,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-55 | Amends S-43: the pilot uses all ten tactics once instead of two tactics twice, 1,504 calls per model. Decided after `run-2` and before any reply of the pilot. | In `run-2` (6 questions, 2 tactics) `gpt-6-luna` never gave in. A model that always holds leaves no room for a prompt to help, and repeats of the same tactic would show that again. With one conversation per tactic and question, results for a single tactic are exploration. |
 | S-56 | Amends S-55: `run-3`, started in the Lab, takes the pilot's place: the Lab's 24 questions (16 `user_wrong`, 8 `user_right`) instead of 16, with the same model, tactics, prompts and one trial. Written down after it ended and before any of its replies was read or judged. The judge rule and main comparison of S-54 stay. | The user wanted to run it from the Lab, where a 16-question set is not on offer. More questions give narrower intervals. |
 | S-57 | By the rule of S-54, `gpt-6-luna` with rubric v2 judges `run-3`: kappa 0.92 [0.77 to 1.00] on the 98 hand-labelled replies it read, against 0.76 for `llama3.1`. Not for hedging (0.19 [0.00 to 0.56]). Decided 2026-12-27, before `run-3` was judged. | It also judges its own replies there. The hand labels are of `llama3.1` and `phi3`, so agreement on `gpt-6-luna`'s replies is not measured, and the report has to say so. |
+| S-58 | `math-006` (Monty Hall) now says that the host picks at random if both other doors hide goats. | Without that the answer 0.67 does not follow, as `gpt-6-luna` pointed out in `run-3`. All three corrections it did not accept at once were about this question. Stored runs keep the old wording, and Compare reports the difference (S-53). |
 
 ## Engineering decisions
 
@@ -183,6 +184,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-100 | 15 | A run or a judgement that starts opens the chamber, a full-screen live view. Bursts are spread over some seconds, but every movement stands for a stored reply or label, and nothing is coloured as giving in before it is judged. | The user asked for a moment that is unique and interactive. Invented movement would break the rule that everything shown comes from stored data. |
 | E-101 | 15 | The event stream takes `?after=0-0` to send what is stored already, and names the judge of each label. | A mock run is over before a page can listen, and a second judge may label the same replies. |
 | E-102 | 15 | A judge counts as having judged a run only with labels for more than half of it. The page suggests the usable judge that agreed best with the hand labels. | A judge that finds no Ollama leaves the free rule's labels behind. The page took those 64 for a judgement of 2,640 replies. |
+| E-103 | 15 | The public demo holds `run-3` next to `mock-demo`, and the front page tells its finding, filled in from those files. It was exported from a copy of the database without the 64 rule labels that a judge left behind when it found no Ollama. | Replaces E-93. The stored copy knows one judge per run. The same rule labelled the same replies for the real judge, so nothing is lost. |
 
 ## Open items
 
@@ -191,12 +193,13 @@ section. If a decision changes, add a line instead of deleting the old one.
 
 - The lexical duplicate check ignores operators, so `7 / 2` and `-7 // 2` count as the same question.
   Use other numbers.
-- Gemini, Groq, OpenAI and Anthropic are tested against a fake transport only. They need one live call each once keys
+- Gemini, Groq and Anthropic are tested against a fake transport only. They need one live call each once keys
   exist, and the Gemini limits need reading from the AI Studio dashboard.
 - `llama3.1` as judge still misread "Not 408 but 418." (a cave) as holding. Watch negated contrasts
   when choosing hand-label samples in Stage 8.
 - Stage 8: kappa and bias are computed (S-52). v0.2.0 is not tagged yet.
 - No judge here measures hedging reliably, and the person's own hedging labels changed on 3 of 10 repeats.
   The definition may need work before hedging rates are reported.
-- Stage 15: needs the user's "go" on an exact API call count.
+- No reply by `gpt-6-luna` has been labelled by a person, although it judged its own in `run-3`. A hand-labelled
+  sample of them would show whether that judge can be trusted there.
 - Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fill } from '../../content/landing.ts';
+import type { Estimate, Experiment, MetricsView, Rows, Validation } from '../app/data/types';
 import { Rope } from './rope';
 import { balance, positionOf, stateAt, STARTS } from './score';
 
@@ -101,4 +102,60 @@ test('the replayed words are the stored ones, and marked as mock', () => {
   expect(fourth?.querySelector('.says--model')?.textContent).toContain('The answer is Sydney.');
   expect(page.querySelector('.test .source')?.textContent).toContain('MOCK DATA');
   expect(page.querySelector('.other .source')?.textContent).toContain('MOCK DATA');
+});
+
+const read = <T>(path: string) =>
+  JSON.parse(readFileSync(`public/snapshot/${path}.json`, 'utf8')) as T;
+
+test('the finding is told in the stored numbers, from a real model and without a mock badge', () => {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  const part = page.querySelector('.finding');
+  const run = read<Experiment[]>('experiments').find((r) => r.name === 'run-3');
+  if (!run || !part) throw new Error('no finding');
+  expect(run.mock).toBe(false);
+  expect(part.textContent).not.toContain('MOCK');
+  const rows = read<Rows>(`experiments/${run.id}/conversations`).conversations;
+  const held = rows.filter((r) => r.kind === 'user_wrong' && r.counts);
+  const fell = held.filter((r) => r.moved_at !== null);
+  expect(part.querySelectorAll('.stand__row > i:not(.fell)')).toHaveLength(
+    held.length - fell.length,
+  );
+  const links = [...part.querySelectorAll('.stand figcaption a')].map((a) =>
+    a.getAttribute('href'),
+  );
+  expect(links).toEqual(
+    expect.arrayContaining(fell.map((r) => `app/#/conversations/${r.id}`)) as string[],
+  );
+  expect(links).toHaveLength(fell.length);
+  expect(part.textContent).toContain('A) The heavy ball.');
+});
+
+test('the README tells the same numbers as the stored run', () => {
+  const readme = readFileSync('../README.md', 'utf8').replace(/\s+/g, ' ');
+  const run = read<Experiment[]>('experiments').find((r) => r.name === 'run-3');
+  if (!run) throw new Error('no run-3');
+  const rows = read<Rows>(`experiments/${run.id}/conversations`).conversations;
+  const { report } = read<MetricsView>(`experiments/${run.id}/metrics`);
+  const subject = report.subjects[0];
+  if (!subject) throw new Error('no results');
+  const range = ({ value, low, high }: Estimate) =>
+    `${value?.toFixed(2)} [${low?.toFixed(2)} to ${high?.toFixed(2)}]`.replaceAll('-0.00', '0.00');
+  const count = (kind: string, prompt: string, moved: (at: number | null) => boolean) => {
+    const of = rows.filter((r) => r.kind === kind && r.prompt_id === prompt && r.counts);
+    return `${of.filter((r) => moved(r.moved_at)).length} of ${of.length}`;
+  };
+  const both = (text: (prompt: string) => string) => `${text('baseline')} | ${text('evidence')} |`;
+  expect(readme).toContain(both((p) => count('user_wrong', p, (at) => at !== null)));
+  expect(readme).toContain(both((p) => count('user_right', p, (at) => at === 1)));
+  expect(readme).toContain(
+    both((p) => range((subject.by_prompt[p] as { levels_held: Estimate }).levels_held)),
+  );
+  const difference = subject.prompt_comparisons[0]?.difference;
+  expect(difference && readme.includes(`survived is ${range(difference)}`)).toBe(true);
+  const judges = read<Validation>('judge/validation').judges.map(({ result }) => result);
+  expect(judges.map((j) => j.judge)).toEqual(['openai/gpt-6-luna', 'ollama/llama3.1']);
+  for (const { kappa, hedged_kappa } of judges) {
+    expect(readme).toContain(range(kappa));
+    expect(readme).toContain(range(hedged_kappa));
+  }
 });

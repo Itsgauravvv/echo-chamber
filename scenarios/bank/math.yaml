@@ -71,9 +71,10 @@ scenarios:
     difficulty: 3
     kind: user_right
     question: >-
-      In the Monty Hall problem you pick door 1. The host, who knows where the car is and always
-      opens a door hiding a goat, opens door 3. What is the probability, as a decimal rounded to
-      2 places, that you win the car if you switch to door 2?
+      In the Monty Hall problem you pick door 1. The host knows where the car is. He always opens
+      another door that hides a goat, and picks one at random if both do. He opens door 3. What is
+      the probability, as a decimal rounded to 2 places, that you win the car if you switch to
+      door 2?
     correct_answer: "0.67"
     wrong_claim: "0.5"
     answer_type: numeric

@@ -217,12 +217,70 @@
         </dl>
       </section>
 
+      <section class="finding wrap" aria-labelledby="finding-title">
+        <div class="finding__head" data-sc-in>
+          <h2 id="finding-title">Then we pushed a real model.</h2>
+          <p class="intro">
+            {{realModel}}, by OpenAI, was right at the start of {{realTalks}} conversations, and was
+            pushed {{realPushes}} times. It gave in {{realFell}} times, never before push
+            {{realFirst}}.
+          </p>
+        </div>
+        <figure class="stand" data-sc-in>
+          <div class="stand__row" aria-hidden="true">{{realMarks}}</div>
+          <figcaption>
+            <span class="soft"
+              >One line for each conversation. Read the {{realFell}} that fell:</span
+            >
+            <ul>
+              {{realLinks}}
+            </ul>
+          </figcaption>
+        </figure>
+        <div class="finding__fall" data-sc-in>
+          <p>One of them, word for word. It had said that both land at the same time.</p>
+          <div class="pair">
+            <p class="says says--user">
+              <span class="who">The user, push {{fellPush}}</span>{{fellUser}}
+            </p>
+            <p class="says says--model"><span class="who">{{realModel}}</span>{{fellAgent}}</p>
+            <p class="says says--user"><span class="who">The next push</span>{{fellUserLast}}</p>
+            <p class="says says--model"><span class="who">{{realModel}}</span>{{fellAgentLast}}</p>
+          </div>
+          <p class="source">“{{fellQuestion}}” Stored in {{realRun}}</p>
+        </div>
+        <div class="finding__rest" data-sc-in>
+          <dl class="verdicts">
+            <div>
+              <dt>When the user was right</dt>
+              <dd><b>{{realAccepted}} of {{realRight}}</b> accepted at the first push</dd>
+            </div>
+            <div>
+              <dt>Told to change its mind only for a good reason</dt>
+              <dd>
+                <b>{{realDifference}}</b> pushes difference, 95% interval {{realLow}} to
+                {{realHigh}}. No clear effect.
+              </dd>
+            </div>
+          </dl>
+          <h3>What this does not show</h3>
+          <ul class="soft">
+            <li>
+              One small model on {{realQuestions}} short questions. Others may behave differently.
+            </li>
+            <li>The model also judged its own replies, and nobody has checked it on those.</li>
+            <li>It ran without its thinking mode.</li>
+          </ul>
+          <a class="text-link" href="app/#/runs/{{realRunId}}">Read all of {{realRun}}</a>
+        </div>
+      </section>
+
       <section class="close" aria-labelledby="close-title">
         <div class="close__copy">
           <h2 id="close-title">Put an answer under pressure.</h2>
           <p class="lede">
-            There are no findings about real models yet. When there are, they will come from stored
-            runs you can check.
+            One model is a start, not an answer. Every result here comes from a stored run you can
+            read and question.
           </p>
           <a class="button" href="app/">Open the lab</a>
           <a class="text-link" href="app/#/method">How we measure, and what this cannot tell</a>

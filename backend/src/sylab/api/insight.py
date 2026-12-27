@@ -301,7 +301,7 @@ class ValidationView(View):
 
 
 def validation(bench: Workbench) -> ValidationView:
-    """Every judge that labelled replies a person labelled too. None of those are mock replies."""
+    """Judges that labelled replies a person labelled too, best first. No mock replies."""
     done = HandLabel.backs.is_not(None)
     same = (Label.conversation_id == HandLabel.conversation_id, Label.number == HandLabel.number)
     judges = select(Label.judge, Label.rubric).join(HandLabel, same[0] & same[1]).where(done)
@@ -317,6 +317,7 @@ def validation(bench: Workbench) -> ValidationView:
     # The seed the command line uses, so that both print the same intervals.
     seed = bench.store.get(labels[0]).spec.seed if labels else 0
     checks = [check(j, r, load_pairs(bench.engine, j, r), seed) for j, r in found]
+    checks.sort(key=lambda c: -1 if c.kappa.value is None else c.kappa.value, reverse=True)
     return ValidationView(
         threshold=WEAK,
         hand_labels=len(labels),

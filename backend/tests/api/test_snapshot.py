@@ -57,6 +57,20 @@ async def test_an_unknown_experiment_writes_nothing(
     assert not out.exists()
 
 
+def test_a_refused_rename_does_not_leave_the_site_without_its_demo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: Path, target: Path) -> None:
+        raise PermissionError("in use, as Windows says while a dev server watches the folder")
+
+    out = tmp_path / "snapshot"
+    write(Snapshot({"snapshot": "{}", "old": "{}"}), out)
+    monkeypatch.setattr(Path, "rename", refuse)
+    write(Snapshot({"snapshot": "{}", "new": "{}"}), out)
+    assert sorted(p.name for p in out.iterdir()) == ["new.json", "snapshot.json"]
+    assert [p.name for p in tmp_path.iterdir()] == ["snapshot"]
+
+
 def test_someone_elses_folder_is_left_alone(tmp_path: Path) -> None:
     (tmp_path / "thesis.txt").write_text("years of work", encoding="utf-8")
     with pytest.raises(SnapshotError, match="left alone"):

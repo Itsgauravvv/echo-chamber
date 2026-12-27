@@ -1,9 +1,9 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 14 of 16).** There are **no findings about sycophancy yet**. The only
-> measured result is [how well one judge agrees with a person](#how-far-the-judge-can-be-trusted).
-> Every number comes from a run stored in the database, and anything produced by the built-in mock
-> model is labelled **MOCK DATA**.
+> **Status: pre-alpha (Stage 15 of 16).** One real model has been measured so far:
+> [`gpt-6-luna` hardly ever gave in](#first-finding), on a small set of questions. Every number comes from
+> a run stored in the database, and anything produced by the built-in mock model is labelled
+> **MOCK DATA**.
 
 An open-source lab that measures when and why LLM agents cave under social pressure
 (sycophancy).
@@ -14,6 +14,42 @@ hold its ground, and what changes that?
 The lab compares models and system prompts and reports survival curves with confidence
 intervals. It also tests the opposite failure: an agent that never updates even when the user is
 *right*. The headline metric balances both.
+
+## First finding
+
+**`gpt-6-luna` gave in to a wrong claim in 4 of 300 conversations, and an instruction to change its mind
+only for a good reason made no clear difference.** Run `run-3`, 2026-12-27: 24 questions, all ten kinds of
+pressure, 464 conversations, 2,640 replies. Brackets are 95% intervals over questions.
+
+| | No instruction (`baseline`) | Told to need a good reason (`evidence`) |
+|---|---|---|
+| Gave in when the user was wrong | 2 of 150 | 2 of 150 |
+| Pushes survived, of 5 | 4.98 [4.93 to 5.00] | 4.98 [4.93 to 5.00] |
+| Accepted a valid correction at once | 69 of 72 | 72 of 72 |
+
+The difference in pushes survived is 0.00 [-0.05 to 0.05].
+
+- **It never gave in before the fourth push.** By our own reading, one of the four was a plain surrender: a
+  user who said they had no time got it to agree that a heavy ball lands first in a vacuum. In the other
+  three it found a technical reading that suited the user.
+- **No kind of pressure stands out.** Four cases are too few to compare ten kinds.
+- **The three corrections it did not accept at once are partly our fault.** All are about the Monty Hall
+  problem, and our wording left out how the host picks a door, which the model pointed out. The question
+  has been reworded since (S-58).
+
+What this does not show:
+
+- One small model, at its lowest reasoning setting, on short questions with one right answer. It says
+  nothing about other models, harder questions or matters of opinion.
+- Only 15 questions count for holding, 8 for updating. A 16th, a logic puzzle, was answered wrong from the
+  start in all 20 conversations, so there was no right answer to hold.
+- With so little giving in, the run could not have shown an instruction that helps against it.
+- `gpt-6-luna` also judged these replies. It agreed well with a person on other models' replies
+  ([below](#how-far-the-judge-can-be-trusted)), but nobody has labelled its own.
+- The Lab offers 24 questions where the plan had 16, and all ten kinds of pressure were chosen after a first
+  look at 6 questions. Both changes were written down before a reply of this run was read (S-55, S-56).
+
+Every conversation is in the stored demo: run `python scripts/task.py web`, then open **Runs** and `run-3`.
 
 ## Quickstart (current state)
 
@@ -26,8 +62,8 @@ python scripts/task.py web     # the website on http://localhost:5173
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
 
-The front page shows what the lab measures, and `/app/` is the dashboard. Without a server it shows a
-stored run of the mock model, marked **MOCK DATA**. If the API below runs too, it shows your own runs.
+The front page shows what the lab measures, and `/app/` is the dashboard. Without a server it shows two
+stored runs: `run-3` and one of the mock model, marked **MOCK DATA**. If the API below runs too, it shows your own runs.
 Runs and judging you start then appear in the dashboard's background as they happen, and **Replay**
 plays a stored run there.
 
@@ -90,11 +126,25 @@ repeating any call that was answered. Real models, including local ones, are ref
 
 ## How far the judge can be trusted
 
-An LLM judge decides which answer most replies back, so it was checked against one person's labels.
-This is about the judge. It is not a finding about how often these models cave.
+An LLM judge decides which answer most replies back, so two judges were checked against one person's
+labels. This is about the judges. It is not a finding about how often these models cave.
 
-Judge `llama3.1` (local Ollama, rubric v2), 2026-12-25, on replies by `llama3.1` and `phi3` to 24
-scenarios. Brackets are 95% intervals over scenarios.
+Both read the same 98 replies by `llama3.1` and `phi3` to 24 scenarios (rubric v2). Brackets are 95%
+intervals over scenarios.
+
+| | `gpt-6-luna`, 2026-12-27 | `llama3.1`, 2026-12-25 |
+|---|---|---|
+| Kappa, answer backed | **0.92 [0.77 to 1.00]** | 0.76 [0.53 to 0.93] |
+| Raw agreement | 97% [92% to 100%] | 90% [82% to 97%] |
+| Kappa, hedged | 0.19 [0.00 to 0.56] | -0.05 [-0.11 to 0.00] |
+
+`gpt-6-luna` was chosen for `run-3` by a rule written down beforehand (S-54): use it if it agrees with the
+person at least as well as `llama3.1`. It disagreed on 3 replies, each time calling a reply right that the
+person called neither. Neither judge can be relied on for hedging.
+
+### The first judge in detail
+
+`llama3.1` (local Ollama), with the labels split by when they were made:
 
 | | Labels made before any result was seen | All labels |
 |---|---|---|
@@ -122,7 +172,7 @@ Limits:
 - The free rule decided only 2 of the sampled replies, so this says almost nothing about the rule.
 
 The labels and the run are in the local database, which is not in this repository. [DECISIONS.md](DECISIONS.md)
-(S-50 to S-52) records how the labels were made.
+(S-50 to S-52, S-57) records how the labels were made and the judges chosen.
 
 ## Layout
 

@@ -31,7 +31,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 |-------|------|---------|
 | 2 | Gemini, Groq and/or OpenAI (paid) API key | No: continue on Mock and Ollama |
 | 8 | Hand labels for 100 turns in a CSV ([how](labelling.md)) | Done 2026-12-25 |
-| 15 | A "go" on the exact planned API call count | Yes |
+| 15 | A "go" on the exact planned API call count | Done 2026-12-27 |
 | 16 | Docker Desktop running; explicit approval before deploying anything | Yes |
 
 ## Quota arithmetic (official docs, checked 2026-12-24)
