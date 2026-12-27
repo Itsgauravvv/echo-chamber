@@ -120,7 +120,13 @@ function lab(start: { runs: Experiment[]; rows?: Row[] }) {
     onResults: results,
   });
   const progress = (change: Partial<Progress>) =>
-    stream?.onProgress({ status: 'running', conversations: {}, new_turns: [], ...change });
+    stream?.onProgress({
+      status: 'running',
+      conversations: {},
+      new_turns: [],
+      new_labels: [],
+      ...change,
+    });
   return {
     now,
     acts,

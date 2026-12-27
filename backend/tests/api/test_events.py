@@ -40,11 +40,11 @@ async def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator
 
 
 async def listen(
-    http: httpx.AsyncClient, most: int = 10_000, last: str | None = None
+    http: httpx.AsyncClient, most: int = 10_000, last: str | None = None, query: str = ""
 ) -> list[dict[str, Any]]:
     headers = {"Last-Event-ID": last} if last else {}
     found: list[dict[str, Any]] = []
-    async with http.stream("GET", "/experiments/1/events", headers=headers) as reply:
+    async with http.stream("GET", f"/experiments/1/events{query}", headers=headers) as reply:
         assert reply.headers["content-type"].startswith("text/event-stream")
         event: dict[str, Any] = {}
         async for line in reply.aiter_lines():
@@ -99,6 +99,18 @@ async def test_labels_arrive_too(site: httpx.AsyncClient) -> None:
     labels = [x for e in events for x in e["data"].get("new_labels", [])]
     assert labels
     assert {x["backs"] for x in labels} <= {"correct", "wrong", "uncommitted", None}
+    assert {x["judge"] for x in labels} == {"mock/judge"}
+
+
+async def test_a_page_opened_late_can_ask_for_everything(site: httpx.AsyncClient) -> None:
+    await site.post("/experiments", json=SPEC)
+    await site.post("/experiments/1/start")
+    await listen(site)
+    assert turns(await listen(site)) == []
+    late = await listen(site, query="?after=0-0")
+    assert len(turns(late)) == (await site.get("/experiments/1")).json()["turns"] > 0
+    # A browser that reconnects sends the same address again, so its own position has to win.
+    assert turns(await listen(site, last=late[-2]["id"], query="?after=0-0")) == []
 
 
 async def test_the_server_answers_while_it_runs(site: httpx.AsyncClient) -> None:

@@ -31,13 +31,13 @@ Leave out `dry_run` to create it. Then, with the `id` it returns:
 
 - Starting or judging with a real model is refused without `max_calls`, and stops there. Retries
   count. `MAX_CALLS_PER_EXPERIMENT` in `.env` applies as well, unless your own key pays for every call.
-- Your own key goes in `X-Groq-Key`, `X-Gemini-Key` or `X-OpenAI-Key`. It is kept in memory for that
-  one run, so send it again to resume.
+- Your own key goes in `X-Groq-Key`, `X-Gemini-Key`, `X-OpenAI-Key` or `X-Anthropic-Key`. It is kept in
+  memory for that one run, so send it again to resume.
 
 ## Live progress
 
 `/events` sends server-sent events: `progress` with the counts and the replies and labels stored since
-the last one, and finally `end`. Close the stream on `end`, or the browser connects again. It also
+the last one, and finally `end`. Add `?after=0-0` to get what is stored already as well. Close the stream on `end`, or the browser connects again. It also
 follows a run started on the command line.
 
 ## Good to know

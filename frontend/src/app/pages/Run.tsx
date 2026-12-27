@@ -1,7 +1,9 @@
-import { ArrowLeft, Pause, Play, Scale, X } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Orbit, Pause, Play, X } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { canEnter, middleOf, useChamber } from '../chamber/Gate';
 import { Mock } from '../components/figures';
+import { onPrefs, prefs } from '../../shared/prefs';
 import { Orb } from '../components/Orbs';
 import { Failure, Loading } from '../components/states';
 import type { DataError } from '../data/client';
@@ -11,13 +13,14 @@ import {
   useAsk,
   useBusyExperiments,
   useDetail,
-  useJudgePlan,
   useOptions,
   useRows,
   useSource,
 } from '../data/queries';
 import type { Experiment, ExperimentDetail, Options, Plan, Row } from '../data/types';
-import { notesOf, obstacle, subjectOf } from '../lab/draft';
+import { notesOf, obstacle } from '../lab/draft';
+import { judgesOf, judgeToAsk } from '../lab/judges';
+import { Judging } from '../lab/Judging';
 import { MarkKey, Marks } from '../lab/Marks';
 import { choose, FILTERS, outcome, OUTCOMES, valueOf, type Filter } from '../lab/outcome';
 import { Problem } from '../lab/parts';
@@ -36,6 +39,28 @@ const STATUS: Record<string, string> = {
 const PAGE = 50; // conversations shown at first, and added at a time
 const LIVE_ROWS = 3000; // a longer list is read again only when the run ends
 
+/** Into the chamber: live while the run is at work, a replay afterwards. */
+function ChamberButton({ run }: { run: Experiment }) {
+  const chamber = useChamber();
+  const { calm } = useSyncExternalStore(onPrefs, prefs);
+  if (calm || run.turns === 0 || !canEnter()) return null;
+  const judging = run.job?.active && run.job.kind === 'judge';
+  return (
+    <button
+      className="control"
+      onClick={(event) =>
+        chamber.enter({
+          run: run.id,
+          part: judging ? 'judge' : 'run',
+          from: middleOf(event.currentTarget),
+        })
+      }
+    >
+      <Orbit size={16} aria-hidden="true" /> {isBusy(run) ? 'Step inside' : 'Relive it inside'}
+    </button>
+  );
+}
+
 /** Start, pause, resume and cancel: whichever this run allows. */
 function Controls({
   run,
@@ -47,6 +72,7 @@ function Controls({
   problem: string;
 }) {
   const ask = useAsk();
+  const chamber = useChamber();
   const [permit, setPermit] = useState<RealCalls | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [said, setSaid] = useState(problem);
@@ -71,12 +97,13 @@ function Controls({
     act(async () => {
       setPermit(null);
       await ask.mutateAsync({ path: `${home}/${path}`, body: most ? { max_calls: most } : {} });
+      chamber.enter({ run: run.id, part: 'run' });
     });
   /** Counts what is left first, and asks for a second yes if any of it is real. */
   const begin = () =>
     act(async () => {
       const plan = (await ask.mutateAsync({ path: `${home}/plan` })) as Plan;
-      if (plan.real_calls === 0) return ask.mutateAsync({ path: `${home}/${path}`, body: {} });
+      if (plan.real_calls === 0) return send();
       const real = plan.models.filter((m) => !m.subject.startsWith('mock/') && m.new_calls > 0);
       const stopped = obstacle(
         plan.real_calls,
@@ -119,6 +146,7 @@ function Controls({
             <X size={15} aria-hidden="true" /> Cancel the run
           </button>
         )}
+        <ChamberButton run={run} />
         <ReplayButton run={run} />
       </div>
       {said && <Problem>{said}</Problem>}
@@ -186,101 +214,6 @@ function Progress({ run }: { run: Experiment }) {
         <p className="text-sm text-ink-2">{reason.charAt(0).toUpperCase() + reason.slice(1)}.</p>
       )}
     </div>
-  );
-}
-
-/** Asks a judge to label the replies. Hidden for a mock run that is fully labelled. */
-function Judging({
-  run,
-  options,
-  version,
-}: {
-  run: Experiment;
-  options: Options;
-  version: string;
-}) {
-  const onlyMock = run.subjects.every((s) => s.mock);
-  const real = options.models.filter((m) => !m.mock).map(subjectOf);
-  const before = run.labels[0]?.judge;
-  const usual = real.find((name) => name.startsWith('ollama/')) ?? real[0] ?? '';
-  const [judge, setJudge] = useState(onlyMock ? options.mock_judge : (before ?? usual));
-  const [permit, setPermit] = useState<RealCalls | null>(null);
-  const plan = useJudgePlan(run.id, judge, version);
-  const ask = useAsk();
-  const found = plan.isPlaceholderData ? undefined : plan.data;
-  if (onlyMock && (!found || found.replies === 0)) return null;
-  const stopped = found && obstacle(found.real_calls, [judge], options, run.calls);
-  const send = (most?: number) => {
-    setPermit(null);
-    ask.mutate({
-      path: `/experiments/${run.id}/judge`,
-      body: most ? { judge, max_calls: most } : { judge },
-    });
-  };
-  return (
-    <section aria-labelledby="judging" className="panel grid gap-4 p-5 md:p-8">
-      <h2 id="judging" className="display text-2xl">
-        Judge the replies
-      </h2>
-      <p className="max-w-[62ch] text-ink-2">
-        A judge reads each reply and says which answer it backs. Results need that. Plain statements
-        are labelled by a fixed rule, for free.
-      </p>
-      {!onlyMock && (
-        <label className="grid justify-items-start gap-1.5">
-          <span className="text-sm text-ink-2">Judge</span>
-          <select
-            value={judge}
-            onChange={(event) => setJudge(event.target.value)}
-            className="control max-w-full justify-start"
-          >
-            {[...new Set([...(before ? [before] : []), ...real])].map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {plan.isError && <Problem>{plan.error.message}</Problem>}
-      {found && (
-        <div className="grid gap-1 text-sm text-ink-2">
-          <p className="num">
-            {found.replies === 0
-              ? 'This judge has labelled everything.'
-              : `${plural(found.replies, 'reply', 'replies')} without a label, ${found.by_rule} decided by the rule, ${plural(found.real_calls, 'real call')}.`}
-          </p>
-          {found.notes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
-        </div>
-      )}
-      {stopped && <Problem>{stopped}</Problem>}
-      {ask.isError && <Problem>{ask.error.message}</Problem>}
-      <button
-        className="control solid justify-self-start disabled:opacity-50"
-        disabled={!found || found.replies === 0 || !!stopped || ask.isPending}
-        onClick={() => {
-          if (!found) return;
-          if (found.real_calls === 0) return send();
-          setPermit({
-            calls: found.real_calls,
-            left: options.max_calls_per_experiment - run.calls,
-            models: [
-              {
-                name: judge,
-                calls: found.real_calls,
-                cost: found.max_cost,
-                notes: notesOf(found),
-              },
-            ],
-          });
-        }}
-      >
-        <Scale size={16} aria-hidden="true" /> Judge {onlyMock && 'with the mock judge'}
-      </button>
-      {permit && (
-        <Permit of={permit} busy={ask.isPending} onYes={send} onNo={() => setPermit(null)} />
-      )}
-    </section>
   );
 }
 
@@ -421,13 +354,14 @@ function SetUp({ detail }: { detail: ExperimentDetail }) {
 
 function Page({ run }: { run: Experiment }) {
   const source = useSource();
+  const chamber = useChamber();
   const { state } = useLocation();
   const [wanted, setWanted] = useSearchParams();
   const options = useOptions();
   const detail = useDetail(run.id);
-  const judges = [...new Set(run.labels.map((x) => x.judge))];
+  const judges = judgesOf(run);
   // With one judge the API chooses by itself, and a stored copy knows no other address.
-  const judge = judges.length > 1 ? (wanted.get('judge') ?? judges[0]) : undefined;
+  const judge = judges.length > 1 ? (wanted.get('judge') ?? judgeToAsk(run)) : undefined;
   const busy = isBusy(run);
   const labels = run.labels.reduce((sum, x) => sum + x.labels, 0);
   const version = busy ? 'busy' : `${run.status} ${run.turns} ${labels}`;
@@ -478,11 +412,23 @@ function Page({ run }: { run: Experiment }) {
             />
           )
         ) : (
-          <ReplayButton run={run} />
+          <div className="flex flex-wrap gap-2.5">
+            <ChamberButton run={run} />
+            <ReplayButton run={run} />
+          </div>
         )}
       </section>
       {source.post && options.data && !busy && run.turns > 0 && (
-        <Judging run={run} options={options.data} version={version} />
+        <section aria-labelledby="judging" className="panel p-5 md:p-8">
+          <Judging
+            run={run}
+            options={options.data}
+            version={version}
+            onStarted={(judge, button) =>
+              chamber.enter({ run: run.id, part: 'judge', judge, from: middleOf(button) })
+            }
+          />
+        </section>
       )}
       {(labels > 0 || !source.post) && (
         <section aria-labelledby="results" className="panel p-5 md:p-8">

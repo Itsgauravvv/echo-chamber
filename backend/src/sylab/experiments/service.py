@@ -81,7 +81,7 @@ class Workbench:
 
     def limit_notes(self, plan: ModelPlan) -> list[str]:
         limits = plan.spec.limits
-        if plan.spec.provider == "openai":
+        if plan.spec.provider in {"openai", "anthropic"}:
             if plan.max_cost is None:
                 return ["this is a paid API and the model's price is not known to this tool"]
             return [

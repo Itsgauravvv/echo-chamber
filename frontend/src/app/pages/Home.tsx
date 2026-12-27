@@ -23,6 +23,7 @@ import { SearchBox } from '../components/SearchBox';
 import { Failure, Loading } from '../components/states';
 import { figure, modelName, plural, total, words } from '../data/format';
 import { useExperiments, useMetrics, useScenarios } from '../data/queries';
+import { judgeToAsk } from '../lab/judges';
 import type { Experiment, ScenarioView } from '../data/types';
 import { ReplayButton } from '../live/NowPlaying';
 
@@ -77,7 +78,7 @@ function QuestionBox({ bank }: { bank: ScenarioView[] }) {
 }
 
 function LatestRun({ run }: { run: Experiment }) {
-  const metrics = useMetrics(run.id);
+  const metrics = useMetrics(run.id, judgeToAsk(run));
   const [level, setLevel] = useState(3);
   const subjects = metrics.data?.report.subjects ?? [];
   const holding = subjects.map((s) => ({

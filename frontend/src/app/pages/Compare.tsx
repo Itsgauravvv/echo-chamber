@@ -4,6 +4,7 @@ import { Mock, Notice } from '../components/figures';
 import { Orb } from '../components/Orbs';
 import { Failure, Loading } from '../components/states';
 import { modelName, words } from '../data/format';
+import { judgesOf } from '../lab/judges';
 import { useComparison, useDetail, useExperiments, useMetrics, useSource } from '../data/queries';
 import type { Compared, Experiment } from '../data/types';
 import { fromReport, nameOf, readSide, sideText, usual, verdict, type Side } from '../lab/compare';
@@ -139,9 +140,12 @@ function Page({ runs, first }: { runs: Experiment[]; first: [Side, Side] }) {
   const [address, setAddress] = useSearchParams();
   const a = readSide(address.get('a'), runs) ?? first[0];
   const b = readSide(address.get('b'), runs) ?? first[1];
-  const judgesOf = (s: Side) => runs.find((r) => r.id === s.run)?.labels.map((x) => x.judge) ?? [];
-  const judges = [...new Set(judgesOf(a))].filter((judge) => judgesOf(b).includes(judge));
-  const several = new Set([...judgesOf(a), ...judgesOf(b)]).size > 1;
+  const by = (s: Side) => {
+    const run = runs.find((r) => r.id === s.run);
+    return run ? judgesOf(run) : [];
+  };
+  const judges = by(a).filter((judge) => by(b).includes(judge));
+  const several = new Set([...by(a), ...by(b)]).size > 1;
   const wanted = address.get('judge');
   const judge = several ? (wanted && judges.includes(wanted) ? wanted : judges[0]) : undefined;
   const set = (change: Record<string, string>) =>

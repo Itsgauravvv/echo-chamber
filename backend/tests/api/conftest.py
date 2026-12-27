@@ -86,7 +86,13 @@ def serve(tmp_path: Path) -> Serve:
 
 @pytest.fixture
 async def api(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Api]:
-    for name in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "API_KEY"):
+    for name in (
+        "GROQ_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "API_KEY",
+        "ANTHROPIC_API_KEY",
+    ):
         monkeypatch.delenv(name, raising=False)
     async with serve() as started:
         yield started

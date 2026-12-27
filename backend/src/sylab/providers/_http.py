@@ -20,8 +20,9 @@ from sylab.redact import redact
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 # A 429 asking for longer than this is a daily quota in disguise, not a brief slowdown.
 MAX_RETRY_AFTER = 120.0
-# OpenAI reports these as 429 too, and says retrying them never helps.
+# Money, not speed: retrying never helps. OpenAI and Anthropic send most of these as 429 too.
 # https://developers.openai.com/api/docs/guides/error-codes (checked 2026-12-24)
+# https://platform.claude.com/docs/en/api/errors (checked 2026-12-27)
 _BILLING = frozenset(
     {
         "credit_balance_exhausted",
@@ -31,6 +32,8 @@ _BILLING = frozenset(
         "organization_spend_limit_exceeded",
         "organization_usage_limit_exceeded",
         "insufficient_quota",
+        "billing_error",
+        "enforced_spend_limit_reached",
     }
 )
 _PER_DAY = re.compile(r"per\s?day|\b[RT]PD\b", re.IGNORECASE)
@@ -52,9 +55,11 @@ def error_for_status(
     ``codes`` are the error's machine-readable names. ``may_retry=False`` means the server said so.
     """
     text = f"{provider} returned HTTP {status}: {redact(message, secrets)[:500]}"
+    if not _BILLING.isdisjoint(map(str, codes)):
+        return QuotaExhaustedError(text, status=status, retry_after=retry_after)
     if status == 429:
         daily = _PER_DAY.search(f"{message} {detail}") or (retry_after or 0) > MAX_RETRY_AFTER
-        if daily or not may_retry or not _BILLING.isdisjoint(map(str, codes)):
+        if daily or not may_retry:
             return QuotaExhaustedError(text, status=status, retry_after=retry_after)
         return RateLimitedError(text, status=status, retryable=True, retry_after=retry_after)
     if status == 413:
@@ -63,7 +68,7 @@ def error_for_status(
     return ProviderError(text, status=status, retryable=retryable, retry_after=retry_after)
 
 
-def transport_error(provider: str, exc: httpx.HTTPError) -> ProviderError:
+def transport_error(provider: str, exc: BaseException) -> ProviderError:
     return ProviderError(f"{provider} request failed: {type(exc).__name__}", retryable=True)
 
 

@@ -13,7 +13,7 @@ _KEY_SHAPES = re.compile(
     r"AIza[A-Za-z0-9_-]{30,}"  # Google API key
     r"|AQ\.[A-Za-z0-9_-]{20,}"  # Google auth key
     r"|gsk_[A-Za-z0-9]{16,}"  # Groq
-    r"|sk-[A-Za-z0-9_-]{16,}"  # OpenAI / OpenRouter style
+    r"|sk-[A-Za-z0-9_-]{16,}"  # OpenAI, Anthropic and OpenRouter style
     r")"
 )
 _LABELLED = re.compile(

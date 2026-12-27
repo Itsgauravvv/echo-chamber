@@ -9,6 +9,7 @@ import { LiveOrb } from '../components/Orbs';
 import { Failure, Loading } from '../components/states';
 import { modelName, words } from '../data/format';
 import { useExperiments, useRows, useTalk } from '../data/queries';
+import { judgesOf } from '../lab/judges';
 import type { Label, Talk as Conversation } from '../data/types';
 import { Mark } from '../lab/Marks';
 import { choose, outcome, side } from '../lab/outcome';
@@ -67,7 +68,8 @@ function Page({ talk }: { talk: Conversation }) {
   const run = useExperiments().data?.find((one) => one.id === talk.experiment_id);
   const judges = [...new Set(talk.turns.flatMap((t) => t.labels.map((label) => label.judge)))];
   const asked = wanted.get('judge');
-  const judge = asked && judges.includes(asked) ? asked : judges[0];
+  const usual = run && judgesOf(run).find((name) => judges.includes(name));
+  const judge = asked && judges.includes(asked) ? asked : (usual ?? judges[0]);
   const several = new Set(run?.labels.map((x) => x.judge)).size > 1;
   const rows = useRows(talk.experiment_id, several ? judge : undefined).data?.conversations ?? [];
   const list = choose(rows, wanted);

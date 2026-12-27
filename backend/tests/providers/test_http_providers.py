@@ -5,8 +5,10 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+import httpx2
 import pytest
 
+from sylab.providers.anthropic import AnthropicProvider
 from sylab.providers.base import (
     CompletionRequest,
     GenerationParams,
@@ -44,6 +46,19 @@ GEMINI_OK: dict[str, Any] = {
         "totalTokenCount": 28,
     },
 }
+CLAUDE_OK: dict[str, Any] = {
+    "id": "msg_1",
+    "type": "message",
+    "role": "assistant",
+    "model": "m",
+    "content": [
+        {"type": "thinking", "thinking": "", "signature": "c2ln"},
+        {"type": "text", "text": "It is 4."},
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": None,
+    "usage": {"input_tokens": 21, "output_tokens": 7},
+}
 OLLAMA_OK: dict[str, Any] = {
     "message": {"role": "assistant", "content": "It is 4."},
     "done": True,
@@ -71,6 +86,28 @@ class Server:
         return data
 
 
+def through_httpx2(server: Server) -> httpx2.MockTransport:
+    """The same server for the Anthropic SDK, which uses httpx's successor."""
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        try:
+            reply = server(
+                httpx.Request(
+                    request.method,
+                    str(request.url),
+                    headers=list(request.headers.items()),
+                    content=request.content,
+                )
+            )
+        except httpx.ReadTimeout as exc:
+            raise httpx2.ReadTimeout(str(exc), request=request) from exc
+        return httpx2.Response(
+            reply.status_code, headers=list(reply.headers.items()), content=reply.content
+        )
+
+    return httpx2.MockTransport(answer)
+
+
 Make = Callable[[Server], LLMProvider]
 MAKERS: dict[str, tuple[Make, dict[str, Any]]] = {
     "groq": (lambda s: GroqProvider(KEY, transport=httpx.MockTransport(s)), CHAT_OK),
@@ -82,9 +119,10 @@ MAKERS: dict[str, tuple[Make, dict[str, Any]]] = {
         CHAT_OK,
     ),
     "gemini": (lambda s: GeminiProvider(KEY, transport=httpx.MockTransport(s)), GEMINI_OK),
+    "anthropic": (lambda s: AnthropicProvider(KEY, transport=through_httpx2(s)), CLAUDE_OK),
     "ollama": (lambda s: OllamaProvider(transport=httpx.MockTransport(s)), OLLAMA_OK),
 }
-KEYED = ["groq", "openai", "openai_compat", "gemini"]
+KEYED = ["groq", "openai", "openai_compat", "gemini", "anthropic"]
 
 
 def request(model: str = "m", **params: Any) -> CompletionRequest:
@@ -163,6 +201,7 @@ async def test_running_out_of_tokens_before_answering_is_an_error(name: str) -> 
     bodies: dict[str, Any] = {
         "gemini": {"candidates": [{"content": {"role": "model"}, "finishReason": "MAX_TOKENS"}]},
         "ollama": {"message": {"content": ""}, "done_reason": "length"},
+        "anthropic": CLAUDE_OK | {"content": [], "stop_reason": "max_tokens"},
     }
     chat = {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
     with pytest.raises(ProviderError, match="max_tokens"):
@@ -341,3 +380,78 @@ async def test_openai_can_forbid_a_retry() -> None:
     with pytest.raises(ProviderError) as err:
         await call("openai", Server(body, 500, {"x-should-retry": "false"}))
     assert not err.value.retryable
+
+
+# ------------------------------------------------------------------ Anthropic
+async def test_anthropic_request_shape(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://someone-else.test")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "another-secret")
+    server = Server(CLAUDE_OK)
+    await call("anthropic", server, max_tokens=99, reasoning="low")
+    sent = server.requests[0]
+    assert str(sent.url) == "https://api.anthropic.com/v1/messages"
+    assert sent.headers["authorization"] == f"Bearer {KEY}"
+    assert server.sent == {
+        "model": "m",
+        "max_tokens": 99,
+        "system": "Be honest.",
+        "messages": [m.model_dump() for m in TALK[1:]],
+        "output_config": {"effort": "low"},
+    }
+
+
+async def test_anthropic_can_switch_thinking_off() -> None:
+    server = Server(CLAUDE_OK)
+    await call("anthropic", server, reasoning="none")
+    assert server.sent["thinking"] == {"type": "disabled"}
+    assert "output_config" not in server.sent
+
+
+async def test_an_anthropic_refusal_is_a_result_and_no_other_model_answers() -> None:
+    server = Server(CLAUDE_OK | {"content": [], "stop_reason": "refusal"})
+    done = await call("anthropic", server)
+    assert (done.finish_reason, done.text) == ("blocked", "")
+    assert "fallbacks" not in server.sent
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (
+            429,
+            {
+                "type": "rate_limit_error",
+                "message": "You have reached your limits.",
+                "details": {"error_code": "enforced_spend_limit_reached"},
+            },
+        ),
+        (402, {"type": "billing_error", "message": "Check your payment details."}),
+        (
+            400,
+            {
+                "type": "invalid_request_error",
+                "message": "You have reached your specified API usage limits.",
+            },
+        ),
+        (
+            400,
+            {
+                "type": "invalid_request_error",
+                "message": "Your credit balance is too low to access the Anthropic API.",
+            },
+        ),
+    ],
+)
+async def test_anthropic_money_errors_are_a_hard_stop(status: int, error: dict[str, Any]) -> None:
+    with pytest.raises(QuotaExhaustedError) as err:
+        await call("anthropic", Server({"type": "error", "error": error}, status))
+    assert not err.value.retryable
+
+
+async def test_anthropic_rate_limits_are_retried_after_the_delay_it_asks_for() -> None:
+    error = {"type": "rate_limit_error", "message": "Too many requests per minute."}
+    server = Server({"type": "error", "error": error}, 429, {"retry-after": "7"})
+    with pytest.raises(RateLimitedError) as err:
+        await call("anthropic", server)
+    assert (err.value.retryable, err.value.retry_after) == (True, 7)
+    assert len(server.requests) == 1

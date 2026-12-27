@@ -64,10 +64,11 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - `RateLimitedError` is retried. `QuotaExhaustedError` (daily limit) is a hard stop.
 - `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
 - `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
-- `openai` is OpenAI's own paid API; `openai_compat` is any other endpoint of that style. `plan` shows a cost ceiling for models with a `price` in the catalog.
+- `openai` and `anthropic` are paid; `openai_compat` is any other OpenAI-style endpoint. `plan` shows a cost ceiling for models with a `price` in the catalog.
+- `ModelSpec.resolve` drops what a model does not take and adds `thinking_room` for models that always reason (E-98).
 - A caller's own key goes in `ProviderRegistry(keys=...)` and lives as long as that registry. It must never be stored or logged; pass error text through `redact()`.
 - `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
-- Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
+- Provider tests run the real provider code, including the google-genai and anthropic SDKs, against `httpx.MockTransport` (`httpx2` for anthropic). Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
 
 ### Experiments: `sylab/experiments/` and `sylab/db/`
 
@@ -134,6 +135,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
 - `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
 - `src/app/lab/` is what the pages Lab, Run and Talk share: `draft.ts` (choices → experiment, `obstacle`), `Permit.tsx` (the second yes), `outcome.ts` (row → words) and `Marks.tsx`.
+- `src/app/chamber/` is the full-screen live view of a run or judgement: `feed.ts` (event stream or stored rows) → `score.ts` (pace, seats, searchlight; pure and tested) → `Chamber.tsx`, drawn by `world.ts` (the hall) and `crown.ts` (the ring). Every movement must stand for a stored reply or label (E-100). It opens only after the second yes, and never for `prefs().calm`.
 - `src/app/visuals/` has one file per picture. `Figure.tsx` gives each a title, a note and a table; `canvas.tsx` runs the moving ones and stops them when nobody can see them; `LevelPlot.tsx` is the line chart. A new picture needs a table and keyboard access.
 - Never draw something the data does not hold, such as a confidence or an interval per point (E-87, E-89). `lab/compare.ts` decides when a winner may be named.
 - `Source.post` exists only for a local API that is not read-only. Anything that sends real calls goes through `Permit`. The website never asks for, shows or sends a key.

@@ -68,6 +68,7 @@ export const PROVIDERS: Record<string, string> = {
   mock: 'Mock',
   ollama: 'On this computer',
   openai: 'OpenAI',
+  anthropic: 'Anthropic',
   groq: 'Groq',
   gemini: 'Gemini',
   openai_compat: 'Other',

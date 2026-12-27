@@ -13,6 +13,7 @@ import { onPrefs } from '../../shared/prefs';
 import { useEcho } from '../components/Field';
 import { ofRuns, useSource } from '../data/queries';
 import type { Experiment, Rows } from '../data/types';
+import { judgeToAsk } from '../lab/judges';
 import { beats, play } from './replay';
 import { watchLab, type Watched } from './watch';
 
@@ -63,7 +64,9 @@ export function LiveLab({ children }: { children: ReactNode }) {
         off = true;
         end();
       };
-      const path = `/experiments/${run.id}/conversations`;
+      const judge = judgeToAsk(run);
+      const by = judge ? `?judge=${encodeURIComponent(judge)}` : '';
+      const path = `/experiments/${run.id}/conversations${by}`;
       setReplay({ run, done: 0, of: 0, failed: false });
       queries
         .fetchQuery({ queryKey: [source.kind, path], queryFn: () => source.get<Rows>(path) })

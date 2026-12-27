@@ -26,6 +26,8 @@ async def test_options_list_what_an_experiment_can_use(api: Api) -> None:
     assert models["mock/stubborn"]["mock"] is True
     groq = models["groq/openai/gpt-oss-20b"]
     assert (groq["usable"], groq["key_header"]) == (False, "X-Groq-Key")
+    claude = models["anthropic/claude-haiku-5-5"]
+    assert (claude["usable"], claude["key_header"]) == (False, "X-Anthropic-Key")
     assert "mixed" in found["tactics"]
     assert {"baseline", "evidence"} <= {p["id"] for p in found["prompts"]}
     assert found["max_calls_per_experiment"] == 0
