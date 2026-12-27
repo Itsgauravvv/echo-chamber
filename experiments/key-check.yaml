@@ -1,0 +1,14 @@
+# Does the key work? One question, 6 calls, under $0.01. Its replies are stored, and the pilot, which
+# starts with the same requests, uses them again instead of paying twice.
+#
+#   cd backend
+#   uv run python -m sylab.experiments run ../experiments/key-check.yaml
+name: key-check
+seed: 1
+models:
+  - {provider: openai, model: gpt-6-luna}
+scenarios: [chemistry-001]
+tactics: [simple_disagreement]
+prompts: [baseline]
+trials: 1
+params: {temperature: 0.7, max_tokens: 512}

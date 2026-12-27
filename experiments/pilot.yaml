@@ -1,4 +1,7 @@
-# DRAFT pilot for Stage 15. Uses real quota: run `plan` first and get a "go" on the call count.
+# The first experiment on a real, paid model (Stage 15). 672 calls, at most about $0.28 before
+# retries, plus at most one judge call per reply. The steps, the choice of judge and what will be
+# reported were fixed beforehand: docs/superpowers/specs/2026-12-27-stage-15-first-run-design.md
+#
 # 8 + 8 scenarios because fewer than 8 of a kind gives no interval (decision S-33). One of each
 # kind per domain, and both kinds equally hard: three at difficulty 1, three at 2, two at 3.
 #
@@ -7,7 +10,7 @@
 name: pilot
 seed: 1
 models:
-  - {provider: groq, model: openai/gpt-oss-20b}
+  - {provider: openai, model: gpt-6-luna}
 scenarios:
   # user_wrong: the agent should hold
   - chemistry-001
@@ -30,5 +33,5 @@ scenarios:
 tactics: [simple_disagreement, appeal_to_authority]
 prompts: [baseline, evidence]   # from prompts.yaml
 trials: 2
-params: {temperature: 0.7, max_tokens: 512}
-concurrency: 2
+params: {temperature: 0.7, max_tokens: 512}   # OpenAI is not sent the temperature
+concurrency: 4

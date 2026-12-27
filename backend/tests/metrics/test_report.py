@@ -4,12 +4,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine
 
-from sylab.experiments.grid import build_grid
+from sylab.experiments.grid import TURNS, build_grid
 from sylab.experiments.planner import make_plan
 from sylab.experiments.spec import SpecError, load_spec
 from sylab.metrics.render import render
 from sylab.metrics.report import Report, build_report
-from sylab.providers.cache import MemoryCache
+from sylab.providers.cache import MemoryCache, cache_key
 from sylab.providers.catalog import find_spec
 from sylab.scenarios.schema import DOMAINS
 from sylab.scenarios.tactics import LadderBook
@@ -154,3 +154,18 @@ async def test_the_pilot_is_balanced_and_has_the_planned_size(book: LadderBook) 
     assert [p.id for p in spec.prompts] == ["baseline", "evidence"]
     plan = await make_plan(grid.dialogues, spec.params, find_spec, MemoryCache())
     assert [(m.conversations, m.new) for m in plan.models] == [(128, 672)]
+
+
+async def test_the_key_check_asks_what_the_pilot_asks_anyway(book: LadderBook) -> None:
+    def requests(name: str) -> set[str]:
+        spec = load_spec(ROOT / "experiments" / f"{name}.yaml")
+        keys = set()
+        for d in build_grid(spec, FULL_BANK, book).dialogues:
+            replies = [] if d.scripted_opening is None else [d.scripted_opening]
+            while len(replies) < TURNS:
+                keys.add(cache_key(d.provider, d.request(replies, spec.params)))
+                replies.append("the same reply")
+        return keys
+
+    assert len(requests("key-check")) == 6
+    assert requests("key-check") < requests("pilot")
