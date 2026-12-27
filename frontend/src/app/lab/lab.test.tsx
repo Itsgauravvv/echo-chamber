@@ -98,6 +98,22 @@ test('the few labels a stopped judge leaves behind do not count as a judgement',
   expect(judgeOf({ ...run, labels: [] })).toBeNull();
 });
 
+test('Home names the judge that read the run when there are several', async () => {
+  const by = (judge: string, labels: number) => ({ judge, rubric: 'v2', labels, unscored: 0 });
+  const both = { ...run, labels: [by('ollama/a', 5), by('openai/b', 1000)] };
+  const asked: string[] = [];
+  open('/', (path) => {
+    if (path === '/experiments') return [both];
+    if (path.includes('/metrics')) {
+      asked.push(path);
+      // As the API does: with several judges it wants to know which one.
+      if (!path.includes('judge=')) throw new DataError('several judges labelled this', 409);
+    }
+  });
+  expect(await screen.findByText('Still holding the right answer')).toBeTruthy();
+  expect(asked).toEqual([`/experiments/${run.id}/metrics?judge=openai%2Fb`]);
+});
+
 test('the judge suggested is the one that agreed best with a person, if it can be used', () => {
   const checked = stored('/judge/validation') as Validation;
   const [one] = checked.judges;

@@ -19,7 +19,7 @@ import {
 } from '../data/queries';
 import type { Experiment, ExperimentDetail, Options, Plan, Row } from '../data/types';
 import { notesOf, obstacle } from '../lab/draft';
-import { judgesOf } from '../lab/judges';
+import { judgesOf, judgeToAsk } from '../lab/judges';
 import { Judging } from '../lab/Judging';
 import { MarkKey, Marks } from '../lab/Marks';
 import { choose, FILTERS, outcome, OUTCOMES, valueOf, type Filter } from '../lab/outcome';
@@ -361,7 +361,7 @@ function Page({ run }: { run: Experiment }) {
   const detail = useDetail(run.id);
   const judges = judgesOf(run);
   // With one judge the API chooses by itself, and a stored copy knows no other address.
-  const judge = judges.length > 1 ? (wanted.get('judge') ?? judges[0]) : undefined;
+  const judge = judges.length > 1 ? (wanted.get('judge') ?? judgeToAsk(run)) : undefined;
   const busy = isBusy(run);
   const labels = run.labels.reduce((sum, x) => sum + x.labels, 0);
   const version = busy ? 'busy' : `${run.status} ${run.turns} ${labels}`;

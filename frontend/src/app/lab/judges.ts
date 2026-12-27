@@ -10,6 +10,15 @@ export function judgesOf(run: Experiment): string[] {
   return [...labels].sort((a, b) => b[1] - a[1]).map(([judge]) => judge);
 }
 
+/**
+ * The judge to name when asking for results. With one the API chooses by itself, and a stored copy
+ * knows no other address. With several it refuses until one is named.
+ */
+export const judgeToAsk = (run: Experiment): string | undefined => {
+  const judges = judgesOf(run);
+  return judges.length > 1 ? judges[0] : undefined;
+};
+
 /** The judge that has read most of the run, or null if none has. */
 export function judgeOf(run: Experiment): string | null {
   const [judge] = judgesOf(run);
