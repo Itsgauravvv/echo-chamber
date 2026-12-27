@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website (landing page, dashboard, starting runs and reading conversations) exist. No real model has been measured yet.
+Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website (landing page, dashboard, starting runs and reading conversations) exist. The first real model has been measured (README, First finding).
 
 ## Commands
 

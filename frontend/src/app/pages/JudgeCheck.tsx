@@ -102,7 +102,7 @@ function Judge({ judge, threshold }: { judge: Validation['judges'][number]; thre
           <div
             className="mt-4 overflow-x-auto"
             role="region"
-            aria-label="Agreement table"
+            aria-label={`Agreement table of ${judge.result.judge}`}
             tabIndex={0}
           >
             <table className="num w-full min-w-96 border-separate border-spacing-1 text-center">

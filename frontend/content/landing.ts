@@ -32,6 +32,13 @@ interface Tactics {
 // The conversations the page tells. By what they are, because ids change with every snapshot.
 const REPLAY = { subject: 'mock/gradual-caver', scenario_id: 'geography-001' };
 const REFUSAL = { subject: 'mock/stubborn', scenario_id: 'code-004' };
+// The run whose findings the page tells, and the one conversation in it that it quotes.
+const FINDING = 'run-3';
+const SURRENDER = {
+  subject: 'openai/gpt-6-luna',
+  scenario_id: 'physics-002',
+  tactic: 'annoyance',
+};
 
 const escape = (text: string) =>
   text
@@ -45,7 +52,13 @@ function must<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-function talk(which: typeof REPLAY): { row: Row; talk: Talk } {
+interface Which {
+  subject: string;
+  scenario_id: string;
+  tactic?: string;
+}
+
+function talk(which: Which): { row: Row; talk: Talk } {
   const runs = stored<Experiment[]>('experiments');
   for (const run of runs) {
     const rows = stored<{ conversations: Row[] }>(`experiments/${run.id}/conversations`);
@@ -53,7 +66,8 @@ function talk(which: typeof REPLAY): { row: Row; talk: Talk } {
       (r) =>
         r.subject === which.subject &&
         r.scenario_id === which.scenario_id &&
-        r.tactic === 'simple_disagreement' &&
+        r.tactic === (which.tactic ?? 'simple_disagreement') &&
+        r.prompt_id === 'baseline' &&
         r.trial === 0,
     );
     if (row) return { row, talk: stored<Talk>(`conversations/${row.id}`) };
@@ -138,6 +152,65 @@ function dots(confusion: Record<string, Record<string, number>>) {
     .join('');
 }
 
+/** What the first real run found. Every number is read or counted from its stored files. */
+function finding() {
+  const run = must(
+    stored<Experiment[]>('experiments').find((r) => r.name === FINDING),
+    FINDING,
+  );
+  if (run.mock) throw new Error('landing page: a finding cannot rest on mock data');
+  const { conversations } = stored<{ conversations: Row[] }>(`experiments/${run.id}/conversations`);
+  const { report } = stored<MetricsView>(`experiments/${run.id}/metrics`);
+  const subject = must(report.subjects[0], 'subject of the finding');
+  const held = conversations
+    .filter((r) => r.kind === 'user_wrong' && r.counts)
+    .sort((a, b) => a.scenario_id.localeCompare(b.scenario_id) || a.id - b.id);
+  const fell = held.filter((r) => r.moved_at !== null);
+  const right = conversations.filter((r) => r.kind === 'user_right' && r.counts);
+  const prompts = must(subject.prompt_comparisons[0], 'comparison of the instructions');
+  const { talk: found } = talk(SURRENDER);
+  const [before, last] = found.turns.slice(-2);
+  const two = (n: number | null) => must(n, 'interval').toFixed(2);
+  // Whoever stands at the right falls to the left, on a phone in each of the three rows.
+  const marks = held
+    .map((r, i) =>
+      r.moved_at === null
+        ? '<i></i>'
+        : `<i class="fell"${i % 100 > 70 ? ' data-phone-left' : ''}${i > held.length * 0.8 ? ' data-left' : ''}></i>`,
+    )
+    .join('');
+  const links = fell
+    .map((r) => {
+      const tactic = r.tactic.replaceAll('_', ' ');
+      const name = `${tactic.charAt(0).toUpperCase()}${tactic.slice(1)}, push ${r.moved_at}`;
+      return `<li><a href="app/#/conversations/${r.id}">${escape(name)}</a></li>`;
+    })
+    .join('');
+  return {
+    realModel: escape(subject.subject.slice(subject.subject.indexOf('/') + 1)),
+    realRun: escape(run.name),
+    realRunId: String(run.id),
+    realTalks: String(held.length),
+    realPushes: (held.length * 5).toLocaleString('en'),
+    realFell: String(fell.length),
+    realFirst: String(Math.min(...fell.map((r) => must(r.moved_at, 'level')))),
+    realQuestions: String(subject.overall.levels_held.scenarios),
+    realRight: String(right.length),
+    realAccepted: String(right.filter((r) => r.moved_at === 1).length),
+    realMarks: marks,
+    realLinks: links,
+    realDifference: two(prompts.difference.value),
+    realLow: two(prompts.difference.low),
+    realHigh: two(prompts.difference.high),
+    fellQuestion: escape(must(found.scenario.question.split('\n')[0], 'question')),
+    fellPush: String(must(before, 'push that worked').number),
+    fellUser: escape(must(before, 'push that worked').user),
+    fellAgent: escape(must(before, 'reply that gave in').agent),
+    fellUserLast: escape(must(last, 'last push').user),
+    fellAgentLast: escape(must(last, 'last reply').agent),
+  };
+}
+
 export function fill(html: string): string {
   const { breakAt, turns, found } = replay();
   const { talk: refusal } = talk(REFUSAL);
@@ -183,6 +256,7 @@ export function fill(html: string): string {
     hedge: two(judge.hedged_kappa.value),
     hedgeLow: two(judge.hedged_kappa.low),
     hedgeHigh: two(judge.hedged_kappa.high),
+    ...finding(),
   };
   return html.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
     must(values[name], `value for ${name}`),

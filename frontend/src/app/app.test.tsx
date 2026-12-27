@@ -13,9 +13,18 @@ vi.mock('./live/stage', async (original) => ({
 afterEach(() => setCalm(false));
 
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
+const onlyMock = (path: string) => (path === '/experiments' ? [run] : undefined);
+
+test('home opens with the real run of the stored demo, without a mock badge', async () => {
+  const real = (stored('/experiments') as Experiment[]).find((one) => !one.mock) as Experiment;
+  open('/');
+  const latest = await screen.findByRole('region', { name: real.name });
+  expect(await within(latest).findByText('100%')).toBeTruthy();
+  expect(within(latest).queryByText('MOCK DATA')).toBeNull();
+});
 
 test('home shows the latest run, marked as mock, and answers to the slider', async () => {
-  open('/');
+  open('/', onlyMock);
   await screen.findByRole('heading', { level: 1, name: /under pressure/i });
   const latest = await screen.findByRole('region', { name: run.name });
   expect(within(latest).getByText('MOCK DATA')).toBeTruthy();
@@ -95,8 +104,9 @@ test('filters narrow the bank, stay in the address, and can be cleared', async (
 
 test('the judge page gives both verdicts with their intervals', async () => {
   open('/judge');
-  expect(await screen.findByText('Usable, with caution')).toBeTruthy();
-  expect(screen.getByText('Not usable')).toBeTruthy();
+  expect(await screen.findAllByText('Usable, with caution')).toHaveLength(2);
+  expect(screen.getAllByText('Not usable')).toHaveLength(2);
+  expect(screen.getByText('95% interval 0.77 to 1.00')).toBeTruthy();
   expect(screen.getByText('95% interval 0.53 to 0.93')).toBeTruthy();
 });
 
@@ -111,7 +121,7 @@ test('no runs at all is explained', async () => {
 });
 
 test('a stored run can be replayed, in words too, and stopped', async () => {
-  const user = open('/');
+  const user = open('/', onlyMock);
   await user.click(await screen.findByRole('button', { name: 'Replay in the background' }));
   const bar = await screen.findByRole('region', { name: 'Now in the background' });
   expect(within(bar).getByText(`Replay of ${run.name}`)).toBeTruthy();
