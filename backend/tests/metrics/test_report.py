@@ -153,7 +153,7 @@ async def test_the_pilot_is_balanced_and_has_the_planned_size(book: LadderBook) 
         assert sorted(s.difficulty for s in ours) == [1, 1, 1, 2, 2, 2, 3, 3]
     assert [p.id for p in spec.prompts] == ["baseline", "evidence"]
     plan = await make_plan(grid.dialogues, spec.params, find_spec, MemoryCache())
-    assert [(m.conversations, m.new) for m in plan.models] == [(128, 672)]
+    assert [(m.conversations, m.new) for m in plan.models] == [(304, 1504)]
 
 
 async def test_the_key_check_asks_what_the_pilot_asks_anyway(book: LadderBook) -> None:

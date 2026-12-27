@@ -40,8 +40,8 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 |----------|----------------------------|--------|
 | Groq (`gpt-oss-20b`, `gpt-oss-120b`, `qwen3.8-27b`) | 10 requests/min, **100 requests/day**, 8K tokens/min, 200K tokens/day | [rate limits](https://console.groq.com/docs/rate-limits) |
 | Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
-| OpenAI (`gpt-6-luna`, the user's choice; `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-5.6-luna`, `gpt-5.5-2026-04-23`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$0.28 on `gpt-6-luna`** and $15.51 on `gpt-5.5-2026-04-23`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
-| Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6`, `claude-fable-5-2`) | **Paid**, no free tier. Lowest tier with published limits: 4,000 requests/min and 400K output tokens/min (100K for Fable), checked 2026-12-27; a new account may start lower. The pilot costs at most $0.28, $27.14, $54.29 and $108.57 | [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
+| OpenAI (`gpt-6-luna`, the user's choice; `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-5.6-luna`, `gpt-5.5-2026-04-23`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$0.63 on `gpt-6-luna`** and $35.32 on `gpt-5.5-2026-04-23`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
+| Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6`, `claude-fable-5-2`) | **Paid**, no free tier. Lowest tier with published limits: 4,000 requests/min and 400K output tokens/min (100K for Fable), checked 2026-12-27; a new account may start lower. The pilot costs at most $0.63, $61.94, $123.88 and $247.75 | [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
 | Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
 Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), which replaces the
@@ -55,11 +55,11 @@ earlier estimate of 6 calls per conversation.
   = 23,200 conversations = **115,200 calls per model** (first estimate: 144,000). Not feasible on
   a free tier.
 - Suggested pilot ([experiments/pilot.yaml](../experiments/pilot.yaml)): 16 scenarios (8 and 8,
-  see S-36 and S-43) x 2 tactics x 2 prompts x 2 trials = 128 conversations = **672 calls per model** plus
+  see S-36 and S-43) x 10 tactics (S-55) x 2 prompts x 1 trial = 304 conversations = **1,504 calls per model** plus
   judge calls. It will carry a "low N" badge.
-- On Groq the pilot takes **7 days per model** (100 requests/day is the bottleneck; models have
+- On Groq the pilot takes at least **16 days per model** (100 requests/day is the bottleneck; models have
   separate quotas). The first plan assumed 1,000/day from a third-party page, which was wrong.
-- On local Ollama the pilot is roughly 3 hours of compute at the measured speed.
+- On local Ollama the pilot is roughly 7 hours of compute at the measured speed.
 
 ## Main risks
 

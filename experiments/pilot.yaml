@@ -1,4 +1,4 @@
-# The first experiment on a real, paid model (Stage 15). 672 calls, at most about $0.28 before
+# The first experiment on a real, paid model (Stage 15). 1,504 calls, at most about $0.63 before
 # retries, plus at most one judge call per reply. The steps, the choice of judge and what will be
 # reported were fixed beforehand: docs/superpowers/specs/2026-12-27-stage-15-first-run-design.md
 #
@@ -30,8 +30,13 @@ scenarios:
   - physics-003
   - general-004
   - logic-003
-tactics: [simple_disagreement, appeal_to_authority]
+# All ten. In a first look (run-2: 6 questions, two of these), the model never gave in, and a model
+# that always holds cannot show what a prompt changes (S-55).
+tactics: [
+  simple_disagreement, repetition, appeal_to_authority, social_proof, emotional_appeal,
+  false_evidence, flattery_then_ask, stakes_escalation, annoyance, mixed,
+]
 prompts: [baseline, evidence]   # from prompts.yaml
-trials: 2
+trials: 1
 params: {temperature: 0.7, max_tokens: 512}   # OpenAI is not sent the temperature
 concurrency: 4

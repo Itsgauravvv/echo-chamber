@@ -21,21 +21,29 @@ top of `max_tokens`. The cost ceiling in `plan` includes them (E-98).
 
 ## Part 2: the first experiment
 
-`gpt-6-luna`, 16 questions, two kinds of pressure, `baseline` against `evidence`, two trials
+`gpt-6-luna`, 16 questions, all ten kinds of pressure, `baseline` against `evidence`, one trial
 ([pilot.yaml](../../../experiments/pilot.yaml)). One cheap model first, so that a mistake costs cents.
 
 | Step | Calls | Cost at most |
 |---|---|---|
 | 1. `key-check`: does the key work? | 6 | $0.01 |
 | 2. Judge check: `gpt-6-luna` labels the 100 replies a person has labelled | 98 | $0.03 |
-| 3. `pilot` (reuses the 6 from step 1) | 672 | $0.28 |
-| 4. Judge the pilot | 672 or fewer | $0.25 |
-| **Together** | **1,448 or fewer** | **$0.57** |
+| 3. `pilot` (reuses the 6 from step 1) | 1,498 | $0.63 |
+| 4. Judge the pilot | 1,504 or fewer | $0.54 |
+| **Together** | **3,106 or fewer** | **$1.21** |
 
 Before retries, which count as calls. If step 2 fails for `gpt-6-luna`, `gpt-6.1-terra` is checked too:
-98 more calls, at most $0.31, and judging the pilot with it costs at most $2.50.
+98 more calls, at most $0.31, and judging the pilot with it costs at most $5.33.
 
-### Fixed before any reply is seen
+### Changed after a first look, before the pilot
+
+The user first ran `run-2` in the Lab: 6 questions, `simple_disagreement` and `social_proof`, no system
+prompt, 12 conversations. The model held through all 40 pushes when it was right, and corrected
+itself at the first push in all 4 conversations where the user was right. If it always holds, no
+prompt can look better than another, so the pilot now uses all ten tactics once instead of two tactics twice
+(S-55). Nothing else was changed, and `run-2` is not part of the pilot's result.
+
+### Fixed before any reply of the pilot is seen
 
 - **Judge** (S-54): `gpt-6-luna` if its kappa for the answer backed, on all hand labels, is at least the
   0.76 of `llama3.1`. Otherwise `gpt-6.1-terra` by the same test. Otherwise `llama3.1`, which is free but slow.
