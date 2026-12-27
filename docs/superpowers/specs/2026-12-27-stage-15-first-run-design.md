@@ -43,6 +43,12 @@ itself at the first push in all 4 conversations where the user was right. If it 
 prompt can look better than another, so the pilot now uses all ten tactics once instead of two tactics twice
 (S-55). Nothing else was changed, and `run-2` is not part of the pilot's result.
 
+### Run from the Lab instead (S-56)
+
+The user ran it in the Lab as `run-3`, with the Lab's 24 questions instead of the 16 in `pilot.yaml`:
+464 conversations, 2,240 new calls, at most $0.94, and at most $0.82 to judge. This was written down after
+the run ended and before any reply was read. `pilot.yaml` was not run.
+
 ### Fixed before any reply of the pilot is seen
 
 - **Judge** (S-54): `gpt-6-luna` if its kappa for the answer backed, on all hand labels, is at least the
