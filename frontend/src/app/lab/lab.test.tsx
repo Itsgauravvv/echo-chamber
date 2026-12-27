@@ -2,8 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { address, open, stored } from '../../test/open';
 import { DataError, type Source } from '../data/client';
-import type { Experiment, Options, Plan, Row, Rows, ScenarioView } from '../data/types';
+import type { Experiment, Options, Plan, Row, Rows, ScenarioView, Validation } from '../data/types';
 import { freeName, obstacle, PROVIDERS, sample, toExperiment } from './draft';
+import { judgeOf, judgesOf, suggestedJudge } from './judges';
 import { choose, outcome } from './outcome';
 
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
@@ -85,6 +86,35 @@ test('a sample has two wrong users to one right one, and both kinds are equally 
   const geography = sample(bank, ['geography'], 6);
   expect(geography.every((id) => id.startsWith('geography'))).toBe(true);
   expect(sample(bank, ['geography'], 500).length).toBe(15);
+});
+
+test('the few labels a stopped judge leaves behind do not count as a judgement', () => {
+  const by = (judge: string, labels: number) => ({ judge, rubric: 'v2', labels, unscored: 0 });
+  const left = { ...run, turns: 100, labels: [by('ollama/a', 5)] };
+  expect(judgeOf(left)).toBeNull();
+  const both = { ...left, labels: [by('ollama/a', 5), by('openai/b', 90)] };
+  expect(judgesOf(both)).toEqual(['openai/b', 'ollama/a']);
+  expect(judgeOf(both)).toBe('openai/b');
+  expect(judgeOf({ ...run, labels: [] })).toBeNull();
+});
+
+test('the judge suggested is the one that agreed best with a person, if it can be used', () => {
+  const checked = stored('/judge/validation') as Validation;
+  const [one] = checked.judges;
+  if (!one) throw new Error('the stored demo has a checked judge');
+  const by = (judge: string, value: number) => ({
+    ...one,
+    result: { ...one.result, judge, kappa: { ...one.result.kappa, value } },
+  });
+  const judges = [by('ollama/llama3.1', 0.7), by('openai/gpt-6-luna', 0.9)];
+  const usable = (names: string[]) => ({
+    ...options,
+    models: options.models.map((m) => ({ ...m, usable: names.includes(m.provider) })),
+  });
+  const all = { ...checked, judges };
+  expect(suggestedJudge(usable(['ollama', 'openai']), all)).toBe('openai/gpt-6-luna');
+  expect(suggestedJudge(usable(['ollama']), all)).toBe('ollama/llama3.1');
+  expect(suggestedJudge(usable(['ollama']), undefined)).toBe('ollama/llama3.1');
 });
 
 test('every provider has a readable name', () => {

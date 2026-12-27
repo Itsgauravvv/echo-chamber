@@ -24,6 +24,7 @@ import {
   useSource,
 } from '../data/queries';
 import type { Experiment, Label, Row, Rows, Talk } from '../data/types';
+import { judgeOf } from '../lab/judges';
 import { Judging } from '../lab/Judging';
 import { outcome, side } from '../lab/outcome';
 import { drawCrown, seatAt, type Crown } from './crown';
@@ -236,7 +237,7 @@ function Inside(props: {
   const detail = useDetail(run.id);
   const ask = useAsk();
   const [part, setPart] = useState(visit.part);
-  const [judge, setJudge] = useState<string | null>(visit.judge ?? first.judge);
+  const [judge, setJudge] = useState<string | null>(visit.judge ?? judgeOf(run));
   const [size, setSize] = useState(0); // counts changes of the window
   const [moment, setMoment] = useState<Moment | null>(null);
   const [pressure, setPressure] = useState(0);
@@ -580,7 +581,7 @@ function Inside(props: {
   const showing = moment && (!over || tuned >= 0) ? moment : null;
   const subject =
     part === 'judge' ? (judge ?? '') : (moment?.talk.subject ?? run.subjects[0]?.name);
-  const judgedBefore = first.judge !== null; // when the visitor came in
+  const judgedBefore = judgeOf(run);
   const working = !over && source.post && run.job?.active;
   const { centre, orb, outer, wide } = space;
   const place = {
@@ -620,7 +621,7 @@ function Inside(props: {
           />
         )}
         {judgedBefore && (
-          <button className="control solid" onClick={() => toJudgement(first.judge)}>
+          <button className="control solid" onClick={() => toJudgement(judgedBefore)}>
             <Scale size={16} aria-hidden="true" /> Show the judgement
           </button>
         )}

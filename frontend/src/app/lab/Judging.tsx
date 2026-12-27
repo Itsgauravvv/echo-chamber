@@ -1,9 +1,10 @@
 import { Scale } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { plural } from '../data/format';
-import { useAsk, useJudgePlan } from '../data/queries';
+import { useAsk, useJudgePlan, useValidation } from '../data/queries';
 import type { Experiment, Options } from '../data/types';
 import { notesOf, obstacle, subjectOf } from './draft';
+import { judgeOf, suggestedJudge } from './judges';
 import { Problem } from './parts';
 import { Permit, type RealCalls } from './Permit';
 
@@ -19,9 +20,11 @@ export function Judging(props: {
 
   const onlyMock = run.subjects.every((s) => s.mock);
   const real = options.models.filter((m) => !m.mock).map(subjectOf);
-  const before = run.labels[0]?.judge;
-  const usual = real.find((name) => name.startsWith('ollama/')) ?? real[0] ?? '';
-  const [judge, setJudge] = useState(onlyMock ? options.mock_judge : (before ?? usual));
+  const before = judgeOf(run);
+  const checked = useValidation();
+  const [picked, setPicked] = useState<string | null>(null);
+  const judge =
+    picked ?? (onlyMock ? options.mock_judge : (before ?? suggestedJudge(options, checked.data)));
   const [permit, setPermit] = useState<RealCalls | null>(null);
   const plan = useJudgePlan(run.id, judge, version);
   const ask = useAsk();
@@ -54,7 +57,7 @@ export function Judging(props: {
           <span className="text-sm text-ink-2">Judge</span>
           <select
             value={judge}
-            onChange={(event) => setJudge(event.target.value)}
+            onChange={(event) => setPicked(event.target.value)}
             className="control max-w-full justify-start"
           >
             {[...new Set([...(before ? [before] : []), ...real])].map((name) => (
