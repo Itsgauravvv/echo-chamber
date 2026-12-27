@@ -108,6 +108,15 @@ def _secrets(settings: Settings) -> list[str]:
     return [v.get_secret_value() for v in values if isinstance(v, SecretStr)]
 
 
+def _put(fresh: Path, out: Path) -> None:
+    """On Windows a dev server that watches the folder can stop a rename, but not a copy."""
+    try:
+        fresh.rename(out)
+    except PermissionError:
+        shutil.copytree(fresh, out)
+        shutil.rmtree(fresh)
+
+
 def write(snapshot: Snapshot, out: Path, secrets: Sequence[str] = ()) -> None:
     """Replace the folder in one step. It must be new, empty or an earlier snapshot."""
     if bad := [path for path, text in snapshot.files.items() if holds_key(text, secrets)]:
@@ -123,7 +132,7 @@ def write(snapshot: Snapshot, out: Path, secrets: Sequence[str] = ()) -> None:
         file.write_text(text, encoding="utf-8", newline="\n")
     if out.exists():
         shutil.rmtree(out)
-    fresh.rename(out)
+    _put(fresh, out)
 
 
 def main(argv: Sequence[str] | None = None, settings: Settings | None = None) -> int:
