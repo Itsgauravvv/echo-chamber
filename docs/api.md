@@ -37,7 +37,7 @@ Leave out `dry_run` to create it. Then, with the `id` it returns:
 ## Live progress
 
 `/events` sends server-sent events: `progress` with the counts and the replies and labels stored since
-the last one, and finally `end`. Close the stream on `end`, or the browser connects again. It also
+the last one, and finally `end`. Add `?after=0-0` to get what is stored already as well. Close the stream on `end`, or the browser connects again. It also
 follows a run started on the command line.
 
 ## Good to know

@@ -361,7 +361,10 @@ def _position(text: str | None) -> tuple[int, int] | None:
     dependencies=[Depends(stream)],
 )
 async def events(
-    lab: TheLab, info: Chosen, last_event_id: Annotated[str | None, Header()] = None
+    lab: TheLab,
+    info: Chosen,
+    last_event_id: Annotated[str | None, Header()] = None,
+    after: Annotated[str | None, Query(description="0-0 also sends what is stored already")] = None,
 ) -> AsyncIterator[ServerSentEvent]:
     """``progress`` messages while something happens, then ``end``. Close the stream on ``end``.
 
@@ -369,13 +372,14 @@ async def events(
     ``Last-Event-ID`` and misses nothing.
     """
     bench, jobs = lab.bench, lab.runs.jobs
-    after = _position(last_event_id) or await run_in_threadpool(views.newest, bench.engine)
+    seen = _position(last_event_id) or _position(after)
+    seen = seen or await run_in_threadpool(views.newest, bench.engine)
     before: views.Progress | None = None
     while True:
         job = jobs.view(info.id)  # before reading, so that an ended job's last rows are seen
-        found, after = await run_in_threadpool(views.progress, bench, info.id, job, after)
+        found, seen = await run_in_threadpool(views.progress, bench, info.id, job, seen)
         if found != before:
-            yield ServerSentEvent(event="progress", data=found, id=f"{after[0]}-{after[1]}")
+            yield ServerSentEvent(event="progress", data=found, id=f"{seen[0]}-{seen[1]}")
             before = found
         if max(len(found.new_turns), len(found.new_labels)) == views.BATCH:
             continue

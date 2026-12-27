@@ -153,6 +153,7 @@ class NewTurn(View):
 
 
 class NewLabel(NewTurn):
+    judge: str
     backs: str | None
 
 
@@ -434,7 +435,9 @@ def progress(
         job=job,
         new_turns=[NewTurn(conversation_id=t.conversation_id, number=t.number) for _, t in turns],
         new_labels=[
-            NewLabel(conversation_id=x.conversation_id, number=x.number, backs=x.backs)
+            NewLabel(
+                conversation_id=x.conversation_id, number=x.number, judge=x.judge, backs=x.backs
+            )
             for _, x in labels
         ],
     )
