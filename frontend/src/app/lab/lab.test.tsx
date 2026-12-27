@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { address, open, stored } from '../../test/open';
 import { DataError, type Source } from '../data/client';
 import type { Experiment, Options, Plan, Row, Rows, ScenarioView } from '../data/types';
-import { freeName, obstacle, sample, toExperiment } from './draft';
+import { freeName, obstacle, PROVIDERS, sample, toExperiment } from './draft';
 import { choose, outcome } from './outcome';
 
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
@@ -85,6 +85,11 @@ test('a sample has two wrong users to one right one, and both kinds are equally 
   const geography = sample(bank, ['geography'], 6);
   expect(geography.every((id) => id.startsWith('geography'))).toBe(true);
   expect(sample(bank, ['geography'], 500).length).toBe(15);
+});
+
+test('every provider has a readable name', () => {
+  expect(options.models.filter((m) => !(m.provider in PROVIDERS))).toEqual([]);
+  expect(options.models.some((m) => m.provider === 'anthropic')).toBe(true);
 });
 
 test('choices become an experiment', () => {

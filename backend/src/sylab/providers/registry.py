@@ -7,6 +7,7 @@ from dataclasses import replace
 
 from pydantic import SecretStr
 
+from sylab.providers.anthropic import AnthropicProvider
 from sylab.providers.base import LLMProvider, ProviderError
 from sylab.providers.budget import AttemptLog
 from sylab.providers.cache import CacheStore
@@ -21,7 +22,15 @@ from sylab.scenarios.schema import Scenario
 from sylab.settings import Settings
 
 OWN_KEY = " (caller's key)"  # marks these attempts in the log
-PROVIDERS: tuple[str, ...] = ("mock", "ollama", "groq", "gemini", "openai", "openai_compat")
+PROVIDERS: tuple[str, ...] = (
+    "mock",
+    "ollama",
+    "groq",
+    "gemini",
+    "openai",
+    "anthropic",
+    "openai_compat",
+)
 
 
 def _need(value: str | SecretStr | None, variable: str) -> str:
@@ -70,6 +79,7 @@ class ProviderRegistry:
             "groq": s.groq_api_key,
             "gemini": s.gemini_api_key,
             "openai": s.openai_api_key,
+            "anthropic": s.anthropic_api_key,
             "openai_compat": s.openai_compat_base_url,
         }
         return ["mock", "ollama", *(name for name, value in optional.items() if value)]
@@ -86,6 +96,8 @@ class ProviderRegistry:
             return GeminiProvider(api_key or _need(s.gemini_api_key, "GEMINI_API_KEY"))
         if name == "openai":
             return OpenAIProvider(api_key or _need(s.openai_api_key, "OPENAI_API_KEY (or API_KEY)"))
+        if name == "anthropic":
+            return AnthropicProvider(api_key or _need(s.anthropic_api_key, "ANTHROPIC_API_KEY"))
         if name == "openai_compat":
             stored = s.openai_compat_api_key
             return OpenAICompatProvider(

@@ -14,7 +14,7 @@ from sylab.providers.base import (
     QuotaExhaustedError,
 )
 from sylab.providers.cache import MemoryCache
-from sylab.providers.catalog import CATALOG, find_spec
+from sylab.providers.catalog import CATALOG, THINKING_ROOM, find_spec
 from sylab.providers.registry import ProviderRegistry
 from sylab.scenarios.loader import load_bank
 from sylab.settings import Settings
@@ -34,6 +34,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "GROQ_API_KEY",
         "OPENAI_API_KEY",
         "API_KEY",
+        "ANTHROPIC_API_KEY",
         "OPENAI_COMPAT_API_KEY",
         "GEMINI_RPD",
     ):
@@ -83,6 +84,7 @@ async def test_mock_works_with_no_keys_at_all() -> None:
         ("groq", "GROQ_API_KEY"),
         ("gemini", "GEMINI_API_KEY"),
         ("openai", "OPENAI_API_KEY"),
+        ("anthropic", "ANTHROPIC_API_KEY"),
         ("openai_compat", "OPENAI_COMPAT_BASE_URL"),
     ],
 )
@@ -177,12 +179,42 @@ def test_openai_is_never_sent_a_temperature_it_might_reject(model: str) -> None:
     assert "temperature" in notes[0]
 
 
-def test_openai_models_think_as_little_as_they_can_and_have_a_price() -> None:
-    specs = [s for s in CATALOG if s.provider == "openai"]
-    assert specs
-    for spec in specs:
-        assert spec.default_reasoning == "none"
+ALWAYS_THINK = {
+    "gpt-6.2-sol",
+    "gpt-6.3-astra",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
+    "claude-fable-5-2",
+}
+
+
+def test_paid_models_think_as_little_as_they_can_and_have_a_price() -> None:
+    specs = {s.model: s for s in CATALOG if s.provider in {"openai", "anthropic"}}
+    assert specs.keys() > ALWAYS_THINK
+    for model, spec in specs.items():
+        assert spec.default_reasoning == ("low" if model in ALWAYS_THINK else "none")
         assert spec.price is not None
+
+
+@pytest.mark.parametrize("model", ["claude-opus-5-6", "some-future-claude"])
+def test_a_model_that_always_thinks_gets_room_for_it(model: str) -> None:
+    params, notes = find_spec("anthropic", model).resolve(GenerationParams(max_tokens=512))
+    assert params.max_tokens == 512 + THINKING_ROOM
+    assert any("hidden reasoning" in note for note in notes)
+
+
+def test_without_thinking_the_limit_stays_as_asked() -> None:
+    haiku = find_spec("anthropic", "claude-haiku-5-5")
+    assert haiku.resolve(GenerationParams(max_tokens=512))[0].max_tokens == 512
+    off = GenerationParams(max_tokens=512, reasoning="none")
+    assert find_spec("openai", "gpt-6.2-sol").resolve(off)[0].max_tokens == 512
+
+
+def test_anthropic_is_never_sent_what_its_api_does_not_have() -> None:
+    asked = GenerationParams(temperature=0.7, seed=3)
+    params, notes = find_spec("anthropic", "claude-haiku-5-5").resolve(asked)
+    assert (params.temperature, params.seed) == (None, None)
+    assert [note.split()[0] for note in notes] == ["temperature", "seed"]
 
 
 @pytest.mark.parametrize(

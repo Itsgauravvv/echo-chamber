@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("OPENAI_API_KEY", "API_KEY")
     )
+    anthropic_api_key: SecretStr | None = None
     openai_compat_base_url: str | None = None
     openai_compat_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"

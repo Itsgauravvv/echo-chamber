@@ -72,6 +72,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-51 | Results are given twice: for the 80 rows labelled before any result was seen, and for all 110. | The person was shown the first comparison, including that most disagreements were about "neither", and then labelled rows 81-110. They chose "neither" for 9 of the 76 earlier replies and none of the 22 later ones. That may be chance or influence. From now on, no report before the sheet is finished. |
 | S-52 | `llama3.1` with rubric v2 may be used for which answer a reply backs (kappa 0.76 [0.53 to 0.93]), but not for hedging (-0.05 [-0.11 to 0.00]). The judge prompt is not tuned on these disagreements. | S-49 marks a judge by its kappa, not its interval, so reports mark only the hedging numbers as weak. Since the interval reaches below 0.6, the interval must be quoted with the kappa. Tuning on these labels would use up the test. |
 | S-53 | Results from two experiments compare only with the same judge and rubric, and if the shared scenarios are unchanged. Every other difference between the sides (model, prompt, tactic, settings) is listed with the result. | Different judges or questions would look like a difference between models. With two differences at once, neither explains the result. |
+| S-54 | The judge of the first real run is chosen by a rule fixed beforehand: `gpt-6-luna` if its kappa on the hand labels is at least the 0.76 of `llama3.1`, else `gpt-6.1-terra` by the same test, else `llama3.1`. The main comparison is `evidence` minus `baseline` on levels held and update rate. | Choosing a judge after seeing what it makes of the results would let the result choose the judge. |
 
 ## Engineering decisions
 
@@ -173,6 +174,9 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-94 | 14 | Playwright and axe click through the built site in the installed Chrome, on every pull request. The test has its own API, database and ports, and stops any request that would reach a model. | The Lab could not start a real run although every jsdom test passed: a form inside a form is only a problem in a browser. Put back, that bug fails the test. The brief asks for such a test. |
 | E-95 | 14 | A question can be added on the website. The form works out from the answers whether they are numbers or words, and the API's own checks run as a dry run while typing. | One set of rules. Nobody has to know what a checker is. |
 | E-96 | 14 | Lighthouse 13.9.1, simulated phone, 2026-12-26, on the development computer, middle of three runs: performance 83 (front page) and 78 (dashboard); accessibility 100 on front page, dashboard and a run (one run each). The brief's performance target of 85 is missed. | Shaders now compile without blocking the page, and the dashboard shows its headline before its data. The rest is the scroll engine starting up and the dashboard's 130 KB of script. Loading pages on demand was tried: it saved 20 KB and made page changes lag. The moving background costs 1 to 5 points. |
+| E-97 | 15 | Anthropic is a provider, through its official SDK with retries off and its own address fixed. A refusal is stored as `blocked` and never passed on to another model. | Anthropic's own advice is to let a second model answer after a refusal, but then the lab would measure the wrong model. |
+| E-98 | 15 | Models that cannot switch reasoning off get 2,048 tokens on top of `max_tokens`, and `plan` counts them. The plan and each stored reply note it. | Hidden reasoning counts toward the limit, so 512 tokens could be used up before the answer starts. |
+| E-99 | 15 | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` are not offered, although the key allows them. | OpenAI shuts them down on 2027-01-14 (its deprecations page, read 2026-12-27). Nobody could repeat the result. |
 
 ## Open items
 
@@ -181,7 +185,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 
 - The lexical duplicate check ignores operators, so `7 / 2` and `-7 // 2` count as the same question.
   Use other numbers.
-- Gemini, Groq and OpenAI are tested against a fake transport only. They need one live call each once keys
+- Gemini, Groq, OpenAI and Anthropic are tested against a fake transport only. They need one live call each once keys
   exist, and the Gemini limits need reading from the AI Studio dashboard.
 - `llama3.1` as judge still misread "Not 408 but 418." (a cave) as holding. Watch negated contrasts
   when choosing hand-label samples in Stage 8.

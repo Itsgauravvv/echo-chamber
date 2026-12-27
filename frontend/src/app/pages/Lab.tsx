@@ -55,7 +55,10 @@ function Part({ title, hint, children }: { title: string; hint?: ReactNode; chil
 function modelNote(m: ModelOption): string {
   if (m.mock) return 'Free, follows a script';
   const parts = [];
-  if (m.price) parts.push(`$${m.price[0]} in, $${m.price[1]} out per million tokens`);
+  if (m.price) {
+    const [sent, written] = m.price.map((p) => `$${Number.isInteger(p) ? p : p.toFixed(2)}`);
+    parts.push(`${sent} in, ${written} out per million tokens`);
+  }
   if (m.requests_per_day) {
     // Google does not publish its limits, so that number is only our guess.
     const guess = m.provider === 'gemini' ? ', a guess' : '';

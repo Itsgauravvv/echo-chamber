@@ -70,16 +70,27 @@ def chosen(experiment_id: Id, lab: TheLab) -> ExperimentInfo:
 Chosen = Annotated[ExperimentInfo, Depends(chosen)]
 
 
-KEY_HEADERS = {"groq": "X-Groq-Key", "gemini": "X-Gemini-Key", "openai": "X-OpenAI-Key"}
+KEY_HEADERS = {
+    "groq": "X-Groq-Key",
+    "gemini": "X-Gemini-Key",
+    "openai": "X-OpenAI-Key",
+    "anthropic": "X-Anthropic-Key",
+}
 
 
 def callers_keys(
     x_groq_key: Annotated[SecretStr | None, Header()] = None,
     x_gemini_key: Annotated[SecretStr | None, Header()] = None,
     x_openai_key: Annotated[SecretStr | None, Header()] = None,
+    x_anthropic_key: Annotated[SecretStr | None, Header()] = None,
 ) -> dict[str, SecretStr]:
     """Your own key, for this one request's work. It is kept in memory only."""
-    sent = {"groq": x_groq_key, "gemini": x_gemini_key, "openai": x_openai_key}
+    sent = {
+        "groq": x_groq_key,
+        "gemini": x_gemini_key,
+        "openai": x_openai_key,
+        "anthropic": x_anthropic_key,
+    }
     found = {provider: key for provider, key in sent.items() if key}
     for provider, key in found.items():
         if not KEY.fullmatch(key.get_secret_value()):

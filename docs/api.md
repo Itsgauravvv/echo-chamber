@@ -31,8 +31,8 @@ Leave out `dry_run` to create it. Then, with the `id` it returns:
 
 - Starting or judging with a real model is refused without `max_calls`, and stops there. Retries
   count. `MAX_CALLS_PER_EXPERIMENT` in `.env` applies as well, unless your own key pays for every call.
-- Your own key goes in `X-Groq-Key`, `X-Gemini-Key` or `X-OpenAI-Key`. It is kept in memory for that
-  one run, so send it again to resume.
+- Your own key goes in `X-Groq-Key`, `X-Gemini-Key`, `X-OpenAI-Key` or `X-Anthropic-Key`. It is kept in
+  memory for that one run, so send it again to resume.
 
 ## Live progress
 

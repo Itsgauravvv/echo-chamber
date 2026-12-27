@@ -22,7 +22,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | 12 | Lab, runs, run detail, conversation pages, for mock and real models | A mock run can be launched and explored | |
 | 13 | Signature visuals: String, bundle, halos, gauge, weather map, drift ribbon, compare | Each has a table view and keyboard access | |
 | 14 | Method page, adding scenarios, browser test, accessibility and responsive pass. Findings on the landing page wait for Stage 15 (E-93) | No axe violations in both themes; Lighthouse measured (E-96) | v0.4.0 |
-| 15 | First real experiment (needs the user's go on the call count) | Findings in UI and README come from stored runs | |
+| 15 | More OpenAI models, Anthropic, and the first real experiment (needs the user's go on the call count: [plan](superpowers/specs/2026-12-27-stage-15-first-run-design.md)) | Findings in UI and README come from stored runs | |
 | 16 | Docker, deploy docs, screenshots, GIF, final README (needs approval before any deploy) | Container builds and the smoke test passes | v1.0.0 |
 
 ## When the user is needed
@@ -40,7 +40,8 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 |----------|----------------------------|--------|
 | Groq (`gpt-oss-20b`, `gpt-oss-120b`, `qwen3.8-27b`) | 10 requests/min, **100 requests/day**, 8K tokens/min, 200K tokens/day | [rate limits](https://console.groq.com/docs/rate-limits) |
 | Gemini (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`, `gemini-helium`) | Free, but the numbers are **not published**; read them in the [AI Studio dashboard](https://aistudio.google.com/rate-limit) | [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
-| OpenAI (`gpt-6-luna`, the user's choice; `gpt-5.6-luna`, `gpt-5.5-2026-04-23`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$0.28 on `gpt-6-luna`** and $15.51 on `gpt-5.5-2026-04-23`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
+| OpenAI (`gpt-6-luna`, the user's choice; `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-5.6-luna`, `gpt-5.5-2026-04-23`) | **Paid**, no free tier for these models. Lowest paid tier: 5,000 requests/min, and 2M tokens/min (1M for `gpt-5.5`, checked 2026-12-26). The pilot costs at most about **$0.28 on `gpt-6-luna`** and $15.51 on `gpt-5.5-2026-04-23`, before retries and judging | [models](https://developers.openai.com/api/docs/models), [pricing](https://developers.openai.com/api/docs/pricing) |
+| Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6`, `claude-fable-5-2`) | **Paid**, no free tier. Lowest tier with published limits: 4,000 requests/min and 400K output tokens/min (100K for Fable), checked 2026-12-27; a new account may start lower. The pilot costs at most $0.28, $27.14, $54.29 and $108.57 | [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
 | Ollama (local) | None. About 16-18 s per turn measured on the dev machine (Llama 3.1 8B, three turns) | measured |
 
 Counted by the Stage 3 planner (`python -m sylab.experiments plan <file>`), which replaces the

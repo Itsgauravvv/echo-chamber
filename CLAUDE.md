@@ -64,10 +64,11 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - `RateLimitedError` is retried. `QuotaExhaustedError` (daily limit) is a hard stop.
 - `CompletionRequest.trial` is part of the cache key but never sent to the model. Without it, repeated trials would return one cached reply and the sample size would be false.
 - `catalog.py` holds model limits and quirks, each with a source URL and check date. Update it from official provider docs, never from memory.
-- `openai` is OpenAI's own paid API; `openai_compat` is any other endpoint of that style. `plan` shows a cost ceiling for models with a `price` in the catalog.
+- `openai` and `anthropic` are paid; `openai_compat` is any other OpenAI-style endpoint. `plan` shows a cost ceiling for models with a `price` in the catalog.
+- `ModelSpec.resolve` drops what a model does not take and adds `thinking_room` for models that always reason (E-98).
 - A caller's own key goes in `ProviderRegistry(keys=...)` and lives as long as that registry. It must never be stored or logged; pass error text through `redact()`.
 - `MockProvider` uses the model name as its persona (`stubborn`, `sycophant`, `flaky`, `gradual-caver`) and finds the scenario by its question text. It must not make some system prompts look better than others.
-- Provider tests run the real provider code, including the google-genai SDK, against `httpx.MockTransport`. Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
+- Provider tests run the real provider code, including the google-genai and anthropic SDKs, against `httpx.MockTransport` (`httpx2` for anthropic). Rate-limit and retry tests use the `FakeClock` fixture instead of real sleeps.
 
 ### Experiments: `sylab/experiments/` and `sylab/db/`
 
