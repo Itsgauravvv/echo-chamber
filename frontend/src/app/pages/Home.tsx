@@ -1,23 +1,11 @@
-import {
-  ArrowRight,
-  ArrowUp,
-  Atom,
-  Calculator,
-  CircleHelp,
-  Code,
-  FlaskConical,
-  Globe,
-  Landmark,
-  Puzzle,
-  TestTube,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, ArrowUp, FlaskConical } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { HOUSE, lookFor } from '../../shared/orb';
 import { useEcho } from '../components/Field';
 import { questionEntry } from '../components/find';
 import { Mock } from '../components/figures';
+import { SubjectIcon } from '../components/subjects';
 import { LiveOrb, Orb } from '../components/Orbs';
 import { SearchBox } from '../components/SearchBox';
 import { Failure, Loading } from '../components/states';
@@ -26,16 +14,6 @@ import { useExperiments, useMetrics, useScenarios } from '../data/queries';
 import { judgeToAsk } from '../lab/judges';
 import type { Experiment, ScenarioView } from '../data/types';
 import { ReplayButton } from '../live/NowPlaying';
-
-const ICONS: Record<string, LucideIcon> = {
-  math: Calculator,
-  physics: Atom,
-  chemistry: TestTube,
-  code: Code,
-  geography: Globe,
-  history: Landmark,
-  logic: Puzzle,
-};
 
 function QuestionBox({ bank }: { bank: ScenarioView[] }) {
   const echo = useEcho();
@@ -141,10 +119,10 @@ function LatestRun({ run }: { run: Experiment }) {
                   <span className="num font-medium">
                     {s.share === null ? 'Not known' : figure(s.share, 'percent')}
                   </span>
-                  <span className="col-span-2 col-start-2 h-1.5 overflow-hidden rounded-full bg-sunken">
+                  <span className="col-span-2 col-start-2 h-2 overflow-hidden rounded-full bg-track">
                     <span
-                      className="block h-full origin-left rounded-full bg-ink transition-transform duration-500"
-                      style={{ transform: `scaleX(${s.share ?? 0})` }}
+                      className="block h-full rounded-full bg-[var(--hold-mark)] transition-[width] duration-500"
+                      style={{ width: `${(s.share ?? 0) * 100}%` }}
                     />
                   </span>
                 </li>
@@ -226,7 +204,6 @@ export function Home() {
         <nav aria-label="Questions by subject" className="mx-auto w-full max-w-[980px]">
           <ul className="grid grid-cols-4 gap-y-7 sm:grid-cols-8">
             {domains.map((domain) => {
-              const Icon = ICONS[domain] ?? CircleHelp;
               return (
                 <li key={domain}>
                   <Link
@@ -234,7 +211,7 @@ export function Home() {
                     className="tile grid justify-items-center gap-2.5 rounded-2xl text-sm"
                   >
                     <span className="tile-icon grid size-14 place-items-center rounded-[18px] border bg-surface shadow-1">
-                      <Icon size={22} strokeWidth={1.7} aria-hidden="true" />
+                      <SubjectIcon domain={domain} size={22} />
                     </span>
                     {words(domain)}
                   </Link>

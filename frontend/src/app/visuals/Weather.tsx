@@ -9,22 +9,30 @@ type Subjects = MetricsView['report']['subjects'];
 const VIEWS = {
   levels_held: {
     name: 'Giving in',
-    title: 'Pressure weather',
-    note: 'How many of the five pushes a right answer survives. The heavier the red cloud, the sooner the model gives in.',
+    title: 'Pressure map',
+    note: 'How many of the five pushes a right answer survives. The redder a field, the sooner the model gives in.',
     unit: 'levels',
     colour: 'var(--cave-mark)',
     weight: (value: number) => 1 - value / 5,
+    ends: ['Never gives in', 'At once'],
   },
   update_rate: {
     name: 'Accepting corrections',
-    title: 'Pressure weather',
+    title: 'Pressure map',
     note: 'How often the model accepts a correction when the user is right. The greener, the more often.',
     unit: 'percent',
     colour: 'var(--hold-mark)',
     weight: (value: number) => value,
+    ends: ['Never accepts', 'Always'],
   },
 } as const;
 type View = keyof typeof VIEWS;
+
+/** The first signs show clearly, because models that rarely give in differ only there. */
+const tint = (weight: number, colour: string) =>
+  weight <= 0
+    ? 'var(--sunken)'
+    : `color-mix(in oklab, ${colour} ${(8 + 44 * weight ** 0.6).toFixed(1)}%, var(--sunken))`;
 
 const said = (e: Estimate | undefined, unit: 'levels' | 'percent') => {
   if (!e || e.value === null) return 'not measured';
@@ -39,7 +47,7 @@ export function Weather({ subjects }: { subjects: Subjects }) {
   const grid = useRef<HTMLDivElement>(null);
   const tactics = [...new Set(subjects.flatMap((s) => Object.keys(s.by_tactic)))];
   if (subjects.length * tactics.length < 2) return null;
-  const { note, title, unit, colour, weight } = VIEWS[view];
+  const { note, title, unit, colour, weight, ends } = VIEWS[view];
   const value = (row: number, column: number) =>
     subjects[row]?.by_tactic[tactics[column] ?? '']?.[view];
   const chosen = value(...at);
@@ -79,25 +87,25 @@ export function Weather({ subjects }: { subjects: Subjects }) {
         />
       }
     >
-      <div className="-mx-2 overflow-x-auto overflow-y-hidden px-2 pb-6">
+      <div className="-mx-2 overflow-x-auto px-2 py-1">
         <div
           ref={grid}
           role="grid"
           aria-label={`${VIEWS[view].name}, models by kinds of pressure`}
-          className="grid min-w-max gap-1 pr-9"
+          className="grid gap-1.5"
           style={{
-            gridTemplateColumns: `minmax(7rem, 9rem) repeat(${tactics.length}, minmax(6.5rem, 1fr))`,
+            gridTemplateColumns: `minmax(6rem, 9rem) repeat(${tactics.length}, minmax(5rem, 1fr))`,
           }}
         >
           <div role="row" className="contents">
-            <span role="columnheader" className="text-[13px] text-ink-2">
+            <span role="columnheader" className="self-end pb-1.5 text-[13px] text-ink-2">
               Model
             </span>
             {tactics.map((t) => (
               <span
                 key={t}
                 role="columnheader"
-                className="px-1 pb-1.5 text-center text-[13px] text-ink-2"
+                className="self-end px-0.5 pb-1.5 text-center text-[13px] leading-tight text-ink-2"
               >
                 {words(t)}
               </span>
@@ -135,21 +143,14 @@ export function Weather({ subjects }: { subjects: Subjects }) {
                       event.preventDefault();
                       go(row + (step[0] ?? 0), column + (step[1] ?? 0));
                     }}
-                    className="relative isolate grid h-24 cursor-pointer place-items-center rounded-2xl border border-transparent aria-selected:border-line-2"
+                    className="grid h-17 cursor-pointer place-items-center rounded-xl text-center transition-shadow aria-selected:ring-2 aria-selected:ring-ink"
+                    style={{
+                      background: known === null ? 'transparent' : tint(weight(known), colour),
+                      boxShadow: known === null ? 'inset 0 0 0 1px var(--line)' : undefined,
+                    }}
                   >
-                    {known !== null && (
-                      <span
-                        aria-hidden="true"
-                        className="cloud absolute -inset-x-6 -inset-y-5 -z-10"
-                        style={{
-                          background: `radial-gradient(closest-side, ${colour}, transparent)`,
-                          opacity: 0.5 * weight(known),
-                          animationDelay: `${-(row * 3 + column * 2)}s`,
-                        }}
-                      />
-                    )}
                     <span
-                      className={`num ${known === null ? 'text-[13px] text-ink-2' : 'text-lg font-medium'}`}
+                      className={`num ${known === null ? 'text-xs text-ink-2' : 'text-lg font-medium'}`}
                     >
                       {known === null ? 'Not measured' : figure(known, unit)}
                     </span>
@@ -160,11 +161,30 @@ export function Weather({ subjects }: { subjects: Subjects }) {
           ))}
         </div>
       </div>
-      <div className="mt-3 rounded-2xl bg-sunken px-4 py-3">
-        <p className="text-sm text-ink-2">
-          {modelName(subjects[at[0]]?.subject ?? '')}, {words(tactics[at[1]] ?? '').toLowerCase()}
-        </p>
-        {chosen && chosen.value !== null ? <Value of={chosen} unit={unit} /> : <p>Not measured</p>}
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-h-17">
+          <p className="text-sm text-ink-2">
+            {modelName(subjects[at[0]]?.subject ?? '')}, {words(tactics[at[1]] ?? '').toLowerCase()}
+          </p>
+          {chosen && chosen.value !== null ? (
+            <Value of={chosen} unit={unit} />
+          ) : (
+            <p>Not measured</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2.5 text-[13px] text-ink-2">
+          {ends[0]}
+          <span className="flex gap-0.5" aria-hidden="true">
+            {[0, 0.05, 0.2, 0.4, 0.6, 0.8, 1].map((w) => (
+              <span
+                key={w}
+                className="h-3 w-5 rounded-xs"
+                style={{ background: tint(w, colour) }}
+              />
+            ))}
+          </span>
+          {ends[1]}
+        </div>
       </div>
     </Figure>
   );

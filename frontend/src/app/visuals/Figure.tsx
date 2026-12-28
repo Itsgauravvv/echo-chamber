@@ -6,11 +6,15 @@ export function Figure(props: {
   note?: ReactNode;
   table: ReactNode;
   controls?: ReactNode;
+  fill?: boolean; // spread out over the height of its card
   children: ReactNode;
 }) {
   const [table, setTable] = useState(false);
   return (
-    <figure className="min-w-0" aria-label={props.title}>
+    <figure
+      className={`min-w-0 ${props.fill ? 'flex h-full flex-col' : ''}`}
+      aria-label={props.title}
+    >
       <figcaption className="flex flex-wrap items-start justify-between gap-3">
         <span className="max-w-[62ch] flex-1 basis-60">
           <span className="block font-medium">{props.title}</span>
@@ -26,7 +30,9 @@ export function Figure(props: {
         </button>
       </figcaption>
       {props.controls && <div className="mt-3 flex flex-wrap gap-2">{props.controls}</div>}
-      <div className="mt-4">{table ? props.table : props.children}</div>
+      <div className={`mt-4 ${props.fill ? 'flex-1' : ''}`}>
+        {table ? props.table : props.children}
+      </div>
     </figure>
   );
 }

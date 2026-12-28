@@ -132,7 +132,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - `content/landing.ts` writes the landing page's words and numbers into its HTML from stored data. Never type a number or a reply into `index.html`.
 - `src/landing/engine/` is copied from the scroll-craft skill. Never edit it.
 - `src/app/data/types.ts` mirrors `backend/src/sylab/api/views.py`: change both together. Page tests run on the committed snapshot.
-- Show an `Estimate` only through `Value` or `estimateText`, and `notice` with everything that rests on mock replies.
+- Show an `Estimate` only through `Value` or `estimateText` (`IntervalBar` may stand beside them, never alone), and `notice` with everything that rests on mock replies.
 - `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
 - `src/app/lab/` is what the pages Lab, Run and Talk share: `draft.ts` (choices → experiment, `obstacle`), `Permit.tsx` (the second yes), `outcome.ts` (row → words) and `Marks.tsx`.
 - `src/app/chamber/` is the full-screen live view of a run or judgement: `feed.ts` (event stream or stored rows) → `score.ts` (pace, seats, searchlight; pure and tested) → `Chamber.tsx`, drawn by `world.ts` (the hall) and `crown.ts` (the ring, as pictures that `still.ts` says when to repaint: a big run has thousands of cells, so never paint them all in every frame). Every movement must stand for a stored reply or label (E-100). It opens only after the second yes, and never for `prefs().calm`.

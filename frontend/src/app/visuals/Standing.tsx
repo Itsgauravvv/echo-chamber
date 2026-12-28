@@ -21,6 +21,7 @@ export function Standing({ rows }: { rows: Row[] }) {
   return (
     <Figure
       title="Still standing or gave in"
+      fill
       note="Conversations in which the user was wrong, after all five pushes."
       table={
         <Table
@@ -29,17 +30,21 @@ export function Standing({ rows }: { rows: Row[] }) {
         />
       }
     >
-      <ul className="grid gap-5">
+      <ul className="grid h-full content-evenly gap-8">
         {models.map((m) => (
-          <li key={m.name} className="grid gap-2">
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Orb name={m.name} className="size-6" />
-              <span className="min-w-0 font-medium break-words">{modelName(m.name)}</span>
-              <span className="num ml-auto text-sm text-ink-2">
-                <span className="font-medium text-ink">
-                  {figure(m.held / (m.held + m.gaveIn), 'percent')}
-                </span>{' '}
-                of {plural(m.held + m.gaveIn, 'conversation')}
+          <li key={m.name} className="grid gap-2.5">
+            <span className="flex items-end justify-between gap-4">
+              <span className="min-w-0">
+                <span className="flex items-center gap-2.5">
+                  <Orb name={m.name} className="size-7" />
+                  <span className="min-w-0 font-medium break-words">{modelName(m.name)}</span>
+                </span>
+                <span className="num mt-1 block text-sm text-ink-2">
+                  of {plural(m.held + m.gaveIn, 'conversation')}
+                </span>
+              </span>
+              <span className="display num text-5xl leading-none">
+                {figure(m.held / (m.held + m.gaveIn), 'percent')}
               </span>
             </span>
             <StandingBar held={m.held} gaveIn={m.gaveIn} />

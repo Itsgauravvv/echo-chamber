@@ -17,6 +17,7 @@
   --color-mock: var(--mock);
   --color-mock-bg: var(--mock-bg);
   --color-solid: var(--solid);
+  --color-track: var(--track);
   --color-on-solid: var(--on-solid);
   --font-sans: var(--font-text);
   --font-display: var(--font-display);
@@ -31,6 +32,8 @@
   --series-2: #f2a600;
   --series-3: #6a4ce2;
   --series-4: #00b894;
+  --track: rgb(19 19 22 / 0.08);
+  --edge: transparent; /* light from above on a panel */
 }
 :root[data-theme='dark'],
 .chamber {
@@ -38,19 +41,25 @@
   --series-2: #d28e05;
   --series-3: #9887ef;
   --series-4: #00a888;
+  --track: rgb(242 242 245 / 0.12);
+  --edge: rgb(255 255 255 / 0.06);
 }
 
 /* Still standing against gave in, as one bar. The stripes say it without colour. */
 .standing {
   display: flex;
   gap: 2px;
-  height: 14px;
+  height: 16px;
 }
 .standing > span {
   flex-basis: 0;
   min-width: 4px;
-  border-radius: 4px;
-  background: var(--hold-mark);
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--hold-mark) 62%, var(--series-1)),
+    var(--hold-mark) 70%
+  );
 }
 .standing > [data-gave-in] {
   background: repeating-linear-gradient(
@@ -106,7 +115,9 @@
     background: color-mix(in oklab, var(--surface) 95%, transparent);
     border: 1px solid var(--line);
     border-radius: 28px;
-    box-shadow: var(--e1);
+    box-shadow:
+      var(--e1),
+      inset 0 1px 0 var(--edge);
   }
   .control {
     display: inline-flex;
@@ -134,6 +145,14 @@
   }
   .control:active {
     transform: scale(0.97);
+  }
+  select.control {
+    appearance: none;
+    padding-right: 2.4rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23858591' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
   }
   .control.solid {
     background: var(--solid);
@@ -203,20 +222,28 @@
   outline-style: dashed;
 }
 
-/* A pressure front. It drifts a little, and stands still with less motion. */
-.cloud {
-  filter: blur(9px);
-  animation: cloud 9s ease-in-out infinite;
+/* A line graph draws itself once. At rest, or with less motion, it is simply there. */
+.drawn {
+  stroke-dasharray: 1;
+  animation: drawn 1100ms var(--ease) backwards;
 }
-@keyframes cloud {
-  50% {
-    transform: translate(5px, -3px) scale(1.06);
+@keyframes drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.washed {
+  animation: washed 700ms 450ms ease-out backwards;
+}
+@keyframes washed {
+  from {
+    opacity: 0;
   }
 }
 /* How sure a difference is. */
 .mist {
-  background: linear-gradient(90deg, transparent, var(--ink-3) 25% 75%, transparent);
-  opacity: 0.5;
+  background: linear-gradient(90deg, transparent, var(--mist, var(--ink-3)) 25% 75%, transparent);
+  opacity: 0.6;
   filter: blur(7px);
 }
 
@@ -347,16 +374,16 @@ body:has(.playing) main {
   height: 26px;
   margin-top: -10px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
+  background: #fff;
+  border: 1px solid rgb(19 19 22 / 0.16);
   box-shadow: var(--e2);
 }
 .levels::-moz-range-thumb {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
+  background: #fff;
+  border: 1px solid rgb(19 19 22 / 0.16);
   box-shadow: var(--e2);
 }
 

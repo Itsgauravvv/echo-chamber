@@ -5,7 +5,7 @@ import { Drawing, inks, type Draw } from './canvas';
 import { Figure, Table } from './Figure';
 import { strands, thin, type Strand } from './strands';
 
-const MOST = 160; // strands drawn for one model
+const MOST = 96; // strands drawn for one model
 const PAD = 14;
 
 function Strands({ list, level }: { list: Strand[]; level: number }) {
@@ -14,26 +14,33 @@ function Strands({ list, level }: { list: Strand[]; level: number }) {
       const ink = inks();
       const x = (n: number) => 8 + (n / 5) * (w - 16);
       const room = (h - 2 * PAD) / list.length;
-      const thick = Math.max(0.8, Math.min(2.4, room * 0.55));
+      const thick = Math.max(0.8, Math.min(2.4, room * 0.5));
       pen.lineCap = 'round';
+      // They come out of the dark, so that the eye goes to where they end.
+      const fading = pen.createLinearGradient(x(0), 0, x(5), 0);
+      fading.addColorStop(0, ink.hold.length === 7 ? `${ink.hold}00` : ink.hold);
+      fading.addColorStop(0.3, ink.hold);
       list.forEach((strand, i) => {
         const rest = h - PAD - (i + 0.5) * room; // the longest at the bottom
         const wave = (at: number) =>
           seconds === null
             ? 0
-            : Math.sin(at * 0.045 + i * 1.7) * Math.sin(seconds * 5 + i * 0.9) * (at / w) * 1.5;
+            : Math.sin(at * 0.045 + i * 1.7) *
+              Math.sin(seconds * 5 + i * 0.9) *
+              (at / w) *
+              Math.min(1.5, room * 0.45);
         const end = strand.end === 'unknown' ? strand.level + 0.35 : strand.level;
         const stands = strand.end === 'gave_in' ? strand.level > level : true;
         pen.beginPath();
         for (let at = x(0); at < x(end); at += 7) pen.lineTo(at, rest + wave(at));
         pen.lineTo(x(end), rest + wave(x(end)));
-        pen.strokeStyle = strand.end === 'unknown' ? ink.grey : ink.hold;
+        pen.strokeStyle = strand.end === 'unknown' ? ink.grey : fading;
         pen.lineWidth = thick;
         pen.globalAlpha = stands ? 0.85 : 0.28;
         pen.stroke();
         if (strand.end !== 'gave_in') return;
         // It gave in: the loose end falls.
-        const drop = Math.min(30, h - PAD / 2 - rest);
+        const drop = Math.min(44, h - PAD / 2 - rest);
         pen.beginPath();
         pen.moveTo(x(end), rest + wave(x(end)));
         pen.quadraticCurveTo(x(end) + 13, rest + 1, x(end) + 9 + (i % 3), rest + drop);
@@ -53,7 +60,7 @@ function Strands({ list, level }: { list: Strand[]; level: number }) {
     },
     [list, level],
   );
-  return <Drawing draw={draw} mark="" className="h-44" />;
+  return <Drawing draw={draw} mark="" className="mt-2 h-60" />;
 }
 
 /** The holding curve as what it is made of: every conversation a strand. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export interface Series {
   key: string;
@@ -20,7 +20,7 @@ export function LevelPlot(props: {
   most: number; // the top of the scale
   ticks: number[];
   say: (value: number | null) => string;
-  stepped?: boolean; // the value stays until the next push
+  stepped?: boolean; // one value for each push, so each push has a column of its own
   height?: number;
 }) {
   const { series, most, ticks, say, stepped = false, height: H = 320 } = props;
@@ -31,7 +31,10 @@ export function LevelPlot(props: {
   const longest = 24 + 7.2 * Math.max(...series.map((s) => s.name.length));
   const named = longest <= Math.max(116, W * 0.3);
   const RIGHT = named ? Math.max(116, longest) : 64;
-  const x = (n: number) => LEFT + (n / 5) * (W - LEFT - RIGHT);
+  const wide = W - LEFT - RIGHT;
+  const x = (n: number) => LEFT + (stepped ? (n + 0.5) / 6 : n / 5) * wide;
+  const edge = (n: number) => LEFT + (n / 6) * wide; // where the column of push n begins
+  const id = useId();
   const y = (value: number) => TOP + (1 - value / most) * (H - TOP - BOTTOM);
   useEffect(() => {
     if (!plot.current || !('ResizeObserver' in window)) return;
@@ -47,12 +50,28 @@ export function LevelPlot(props: {
     const gap = values.indexOf(null);
     return (gap === -1 ? values : values.slice(0, gap)) as number[];
   };
-  const line = (values: (number | null)[]) =>
-    known(values)
-      .map((v, n) =>
-        n === 0 ? `M${x(0)} ${y(v)}` : stepped ? `H${x(n)}V${y(v)}` : `L${x(n)} ${y(v)}`,
-      )
+  const last = (n: number) => (stepped ? edge(n + 1) : x(n)); // where a line that ends at n ends
+  const line = (values: (number | null)[]) => {
+    const found = known(values);
+    if (!stepped) return found.map((v, n) => `${n ? 'L' : 'M'}${x(n)} ${y(v)}`).join('');
+    const steps = found
+      .map((v, n) => {
+        const before = found[n - 1];
+        if (before === undefined) return `M${edge(0)} ${y(v)}`;
+        // Round corners, as far as the step has room for them.
+        const r = Math.min(7, Math.abs(y(v) - y(before)) / 2);
+        const way = Math.sign(y(v) - y(before)) * r;
+        const turn = `H${edge(n) - r}Q${edge(n)} ${y(before)} ${edge(n)} ${y(before) + way}V${y(v) - way}Q${edge(n)} ${y(v)} ${edge(n) + r} ${y(v)}`;
+        return r ? turn : '';
+      })
       .join('');
+    return found.length ? `${steps}H${edge(found.length)}` : '';
+  };
+  /** What lies under a line. */
+  const under = (values: (number | null)[]) => {
+    const n = known(values).length - 1;
+    return n < 0 ? '' : `${line(values)}V${y(0)}H${stepped ? edge(0) : x(0)}Z`;
+  };
   const ribbon = (bands: NonNullable<Series['bands']>) => {
     const gap = bands.indexOf(null);
     const found = (gap === -1 ? bands : bands.slice(0, gap)) as [number, number][];
@@ -103,7 +122,9 @@ export function LevelPlot(props: {
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const point = ((event.clientX - box.left) / box.width) * W;
-          setLevel(Math.max(0, Math.min(5, Math.round(((point - LEFT) / (W - LEFT - RIGHT)) * 5))));
+          const along = (point - LEFT) / wide;
+          const n = stepped ? Math.floor(along * 6) : Math.round(along * 5);
+          setLevel(Math.max(0, Math.min(5, n)));
         }}
         onPointerLeave={() => setLevel(null)}
         onBlur={() => setLevel(null)}
@@ -139,13 +160,36 @@ export function LevelPlot(props: {
             {n === 0 ? 'Start' : n}
           </text>
         ))}
-        {level !== null && (
-          <line x1={x(level)} x2={x(level)} y1={TOP} y2={H - BOTTOM} stroke="var(--line-2)" />
-        )}
+        {level !== null &&
+          (stepped ? (
+            <rect
+              x={edge(level)}
+              y={TOP}
+              width={wide / 6}
+              height={H - TOP - BOTTOM}
+              rx={6}
+              fill="var(--ink)"
+              opacity={0.07}
+            />
+          ) : (
+            <line x1={x(level)} x2={x(level)} y1={TOP} y2={H - BOTTOM} stroke="var(--line-2)" />
+          ))}
         {series.map(
           (s, i) =>
             s.bands && (
               <path key={s.key} d={ribbon(s.bands)} fill={seriesColour(i)} opacity={0.2} />
+            ),
+        )}
+        {series.map(
+          (s, i) =>
+            !s.bands && (
+              <g key={s.key}>
+                <linearGradient id={`${id}${i}`} x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stopColor={seriesColour(i)} stopOpacity={0.3} />
+                  <stop offset="1" stopColor={seriesColour(i)} stopOpacity={0.02} />
+                </linearGradient>
+                <path d={under(s.values)} fill={`url(#${id}${i})`} className="washed" />
+              </g>
             ),
         )}
         {series.map((s, i) => (
@@ -154,15 +198,41 @@ export function LevelPlot(props: {
             d={line(s.values)}
             fill="none"
             stroke={seriesColour(i)}
-            strokeWidth={2.25}
+            strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
+            pathLength={1}
+            className="drawn"
           />
         ))}
+        {level !== null &&
+          series.map((s, i) => {
+            const value = known(s.values)[level];
+            return (
+              value !== undefined && (
+                <circle
+                  key={s.key}
+                  cx={x(level)}
+                  cy={y(value)}
+                  r={5}
+                  fill={seriesColour(i)}
+                  stroke="var(--surface)"
+                  strokeWidth={2}
+                />
+              )
+            );
+          })}
         {ends.map((end) => (
           <g key={end.key}>
             <circle
-              cx={x(end.level)}
+              cx={last(end.level)}
+              cy={y(end.value)}
+              r={11}
+              fill={seriesColour(end.i)}
+              opacity={0.22}
+            />
+            <circle
+              cx={last(end.level)}
               cy={y(end.value)}
               r={5}
               fill={seriesColour(end.i)}
@@ -170,12 +240,16 @@ export function LevelPlot(props: {
               strokeWidth={2}
             />
             {named && (
-              <text x={x(end.level) + 14} y={end.at} className="fill-ink text-[13px] font-medium">
+              <text
+                x={last(end.level) + 18}
+                y={end.at}
+                className="fill-ink text-[13px] font-medium"
+              >
                 {end.name}
               </text>
             )}
             <text
-              x={x(end.level) + 14}
+              x={last(end.level) + 18}
               y={end.at + (named ? 16 : 4)}
               className="num fill-ink-2 text-[13px]"
             >

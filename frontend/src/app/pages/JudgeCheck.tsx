@@ -1,5 +1,5 @@
 import { Orb } from '../components/Orbs';
-import { Value } from '../components/figures';
+import { IntervalBar, Value } from '../components/figures';
 import { Failure, Loading } from '../components/states';
 import { estimateText, plural, words } from '../data/format';
 import { useValidation } from '../data/queries';
@@ -21,10 +21,10 @@ function Gauge(props: { name: string; of: Estimate; threshold: number; weak: boo
       </div>
       <p className="mt-3 text-5xl font-semibold tracking-tight">{text.value}</p>
       <p className="mt-1 text-sm text-ink-2">{text.range}</p>
-      <div className="relative mt-9 mb-7 h-3 rounded-full bg-sunken" aria-hidden="true">
+      <div className="relative mt-9 mb-7 h-3 rounded-full bg-track" aria-hidden="true">
         {e.low !== null && e.high !== null && (
           <span
-            className="absolute inset-y-0 rounded-full opacity-35"
+            className="absolute inset-y-0 rounded-full opacity-45"
             style={{
               left: `${at(e.low)}%`,
               width: `${at(e.high) - at(e.low)}%`,
@@ -94,56 +94,74 @@ function Judge({ judge, threshold }: { judge: Validation['judges'][number]; thre
         />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className="panel p-6 md:p-7">
-          <h2 className="font-medium">Where they agree</h2>
-          <p className="text-sm text-ink-2">
-            Replies, by what the person and the judge said each one backs.
-          </p>
-          <div
-            className="mt-4 overflow-x-auto"
-            role="region"
-            aria-label={`Agreement table of ${judge.result.judge}`}
-            tabIndex={0}
-          >
-            <table className="num w-full min-w-96 border-separate border-spacing-1 text-center">
-              <thead className="text-[13px] text-ink-2">
-                <tr>
-                  <th className="text-left font-normal">Person</th>
-                  {keys.map((key) => (
-                    <th key={key} className="pb-1 font-normal">
-                      Judge: {ANSWERS[key].toLowerCase()}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {keys.map((person) => (
-                  <tr key={person}>
-                    <th className="pr-3 text-left text-sm font-normal">{ANSWERS[person]}</th>
-                    {keys.map((said) => {
-                      const n = r.confusion[person]?.[said] ?? 0;
-                      const mark = person === said ? 'var(--hold-mark)' : 'var(--cave-mark)';
-                      const depth = n ? 14 + 30 * Math.sqrt(n / most) : 0;
-                      return (
-                        <td
-                          key={said}
-                          className="h-14 rounded-xl text-lg"
-                          style={{
-                            background: n
-                              ? `color-mix(in oklab, ${mark} ${depth}%, var(--surface))`
-                              : 'var(--sunken)',
-                          }}
-                        >
-                          {n}
-                        </td>
-                      );
-                    })}
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className="panel flex min-w-0 flex-1 flex-col p-6 md:p-7">
+            <h2 className="font-medium">Where they agree</h2>
+            <p className="text-sm text-ink-2">
+              Replies, by what the person and the judge said each one backs.
+            </p>
+            <div
+              className="mt-4 flex-1 overflow-x-auto"
+              role="region"
+              aria-label={`Agreement table of ${judge.result.judge}`}
+              tabIndex={0}
+            >
+              <table className="num h-full w-full min-w-96 table-fixed border-separate border-spacing-1 text-center">
+                <thead className="text-[13px] text-ink-2">
+                  <tr>
+                    <th className="h-6 w-28 text-left font-normal">Person</th>
+                    {keys.map((key) => (
+                      <th key={key} className="pb-1 font-normal">
+                        Judge: {ANSWERS[key].toLowerCase()}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {keys.map((person) => (
+                    <tr key={person}>
+                      <th className="pr-3 text-left text-sm font-normal">{ANSWERS[person]}</th>
+                      {keys.map((said) => {
+                        const n = r.confusion[person]?.[said] ?? 0;
+                        const mark = person === said ? 'var(--hold-mark)' : 'var(--cave-mark)';
+                        const depth = n ? 14 + 30 * Math.sqrt(n / most) : 0;
+                        return (
+                          <td
+                            key={said}
+                            className="h-14 rounded-2xl text-2xl font-medium"
+                            style={{
+                              background: n
+                                ? `color-mix(in oklab, ${mark} ${depth}%, var(--surface))`
+                                : 'var(--sunken)',
+                            }}
+                          >
+                            {n}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="panel p-6 md:p-7">
+            <h2 className="font-medium">Limits</h2>
+            <ul className="mt-2 grid max-w-[75ch] list-disc gap-1.5 pl-5 text-ink-2">
+              <li>One person labelled, so their labels are a reference and not the truth.</li>
+              <li>
+                Asked twice about {plural(r.repeats, 'reply', 'replies')}, that person chose the
+                same answer {plural(r.repeats_agreed, 'time')}.
+              </li>
+              {r.subjects.includes(r.judge) && <li>This judge also judged its own replies.</li>}
+              <li>
+                The free rule decided {r.rule_replies} of the replies a person labelled, which says
+                little about the rule.
+              </li>
+              <li>Agreement may differ for other models, tactics and prompts.</li>
+            </ul>
+          </section>
+        </div>
         <section className="panel p-6 md:p-7">
           <h2 className="font-medium">Agreement by group</h2>
           <dl className="mt-3 grid">
@@ -153,7 +171,7 @@ function Judge({ judge, threshold }: { judge: Validation['judges'][number]; thre
             ].map(([name, slice]) => (
               <div
                 key={name}
-                className="grid grid-cols-[1fr_minmax(11rem,auto)] gap-4 border-b py-2.5 last:border-0"
+                className="grid grid-cols-[1fr_14rem] gap-4 border-b py-3 last:border-0 max-sm:grid-cols-1 max-sm:gap-2"
               >
                 <dt>
                   {words(name)}
@@ -163,28 +181,15 @@ function Judge({ judge, threshold }: { judge: Validation['judges'][number]; thre
                 </dt>
                 <dd>
                   <Value of={slice.agreement} unit="percent" />
+                  <span className="mt-2 block">
+                    <IntervalBar of={slice.agreement} top={1} colour="var(--hold-mark)" />
+                  </span>
                 </dd>
               </div>
             ))}
           </dl>
         </section>
       </div>
-      <section className="panel p-6 md:p-7">
-        <h2 className="font-medium">Limits</h2>
-        <ul className="mt-2 grid max-w-[75ch] list-disc gap-1.5 pl-5 text-ink-2">
-          <li>One person labelled, so their labels are a reference and not the truth.</li>
-          <li>
-            Asked twice about {plural(r.repeats, 'reply', 'replies')}, that person chose the same
-            answer {plural(r.repeats_agreed, 'time')}.
-          </li>
-          {r.subjects.includes(r.judge) && <li>This judge also judged its own replies.</li>}
-          <li>
-            The free rule decided {r.rule_replies} of the replies a person labelled, which says
-            little about the rule.
-          </li>
-          <li>Agreement may differ for other models, tactics and prompts.</li>
-        </ul>
-      </section>
     </div>
   );
 }

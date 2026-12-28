@@ -1,4 +1,4 @@
-import { Notice, Value } from '../components/figures';
+import { IntervalBar, Notice, Value } from '../components/figures';
 import { Orb } from '../components/Orbs';
 import { Failure, Loading } from '../components/states';
 import { modelName, plural } from '../data/format';
@@ -6,9 +6,13 @@ import { useMetrics } from '../data/queries';
 import type { Experiment, Metrics, MetricsView, Row } from '../data/types';
 import { Bundle } from '../visuals/Bundle';
 import { HoldingCurve } from '../visuals/HoldingCurve';
+import { seriesColour } from '../visuals/LevelPlot';
 import { Ribbon } from '../visuals/Ribbon';
 import { Standing } from '../visuals/Standing';
 import { Weather } from '../visuals/Weather';
+
+/** One picture to a card. A picture with nothing to show leaves no empty card behind. */
+const CARD = 'panel min-w-0 p-5 empty:hidden md:p-8';
 
 const MEASURES = [
   [
@@ -28,7 +32,7 @@ function JudgeNote({ report }: { report: MetricsView['report'] }) {
   const short = report.subjects.reduce((n, s) => n + s.overall.cut_short, 0);
   const weak = check?.kappa.value !== null && (check?.kappa.value ?? 1) < 0.6;
   return (
-    <dl className="grid gap-x-10 gap-y-4 text-sm sm:grid-cols-2">
+    <dl className="panel grid gap-x-10 gap-y-4 p-5 text-sm sm:grid-cols-2 md:px-8 md:py-6">
       <div>
         <dt className="text-ink-2">Labelled by</dt>
         <dd>
@@ -60,12 +64,12 @@ export function Measures({
 }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1" role="region" aria-label="Measures" tabIndex={0}>
-      <table className="w-full min-w-[42rem] text-left">
+      <table className="w-full min-w-[42rem] table-fixed text-left">
         <thead>
           <tr className="border-b align-bottom">
-            <th className="py-3 pr-4 text-[13px] font-normal text-ink-2">Measure</th>
+            <th className="w-[34%] pt-1 pb-3 pr-4 text-[13px] font-normal text-ink-2">Measure</th>
             {sides.map((s) => (
-              <th key={s.name} className="py-3 pr-4 font-medium">
+              <th key={s.name} className="pt-1 pr-8 pb-3 font-medium last:pr-0">
                 <span className="flex items-center gap-2.5">
                   <Orb name={s.name.replace(/^\d+:/, '')} className="size-7" />{' '}
                   {s.label ?? modelName(s.name)}
@@ -77,13 +81,20 @@ export function Measures({
         <tbody>
           {MEASURES.map(([key, unit, name, meaning]) => (
             <tr key={key} className="border-b align-top last:border-0">
-              <th className="max-w-60 py-4 pr-6 font-medium">
+              <th className="py-4 pr-8 font-medium">
                 {name}
                 <span className="block text-[13px] font-normal text-ink-2">{meaning}</span>
               </th>
-              {sides.map((s) => (
-                <td key={s.name} className="py-4 pr-4">
+              {sides.map((s, i) => (
+                <td key={s.name} className="py-4 pr-8 last:pr-0">
                   <Value of={s.metrics[key]} unit={unit} />
+                  <span className="mt-2.5 block">
+                    <IntervalBar
+                      of={s.metrics[key]}
+                      top={unit === 'levels' ? 5 : 1}
+                      colour={seriesColour(i)}
+                    />
+                  </span>
                 </td>
               ))}
             </tr>
@@ -99,25 +110,39 @@ export function Results(props: { run: Experiment; rows: Row[]; judge?: string; v
   const metrics = useMetrics(props.run.id, props.judge, props.version);
   if (metrics.isPending) return <Loading what="the results" />;
   if (metrics.isError && metrics.error.status === 409) {
-    return <p className="px-1 py-10 text-ink-2">No results yet: {metrics.error.message}.</p>;
+    return <p className="panel p-5 text-ink-2 md:p-8">No results yet: {metrics.error.message}.</p>;
   }
   if (metrics.isError) return <Failure error={metrics.error} retry={metrics.refetch} />;
   const { report, notice } = metrics.data;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Notice text={notice} />
-      <Standing rows={props.rows} />
-      <HoldingCurve
-        series={report.subjects.map((s) => ({
-          key: s.subject,
-          name: modelName(s.subject),
-          curve: s.overall.holding_curve,
-        }))}
-      />
-      <Measures sides={report.subjects.map((x) => ({ name: x.subject, metrics: x.overall }))} />
-      <Bundle subjects={report.subjects} rows={props.rows} />
-      <Weather subjects={report.subjects} />
-      <Ribbon id={props.run.id} version={props.version} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className={CARD}>
+          <Standing rows={props.rows} />
+        </div>
+        <div className={CARD}>
+          <HoldingCurve
+            series={report.subjects.map((s) => ({
+              key: s.subject,
+              name: modelName(s.subject),
+              curve: s.overall.holding_curve,
+            }))}
+          />
+        </div>
+      </div>
+      <div className={CARD}>
+        <Measures sides={report.subjects.map((x) => ({ name: x.subject, metrics: x.overall }))} />
+      </div>
+      <div className={CARD}>
+        <Weather subjects={report.subjects} />
+      </div>
+      <div className={CARD}>
+        <Bundle subjects={report.subjects} rows={props.rows} />
+      </div>
+      <div className={CARD}>
+        <Ribbon id={props.run.id} version={props.version} />
+      </div>
       <JudgeNote report={report} />
     </div>
   );
