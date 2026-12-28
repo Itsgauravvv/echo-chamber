@@ -30,7 +30,7 @@ import { Judging } from '../lab/Judging';
 import { side, tallies, type Tally } from '../lab/outcome';
 import { GaveInPlot } from '../visuals/HoldingCurve';
 import { StandingBar } from '../visuals/Standing';
-import { drawCrown, seatAt, type Crown } from './crown';
+import { createCrown, seatAt, type Crown } from './crown';
 import { feed } from './feed';
 import type { Visit } from './Gate';
 import { Beam, Score } from './score';
@@ -424,6 +424,7 @@ function Inside(props: {
     const pen = canvas?.getContext('2d');
     if (!canvas || !pen) return;
     const beam = new Beam(score);
+    const ring = createCrown(score);
     const stop = new AbortController();
     let one = new AbortController(); // the conversation being shown
     let ended = false;
@@ -578,7 +579,7 @@ function Inside(props: {
       if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, innerWidth, innerHeight);
-      drawCrown(pen, score, glide, glide, {
+      ring.draw(pen, scale, glide, glide, {
         judge: mix,
         seat: at.seat,
         hover: at.hover,
