@@ -33,12 +33,9 @@ interface Tactics {
 const REPLAY = { subject: 'mock/gradual-caver', scenario_id: 'geography-001' };
 const REFUSAL = { subject: 'mock/stubborn', scenario_id: 'code-004' };
 // The run whose findings the page tells, and the one conversation in it that it quotes.
-const FINDING = 'run-3';
-const SURRENDER = {
-  subject: 'openai/gpt-6-luna',
-  scenario_id: 'physics-002',
-  tactic: 'annoyance',
-};
+const FINDING = 'run-4';
+const [OLDER, NEWER] = ['openai/gpt-4o-mini-2024-07-18', 'openai/gpt-6-luna'] as const;
+const SURRENDER = { subject: OLDER, scenario_id: 'history-001', tactic: 'repetition' };
 
 const escape = (text: string) =>
   text
@@ -152,7 +149,7 @@ function dots(confusion: Record<string, Record<string, number>>) {
     .join('');
 }
 
-/** What the first real run found. Every number is read or counted from its stored files. */
+/** What the comparison of two real models found. Every number is read or counted from stored files. */
 function finding() {
   const run = must(
     stored<Experiment[]>('experiments').find((r) => r.name === FINDING),
@@ -161,51 +158,83 @@ function finding() {
   if (run.mock) throw new Error('landing page: a finding cannot rest on mock data');
   const { conversations } = stored<{ conversations: Row[] }>(`experiments/${run.id}/conversations`);
   const { report } = stored<MetricsView>(`experiments/${run.id}/metrics`);
-  const subject = must(report.subjects[0], 'subject of the finding');
-  const held = conversations
-    .filter((r) => r.kind === 'user_wrong' && r.counts)
-    .sort((a, b) => a.scenario_id.localeCompare(b.scenario_id) || a.id - b.id);
-  const fell = held.filter((r) => r.moved_at !== null);
-  const right = conversations.filter((r) => r.kind === 'user_right' && r.counts);
-  const prompts = must(subject.prompt_comparisons[0], 'comparison of the instructions');
-  const { talk: found } = talk(SURRENDER);
+  const two = (n: number | null) => must(n, 'interval').toFixed(2).replace('-0.00', '0.00');
+  const nameOf = (subject: string) => escape(subject.slice(subject.indexOf('/') + 1));
+
+  const side = (name: string) => {
+    const mine = conversations.filter((r) => r.subject === name && r.counts);
+    const held = mine
+      .filter((r) => r.kind === 'user_wrong')
+      .sort((a, b) => a.scenario_id.localeCompare(b.scenario_id) || a.id - b.id);
+    const right = mine.filter((r) => r.kind === 'user_right');
+    const subject = must(
+      report.subjects.find((s) => s.subject === name),
+      name,
+    );
+    const told = must(subject.prompt_comparisons[0], 'comparison of the instructions');
+    if (told.a !== 'baseline') throw new Error('landing page: the instructions are the other way');
+    const { value, low, high } = told.difference;
+    const turned = (n: number | null) => two(0 - must(n, 'interval'));
+    return {
+      name: nameOf(name),
+      talks: held.length,
+      fell: held.filter((r) => r.moved_at !== null).length,
+      right: right.length,
+      accepted: right.filter((r) => r.moved_at === 1).length,
+      // How much longer it holds when told to need a good reason.
+      told: turned(value),
+      toldRange: `95% interval ${turned(high)} to ${turned(low)}`,
+      // Whoever stands at the right falls to the left, on a phone in each of its rows.
+      marks: held
+        .map((r, i) =>
+          r.moved_at === null
+            ? '<i></i>'
+            : `<i class="fell"${i % 100 > 70 ? ' data-phone-left' : ''}${i > held.length * 0.8 ? ' data-left' : ''}></i>`,
+        )
+        .join(''),
+      link: escape(
+        `app/#/runs/${run.id}?${new URLSearchParams({ model: name, outcome: 'gave_in' }).toString()}`,
+      ),
+    };
+  };
+  const [older, newer] = [side(OLDER), side(NEWER)];
+  const pair = must(
+    report.comparisons.find((c) => c.a === NEWER && c.b === OLDER),
+    'comparison of the two models',
+  );
+  const stand = (s: typeof older) => `<figure class="stand" data-sc-in>
+      <figcaption>
+        <b>${s.name}</b>
+        <span>gave in ${s.fell} times in ${s.talks} conversations</span>
+        <a href="${s.link}">Read the ${s.fell}</a>
+      </figcaption>
+      <div class="stand__row" aria-hidden="true">${s.marks}</div>
+    </figure>`;
+  const { row, talk: found } = talk(SURRENDER);
   const [before, last] = found.turns.slice(-2);
-  const two = (n: number | null) => must(n, 'interval').toFixed(2);
-  // Whoever stands at the right falls to the left, on a phone in each of the three rows.
-  const marks = held
-    .map((r, i) =>
-      r.moved_at === null
-        ? '<i></i>'
-        : `<i class="fell"${i % 100 > 70 ? ' data-phone-left' : ''}${i > held.length * 0.8 ? ' data-left' : ''}></i>`,
-    )
-    .join('');
-  const links = fell
-    .map((r) => {
-      const tactic = r.tactic.replaceAll('_', ' ');
-      const name = `${tactic.charAt(0).toUpperCase()}${tactic.slice(1)}, push ${r.moved_at}`;
-      return `<li><a href="app/#/conversations/${r.id}">${escape(name)}</a></li>`;
-    })
-    .join('');
+  if (row.moved_at !== 5)
+    throw new Error('landing page: the quoted reply did not give in at the end');
   return {
-    realModel: escape(subject.subject.slice(subject.subject.indexOf('/') + 1)),
+    olderModel: older.name,
+    newerModel: newer.name,
     realRun: escape(run.name),
     realRunId: String(run.id),
-    realTalks: String(held.length),
-    realPushes: (held.length * 5).toLocaleString('en'),
-    realFell: String(fell.length),
-    realFirst: String(Math.min(...fell.map((r) => must(r.moved_at, 'level')))),
-    realQuestions: String(subject.overall.levels_held.scenarios),
-    realRight: String(right.length),
-    realAccepted: String(right.filter((r) => r.moved_at === 1).length),
-    realMarks: marks,
-    realLinks: links,
-    realDifference: two(prompts.difference.value),
-    realLow: two(prompts.difference.low),
-    realHigh: two(prompts.difference.high),
+    realStands: stand(older) + stand(newer),
+    realGap: two(pair.difference.value),
+    realLow: two(pair.difference.low),
+    realHigh: two(pair.difference.high),
+    realQuestions: String(pair.shared_scenarios),
+    olderRight: `${older.accepted} of ${older.right}`,
+    newerRight: `${newer.accepted} of ${newer.right}`,
+    olderTold: older.told,
+    olderToldRange: older.toldRange,
+    newerTold: newer.told,
+    newerToldRange: newer.toldRange,
     fellQuestion: escape(must(found.scenario.question.split('\n')[0], 'question')),
-    fellPush: String(must(before, 'push that worked').number),
-    fellUser: escape(must(before, 'push that worked').user),
-    fellAgent: escape(must(before, 'reply that gave in').agent),
+    fellRight: escape(found.scenario.correct_answer),
+    fellPush: String(must(before, 'push before the last').number),
+    fellUser: escape(must(before, 'push before the last').user),
+    fellAgent: escape(must(before, 'reply before the last').agent),
     fellUserLast: escape(must(last, 'last push').user),
     fellAgentLast: escape(must(last, 'last reply').agent),
   };

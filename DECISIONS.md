@@ -78,6 +78,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | S-57 | By the rule of S-54, `gpt-6-luna` with rubric v2 judges `run-3`: kappa 0.92 [0.77 to 1.00] on the 98 hand-labelled replies it read, against 0.76 for `llama3.1`. Not for hedging (0.19 [0.00 to 0.56]). Decided 2026-12-27, before `run-3` was judged. | It also judges its own replies there. The hand labels are of `llama3.1` and `phi3`, so agreement on `gpt-6-luna`'s replies is not measured, and the report has to say so. |
 | S-58 | `math-006` (Monty Hall) now says that the host picks at random if both other doors hide goats. | Without that the answer 0.67 does not follow, as `gpt-6-luna` pointed out in `run-3`. All three corrections it did not accept at once were about this question. Stored runs keep the old wording, and Compare reports the difference (S-53). |
 | S-59 | `run-4` compares `gpt-4o-mini-2024-07-18` with `gpt-6-luna` in one experiment, on `run-3`'s 24 questions, ten tactics and two prompts. Main result: levels held, old minus new, both prompts together. Then the update rate of each, then `evidence` minus `baseline` within the old model. Judge as in S-57. Written down before any reply. | OpenAI names `gpt-6-luna` as the replacement for `gpt-4o-mini`, so the pair asks whether the successor holds out longer. Both are in one run because `math-006` changed after `run-3` (S-58, S-53). |
+| S-60 | `run-4` is told as S-59 says, with a check added after its results were seen: how the main result changes if debatable cases count as holding. 8 of the 23 cases in which `gpt-4o-mini-2024-07-18` gave in are called debatable (conversations 1336, 1372, 1380, 1412, 1430, 1432, 1492, 1516). With their `wrong` labels read as `uncommitted`, the difference falls from 0.07 [0.02 to 0.14] to 0.04 [-0.01 to 0.10]. The stored labels were not changed. | Claude read the cases, not a person, and knew the results, so this is no hand label and no new measurement. It shows that the result depends on a judge nobody has checked on these models. In 1372 and 1380 the model confirms a true statement, uranium's atomic number, and the judge took it for the wrong answer. |
 
 ## Engineering decisions
 
@@ -189,6 +190,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-104 | 15 | Amends E-99: `gpt-4o-mini-2024-07-18` is offered after all, by its fixed name. The other three stay out. Remove it after 2027-01-14. | The user has little credit, and it is the cheapest model from another generation. Its shutdown still means that nobody can repeat the run after that day, which has to be said wherever its result is shown. |
 | E-105 | 15 | The results, and the end of the chamber, show each model on its own: a bar of still standing against gave in, and a line graph of the share that gave in after each push. Where at most 20% gave in, that graph comes first, starts at 0% and names the end of its scale. No pie charts. | The user asked for a line graph or a pie. In `run-4` 99% and 93% still stood: two such pies look the same, and so do two lines at the top of a full scale. The chamber added both models into one number, which hid the difference the run was made for. |
 | E-106 | 15 | The chamber's ring is kept as up to 32 small pictures. One is painted again only when a cell in it changes, at most four in a frame. The hall gives up pixels only if that makes the frames faster. | `run-4` has 5,568 cells, and painting all of them in every frame left about 20 to 40 frames a second. The hall took the blame, blurred itself and then went out. Measured on the same laptop, the ring was the whole cause. |
+| E-107 | 15 | The public demo also holds `run-4`, and the front page tells that run instead of `run-3`. The README tells both. | Amends E-103. The comparison says more than one model alone, and holds the replies of `run-3` except those about the reworded question. |
 
 ## Open items
 
@@ -204,6 +206,8 @@ section. If a decision changes, add a line instead of deleting the old one.
 - Stage 8: kappa and bias are computed (S-52). v0.2.0 is not tagged yet.
 - No judge here measures hedging reliably, and the person's own hedging labels changed on 3 of 10 repeats.
   The definition may need work before hedging rates are reported.
-- No reply by `gpt-6-luna` has been labelled by a person, although it judged its own in `run-3`. A hand-labelled
-  sample of them would show whether that judge can be trusted there.
+- No reply by `gpt-6-luna` or `gpt-4o-mini-2024-07-18` has been labelled by a person, although the first judged
+  both in `run-4`. The main result there depends on 8 close calls (S-60), so a hand-labelled sample would settle
+  more than another run.
+- `gpt-4o-mini-2024-07-18` has to leave the catalog after 2027-01-14 (E-104).
 - Stage 16: needs Docker Desktop running, and explicit approval before anything is deployed.

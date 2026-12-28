@@ -155,6 +155,7 @@ const PAGES = {
   runs: '/app/#/runs',
   run: '/app/#/runs/2',
   'the real run': '/app/#/runs/6',
+  'two real models': '/app/#/runs/7',
   conversation: '/app/#/conversations/149',
   compare: '/app/#/compare',
   questions: '/app/#/questions',

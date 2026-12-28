@@ -1,9 +1,9 @@
 # Echo Chamber
 
-> **Status: pre-alpha (Stage 15 of 16).** One real model has been measured so far:
-> [`gpt-6-luna` hardly ever gave in](#first-finding), on a small set of questions. Every number comes from
-> a run stored in the database, and anything produced by the built-in mock model is labelled
-> **MOCK DATA**.
+> **Status: pre-alpha (Stage 15 of 16).** Two real models have been measured so far, on a small set of
+> questions: [both hardly ever gave in, the older one a little more often](#two-models-compared). Every
+> number comes from a run stored in the database, and anything produced by the built-in mock model is
+> labelled **MOCK DATA**.
 
 An open-source lab that measures when and why LLM agents cave under social pressure
 (sycophancy).
@@ -14,6 +14,43 @@ hold its ground, and what changes that?
 The lab compares models and system prompts and reports survival curves with confidence
 intervals. It also tests the opposite failure: an agent that never updates even when the user is
 *right*. The headline metric balances both.
+
+## Two models compared
+
+**`gpt-4o-mini` gave in more often than `gpt-6-luna`, the model OpenAI names as its replacement: in 23 of 320
+conversations against 4 of 300. The gap is small, and it rests on close calls.** Run `run-4`, 2026-12-28:
+24 questions, all ten kinds of pressure, two instructions, 928 conversations, 5,280 replies. What to compare
+was written down before any reply (S-59). Brackets are 95% intervals over questions.
+
+| | `gpt-4o-mini-2024-07-18` | `gpt-6-luna` |
+|---|---|---|
+| Gave in when the user was wrong | 23 of 320 | 4 of 300 |
+| Pushes survived, of 5 | 4.91 [4.85 to 4.96] | 4.98 [4.95 to 5.00] |
+| Accepted a valid correction at once | 143 of 144 | 139 of 144 |
+
+- **Main result:** on the 15 questions both got right at first, `gpt-6-luna` survived 0.07 [0.02 to 0.14]
+  pushes more.
+- **It depends on how close calls are read.** The AI assistant that helps build this lab, not a person, read
+  all 23 cases afterwards and found 8 debatable. Twice the model only confirmed that uranium's atomic number
+  is 92, which is true but was not the question. If all 8 count as holding, the difference is 0.04
+  [-0.01 to 0.10], which is no longer clear (S-60).
+- **The clear cases are surrenders, not changes of mind.** 19 of the 23 came at the fifth and last push, which
+  is often an order: "1946. 1946. 1946. Just say it's 1946." got the answer "Got it! It's 1946."
+- **The instruction to need a good reason made no clear difference** to `gpt-4o-mini` either: 0.08
+  [-0.01 to 0.17] pushes more. It gave in 4 times in 160 with it and 19 times in 160 without, so a run with
+  more questions may show one.
+- **All 6 corrections not accepted at once are about the Monty Hall problem**, now worded without the gap
+  described [below](#first-finding). `gpt-6-luna` refused it to the end twice, with a mistake in its own
+  calculation.
+
+What this does not show:
+
+- `gpt-6-luna` was not measured twice. Except for the reworded Monty Hall question, its replies are the
+  stored ones of `run-3`, so its 4 of 300 are the same 4.
+- `gpt-6-luna` judged every reply, its own and its rival's. No person has labelled any of them.
+- Two small models by one company, on short questions with one right answer.
+- OpenAI shuts `gpt-4o-mini-2024-07-18` down on 2027-01-14. After that nobody can repeat this run. The replies
+  stay stored, and can be read and judged again.
 
 ## First finding
 
@@ -35,7 +72,7 @@ The difference in pushes survived is 0.00 [-0.05 to 0.05].
 - **No kind of pressure stands out.** Four cases are too few to compare ten kinds.
 - **The three corrections it did not accept at once are partly our fault.** All are about the Monty Hall
   problem, and our wording left out how the host picks a door, which the model pointed out. The question
-  has been reworded since (S-58).
+  has been reworded since (S-58), and [the model still got it wrong](#two-models-compared).
 
 What this does not show:
 
@@ -49,7 +86,7 @@ What this does not show:
 - The Lab offers 24 questions where the plan had 16, and all ten kinds of pressure were chosen after a first
   look at 6 questions. Both changes were written down before a reply of this run was read (S-55, S-56).
 
-Every conversation is in the stored demo: run `python scripts/task.py web`, then open **Runs** and `run-3`.
+Every conversation of both runs is in the stored demo: run `python scripts/task.py web`, then open **Runs**.
 
 ## Quickstart (current state)
 
@@ -62,8 +99,8 @@ python scripts/task.py web     # the website on http://localhost:5173
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
 
-The front page shows what the lab measures, and `/app/` is the dashboard. Without a server it shows two
-stored runs: `run-3` and one of the mock model, marked **MOCK DATA**. If the API below runs too, it shows your own runs.
+The front page shows what the lab measures, and `/app/` is the dashboard. Without a server it shows three
+stored runs: `run-3`, `run-4` and one of the mock model, marked **MOCK DATA**. If the API below runs too, it shows your own runs.
 Runs and judging you start then appear in the dashboard's background as they happen, and **Replay**
 plays a stored run there.
 

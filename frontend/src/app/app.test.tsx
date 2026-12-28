@@ -15,11 +15,13 @@ afterEach(() => setCalm(false));
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
 const onlyMock = (path: string) => (path === '/experiments' ? [run] : undefined);
 
-test('home opens with the real run of the stored demo, without a mock badge', async () => {
-  const real = (stored('/experiments') as Experiment[]).find((one) => !one.mock) as Experiment;
+test('home opens with the newest real run of the stored demo, without a mock badge', async () => {
+  const real = (stored('/experiments') as Experiment[])
+    .filter((one) => !one.mock)
+    .sort((a, b) => b.created_at - a.created_at)[0] as Experiment;
   open('/');
   const latest = await screen.findByRole('region', { name: real.name });
-  expect(await within(latest).findByText('100%')).toBeTruthy();
+  expect(await within(latest).findAllByText('100%')).toHaveLength(real.subjects.length);
   expect(within(latest).queryByText('MOCK DATA')).toBeNull();
 });
 

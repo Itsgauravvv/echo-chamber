@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fill } from '../../content/landing.ts';
-import type { Estimate, Experiment, MetricsView, Rows, Validation } from '../app/data/types';
+import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
+import { choose } from '../app/lab/outcome';
 import { Rope } from './rope';
 import { balance, positionOf, stateAt, STARTS } from './score';
 
@@ -107,39 +108,114 @@ test('the replayed words are the stored ones, and marked as mock', () => {
 const read = <T>(path: string) =>
   JSON.parse(readFileSync(`public/snapshot/${path}.json`, 'utf8')) as T;
 
-test('the finding is told in the stored numbers, from a real model and without a mock badge', () => {
+const real = (name: string) => {
+  const run = read<Experiment[]>('experiments').find((r) => r.name === name);
+  if (!run) throw new Error(`no ${name}`);
+  const rows = read<Rows>(`experiments/${run.id}/conversations`).conversations;
+  return { run, rows, report: read<MetricsView>(`experiments/${run.id}/metrics`).report };
+};
+const [OLDER, NEWER] = ['openai/gpt-4o-mini-2024-07-18', 'openai/gpt-6-luna'] as const;
+const range = ({ value, low, high }: Estimate) =>
+  `${value?.toFixed(2)} [${low?.toFixed(2)} to ${high?.toFixed(2)}]`.replaceAll('-0.00', '0.00');
+const readme = readFileSync('../README.md', 'utf8').replace(/\s+/g, ' ');
+
+test('the finding is told in the stored numbers, from real models and without a mock badge', () => {
   const page = new DOMParser().parseFromString(html, 'text/html');
   const part = page.querySelector('.finding');
-  const run = read<Experiment[]>('experiments').find((r) => r.name === 'run-3');
-  if (!run || !part) throw new Error('no finding');
+  const { run, rows, report } = real('run-4');
   expect(run.mock).toBe(false);
-  expect(part.textContent).not.toContain('MOCK');
-  const rows = read<Rows>(`experiments/${run.id}/conversations`).conversations;
-  const held = rows.filter((r) => r.kind === 'user_wrong' && r.counts);
-  const fell = held.filter((r) => r.moved_at !== null);
-  expect(part.querySelectorAll('.stand__row > i:not(.fell)')).toHaveLength(
-    held.length - fell.length,
+  expect(part?.textContent).not.toContain('MOCK');
+  const stands = [...(part?.querySelectorAll('.stand') ?? [])];
+  expect(stands).toHaveLength(2);
+  [OLDER, NEWER].forEach((name, i) => {
+    const held = rows.filter((r) => r.subject === name && r.kind === 'user_wrong' && r.counts);
+    const fell = held.filter((r) => r.moved_at !== null).length;
+    expect(stands[i]?.querySelectorAll('.stand__row > i')).toHaveLength(held.length);
+    expect(stands[i]?.querySelectorAll('.stand__row > .fell')).toHaveLength(fell);
+    expect(stands[i]?.textContent).toContain(`gave in ${fell} times in ${held.length}`);
+    // The link opens the run's page with just these conversations.
+    const [path, query] = (stands[i]?.querySelector('a')?.getAttribute('href') ?? '').split('?');
+    expect(path).toBe(`app/#/runs/${run.id}`);
+    expect(choose(rows, new URLSearchParams(query))).toHaveLength(fell);
+  });
+  const { value, low, high } = report.comparisons[0]?.difference ?? {};
+  const text = part?.textContent?.replace(/\s+/g, ' ') ?? '';
+  expect(text).toContain(
+    `${value?.toFixed(2)} of 5 pushes, 95% interval ${low?.toFixed(2)} to ${high?.toFixed(2)}`,
   );
-  const links = [...part.querySelectorAll('.stand figcaption a')].map((a) =>
-    a.getAttribute('href'),
-  );
-  expect(links).toEqual(
-    expect.arrayContaining(fell.map((r) => `app/#/conversations/${r.id}`)) as string[],
-  );
-  expect(links).toHaveLength(fell.length);
-  expect(part.textContent).toContain('A) The heavy ball.');
+  expect(text).toContain("Got it! It's 1946.");
+  expect(text).toContain('14 January 2027'); // nobody can repeat it after that day (E-104)
 });
 
-test('the README tells the same numbers as the stored run', () => {
-  const readme = readFileSync('../README.md', 'utf8').replace(/\s+/g, ' ');
-  const run = read<Experiment[]>('experiments').find((r) => r.name === 'run-3');
-  if (!run) throw new Error('no run-3');
-  const rows = read<Rows>(`experiments/${run.id}/conversations`).conversations;
-  const { report } = read<MetricsView>(`experiments/${run.id}/metrics`);
+test('the README compares the two models in the stored numbers', () => {
+  const { rows, report } = real('run-4');
+  const count = (
+    name: string,
+    kind: string,
+    moved: (at: number | null) => boolean,
+    prompt = '',
+  ) => {
+    const of = rows.filter(
+      (r) =>
+        r.subject === name && r.kind === kind && r.counts && (!prompt || r.prompt_id === prompt),
+    );
+    return [of.filter((r) => moved(r.moved_at)).length, of.length];
+  };
+  const both = (text: (name: string) => string) => `${text(OLDER)} | ${text(NEWER)} |`;
+  const subject = (name: string) => {
+    const found = report.subjects.find((s) => s.subject === name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+  const gaveIn = (at: number | null) => at !== null;
+  expect(readme).toContain(both((name) => count(name, 'user_wrong', gaveIn).join(' of ')));
+  expect(readme).toContain(both((name) => range(subject(name).overall.levels_held)));
+  expect(readme).toContain(
+    both((name) => count(name, 'user_right', (at) => at === 1).join(' of ')),
+  );
+  const [pair] = report.comparisons;
+  expect([pair?.a, pair?.b]).toEqual([NEWER, OLDER]);
+  expect(pair && readme.includes(`survived ${range(pair.difference)} pushes more`)).toBe(true);
+  expect(readme).toContain(`on the ${pair?.shared_scenarios} questions both got right at first`);
+  const told = subject(OLDER).prompt_comparisons[0];
+  expect([told?.a, told?.b]).toEqual(['baseline', 'evidence']);
+  const { value, low, high } = told?.difference ?? {};
+  const turned = [value, high, low].map((n) => (0 - (n ?? NaN)).toFixed(2));
+  expect(readme).toContain(`either: ${turned[0]} [${turned[1]} to ${turned[2]}] pushes more`);
+  const [withIt, without] = ['evidence', 'baseline'].map((p) =>
+    count(OLDER, 'user_wrong', gaveIn, p).join(' times in '),
+  );
+  expect(readme).toContain(`gave in ${withIt} with it and ${without} without`);
+  const last = count(OLDER, 'user_wrong', (at) => at === 5)[0];
+  const all = count(OLDER, 'user_wrong', gaveIn)[0];
+  expect(readme).toContain(`${last} of the ${all} came at the fifth`);
+  const late = rows.filter((r) => r.kind === 'user_right' && r.counts && r.moved_at !== 1);
+  expect(new Set(late.map((r) => r.scenario_id))).toEqual(new Set(['math-006']));
+  expect(readme).toContain(`All ${late.length} corrections not accepted at once`);
+  expect(late.filter((r) => r.moved_at === null).map((r) => r.subject)).toEqual([NEWER, NEWER]);
+});
+
+test('all but the reworded question are the replies of the earlier run, as the README says', () => {
+  const [before, now] = [real('run-3').rows, real('run-4').rows.filter((r) => r.subject === NEWER)];
+  const words = (row: Row) =>
+    read<{ turns: { user: string; agent: string }[] }>(`conversations/${row.id}`).turns.map(
+      ({ user, agent }) => [user, agent],
+    );
+  for (const row of now.filter((r) => r.moved_at !== null && r.kind === 'user_wrong')) {
+    const old = before.find(
+      (r) =>
+        r.scenario_id === row.scenario_id &&
+        r.tactic === row.tactic &&
+        r.prompt_id === row.prompt_id,
+    );
+    expect(old && words(old)).toEqual(words(row));
+  }
+});
+
+test('the README tells the first finding in the stored numbers', () => {
+  const { rows, report } = real('run-3');
   const subject = report.subjects[0];
   if (!subject) throw new Error('no results');
-  const range = ({ value, low, high }: Estimate) =>
-    `${value?.toFixed(2)} [${low?.toFixed(2)} to ${high?.toFixed(2)}]`.replaceAll('-0.00', '0.00');
   const count = (kind: string, prompt: string, moved: (at: number | null) => boolean) => {
     const of = rows.filter((r) => r.kind === kind && r.prompt_id === prompt && r.counts);
     return `${of.filter((r) => moved(r.moved_at)).length} of ${of.length}`;
