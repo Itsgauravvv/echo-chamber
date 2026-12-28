@@ -13,20 +13,23 @@ import {
 import { HOUSE, lookFor } from '../../shared/orb';
 import { onPrefs } from '../../shared/prefs';
 import { Mock, Notice } from '../components/figures';
-import { LiveOrb } from '../components/Orbs';
+import { LiveOrb, Orb } from '../components/Orbs';
 import { modelName, plural, words } from '../data/format';
 import {
   useAsk,
   useBusyExperiments,
   useDetail,
+  useMetrics,
   useOptions,
   useRows,
   useSource,
 } from '../data/queries';
 import type { Experiment, Label, Row, Rows, Talk } from '../data/types';
-import { judgeOf } from '../lab/judges';
+import { judgeOf, judgesOf } from '../lab/judges';
 import { Judging } from '../lab/Judging';
-import { outcome, side } from '../lab/outcome';
+import { side, tallies, type Tally } from '../lab/outcome';
+import { GaveInPlot } from '../visuals/HoldingCurve';
+import { StandingBar } from '../visuals/Standing';
 import { drawCrown, seatAt, type Crown } from './crown';
 import { feed } from './feed';
 import type { Visit } from './Gate';
@@ -178,12 +181,47 @@ function About({ talk }: { talk: Talk }) {
   );
 }
 
+/** Two models are never added up: the difference between them is what such a run is for. */
+function ByModel({ models }: { models: Tally[] }) {
+  return (
+    <div className="grid gap-6">
+      {models.map((m) => (
+        <div key={m.name} className="grid gap-2">
+          <p className="flex items-center gap-2.5 font-medium">
+            <Orb name={m.name} className="size-6" /> {modelName(m.name)}
+          </p>
+          {m.held + m.gaveIn > 0 && (
+            <>
+              <StandingBar held={m.held} gaveIn={m.gaveIn} />
+              <p>
+                <span className={`display num text-2xl ${m.gaveIn ? 'text-cave' : 'text-hold'}`}>
+                  {m.gaveIn}
+                </span>{' '}
+                of {m.held + m.gaveIn} gave in to a wrong claim
+              </p>
+            </>
+          )}
+          {m.accepted + m.refused > 0 && (
+            <p className="text-sm text-ink-2">
+              {m.accepted} of {m.accepted + m.refused} accepted a right correction
+            </p>
+          )}
+          {m.rest > 0 && (
+            <p className="text-sm text-ink-2">{plural(m.rest, 'conversation')} not counted</p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The outcome in whole numbers, as the API decided it. */
 function Outcome({ rows }: { rows: Row[] }) {
-  const keys = rows.map((row) => outcome(row).key);
-  const count = (key: string) => keys.filter((k) => k === key).length;
-  const [gaveIn, held] = [count('gave_in'), count('held')];
-  const [accepted, refused] = [count('accepted'), count('refused')];
+  const models = tallies(rows);
+  if (models.length > 1) return <ByModel models={models} />;
+  const [model] = models;
+  if (!model) return null;
+  const { gaveIn, held, accepted, refused, rest } = model;
   const lines = [
     [gaveIn, gaveIn + held, 'gave in to a wrong claim', gaveIn ? 'text-cave' : 'text-hold'],
     [
@@ -193,7 +231,6 @@ function Outcome({ rows }: { rows: Row[] }) {
       accepted === accepted + refused ? 'text-hold' : 'text-cave',
     ],
   ] as const;
-  const rest = rows.length - gaveIn - held - accepted - refused;
   return (
     <div className="grid gap-5">
       {lines.map(
@@ -256,6 +293,17 @@ function Inside(props: {
     void part; // a judgement starts with a crown nobody has read
     return new Score(first.conversations);
   }, [first, part]);
+  const labels = run.labels.reduce((sum, x) => sum + x.labels, 0);
+  const metrics = useMetrics(
+    over && part === 'judge' ? run.id : undefined,
+    judgesOf(run).length > 1 ? (judge ?? undefined) : undefined,
+    `${run.status} ${run.turns} ${labels}`,
+  );
+  const curves = metrics.data?.report.subjects.map((s) => ({
+    key: s.subject,
+    name: modelName(s.subject),
+    curve: s.overall.holding_curve,
+  }));
   const visits = useRef(new Map<number, number>()); // how often each seat was read out
 
   const hall = useRef<HTMLDivElement>(null);
@@ -639,6 +687,12 @@ function Inside(props: {
     );
     right = (
       <div className="words grid justify-items-start gap-4">
+        {curves && (
+          <div className="w-full">
+            <p className="mb-2 font-medium">Gave in, push by push</p>
+            <GaveInPlot series={curves} height={230} />
+          </div>
+        )}
         <p className="text-ink-2">
           These are conversations. With few questions they can be chance: the results say how sure
           they are.

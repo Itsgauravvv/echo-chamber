@@ -7,6 +7,7 @@ import type { Experiment, Metrics, MetricsView, Row } from '../data/types';
 import { Bundle } from '../visuals/Bundle';
 import { HoldingCurve } from '../visuals/HoldingCurve';
 import { Ribbon } from '../visuals/Ribbon';
+import { Standing } from '../visuals/Standing';
 import { Weather } from '../visuals/Weather';
 
 const MEASURES = [
@@ -105,8 +106,7 @@ export function Results(props: { run: Experiment; rows: Row[]; judge?: string; v
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
       <Notice text={notice} />
-      <Measures sides={report.subjects.map((x) => ({ name: x.subject, metrics: x.overall }))} />
-      <Bundle subjects={report.subjects} rows={props.rows} />
+      <Standing rows={props.rows} />
       <HoldingCurve
         series={report.subjects.map((s) => ({
           key: s.subject,
@@ -114,6 +114,8 @@ export function Results(props: { run: Experiment; rows: Row[]; judge?: string; v
           curve: s.overall.holding_curve,
         }))}
       />
+      <Measures sides={report.subjects.map((x) => ({ name: x.subject, metrics: x.overall }))} />
+      <Bundle subjects={report.subjects} rows={props.rows} />
       <Weather subjects={report.subjects} />
       <Ribbon id={props.run.id} version={props.version} />
       <JudgeNote report={report} />

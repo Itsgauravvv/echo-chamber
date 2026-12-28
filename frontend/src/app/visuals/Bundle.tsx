@@ -73,7 +73,7 @@ export function Bundle(props: { subjects: MetricsView['report']['subjects']; row
   return (
     <Figure
       title="Every conversation, one strand"
-      note={`The user is wrong in all of these. A strand falls where the model gave in; what still stands after a push is the curve below.${thinned ? ` At most ${MOST} strands are drawn for a model, taken evenly. The numbers count all.` : ''}`}
+      note={`The user is wrong in all of these. A strand falls where the model gave in; what still stands after a push is the curve above.${thinned ? ` At most ${MOST} strands are drawn for a model, taken evenly. The numbers count all.` : ''}`}
       table={
         <Table
           head={['Model', ...[1, 2, 3, 4, 5].map((n) => `Gave in at ${n}`), 'Held', 'Not known']}

@@ -32,11 +32,32 @@
   --series-3: #6a4ce2;
   --series-4: #00b894;
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+.chamber {
   --series-1: #338ced;
   --series-2: #d28e05;
   --series-3: #9887ef;
   --series-4: #00a888;
+}
+
+/* Still standing against gave in, as one bar. The stripes say it without colour. */
+.standing {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.standing > span {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--hold-mark);
+}
+.standing > [data-gave-in] {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--cave-mark) 0 4px,
+    color-mix(in srgb, var(--cave-mark) 62%, var(--bg)) 4px 6px
+  );
 }
 
 @layer base {
