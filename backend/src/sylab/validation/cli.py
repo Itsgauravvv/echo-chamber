@@ -4,6 +4,7 @@ uv run python -m sylab.validation export validation     # choose replies, write 
 uv run python -m sylab.validation import validation     # read it back, as often as you like
 uv run python -m sylab.experiments judge validation --model ollama/llama3.1 --sample
 uv run python -m sylab.validation report validation [--judge ollama/llama3.1] [--json]
+uv run python -m sylab.validation decisive run-4       # write the replies that decide a result
 
 How to label: docs/labelling.md. Exit codes: 0 finished, 2 bad input.
 """
@@ -24,6 +25,8 @@ from sylab.metrics.report import choose_labels
 from sylab.scoring.store import LabelStore
 from sylab.settings import REPO_ROOT, Settings
 from sylab.validation.agreement import check, load_pairs
+from sylab.validation.decisive import decisive_rows
+from sylab.validation.form import write_form
 from sylab.validation.render import render
 from sylab.validation.sample import SIZE, choose
 from sylab.validation.sheet import SheetError, read, write
@@ -75,6 +78,21 @@ class App:
         print(f"Imported {done} labels; {len(answers) - done} rows are still empty")
         return DONE
 
+    def decisive(self, name: str, judge: str | None, path: Path) -> int:
+        info = self._find(name)
+        form = path.with_suffix(".html")
+        for file in (path, form):
+            if file.exists():
+                raise SpecError(f"{file} exists and may hold labels, so it is left alone")
+        judge, rubric = choose_labels(info, LabelStore(self._engine).summary(info.id), judge)
+        rows = decisive_rows(self._engine, info, judge, rubric, SIZE)
+        write(rows, path)
+        write_form(rows, form)
+        print(f"Wrote {len(rows)} rows to {path}")
+        print(f"The same rows as a page to click through: {form}")
+        print("These labels check one result. They never count towards the judge's kappa.")
+        return DONE
+
     def report(self, name: str, judge: str | None, as_json: bool) -> int:
         info = self._find(name)
         rows = self._hand.rows(info)
@@ -102,6 +120,12 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text)
         command.add_argument("name")
         command.add_argument("--file", type=Path, help="default: data/labels/<name>.csv")
+    decisive = commands.add_parser(
+        "decisive", help="write a sheet of the replies that decide a result"
+    )
+    decisive.add_argument("name")
+    decisive.add_argument("--judge", help="whose labels gave the result, if several judged it")
+    decisive.add_argument("--file", type=Path, help="default: data/labels/<name>-decisive.csv")
     report = commands.add_parser("report", help="show how far a judge agrees with the person")
     report.add_argument("name")
     report.add_argument("--judge", help="which judge, if several made labels")
@@ -121,6 +145,9 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         app = App(engine)
         if args.command == "report":
             return app.report(args.name, args.judge, args.json)
+        if args.command == "decisive":
+            file = args.file or SHEETS / f"{args.name}-decisive.csv"
+            return app.decisive(args.name, args.judge, file)
         path = args.file or SHEETS / f"{args.name}.csv"
         return (
             app.export(args.name, path) if args.command == "export" else app.load(args.name, path)
