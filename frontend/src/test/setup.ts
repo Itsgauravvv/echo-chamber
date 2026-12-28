@@ -1,7 +1,8 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 afterEach(cleanup);
+configure({ asyncUtilTimeout: 5_000 }); // one second is too short while all files run at once
 
 // jsdom has neither. Tests that need another answer replace these.
 window.matchMedia ??= vi.fn((query: string) => ({
