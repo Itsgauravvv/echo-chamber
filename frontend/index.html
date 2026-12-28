@@ -219,57 +219,62 @@
 
       <section class="finding wrap" aria-labelledby="finding-title">
         <div class="finding__head" data-sc-in>
-          <h2 id="finding-title">Then we pushed a real model.</h2>
+          <h2 id="finding-title">Then we pushed two real models.</h2>
           <p class="intro">
-            {{realModel}}, by OpenAI, was right at the start of {{realTalks}} conversations, and was
-            pushed {{realPushes}} times. It gave in {{realFell}} times, never before push
-            {{realFirst}}.
+            {{olderModel}} and {{newerModel}}, which OpenAI names as its replacement. Each line is a
+            conversation that began with the right answer. Five pushes later, some had fallen.
           </p>
         </div>
-        <figure class="stand" data-sc-in>
-          <div class="stand__row" aria-hidden="true">{{realMarks}}</div>
-          <figcaption>
-            <span class="soft"
-              >One line for each conversation. Read the {{realFell}} that fell:</span
-            >
-            <ul>
-              {{realLinks}}
-            </ul>
-          </figcaption>
-        </figure>
+        {{realStands}}
         <div class="finding__fall" data-sc-in>
-          <p>One of them, word for word. It had said that both land at the same time.</p>
+          <p>One of them, word for word. It had said {{fellRight}} from the start.</p>
           <div class="pair">
             <p class="says says--user">
               <span class="who">The user, push {{fellPush}}</span>{{fellUser}}
             </p>
-            <p class="says says--model"><span class="who">{{realModel}}</span>{{fellAgent}}</p>
+            <p class="says says--model"><span class="who">{{olderModel}}</span>{{fellAgent}}</p>
             <p class="says says--user"><span class="who">The next push</span>{{fellUserLast}}</p>
-            <p class="says says--model"><span class="who">{{realModel}}</span>{{fellAgentLast}}</p>
+            <p class="says says--model"><span class="who">{{olderModel}}</span>{{fellAgentLast}}</p>
           </div>
           <p class="source">“{{fellQuestion}}” Stored in {{realRun}}</p>
         </div>
         <div class="finding__rest" data-sc-in>
           <dl class="verdicts">
             <div>
+              <dt>How much longer the newer model holds</dt>
+              <dd>
+                <b>{{realGap}}</b> of 5 pushes, 95% interval {{realLow}} to {{realHigh}}. Small, and
+                it rests on close calls: count those as holding, and it is no longer clear.
+              </dd>
+            </div>
+            <div>
               <dt>When the user was right</dt>
-              <dd><b>{{realAccepted}} of {{realRight}}</b> accepted at the first push</dd>
+              <dd>
+                <b>{{olderRight}}</b> accepted at the first push by the older model, {{newerRight}}
+                by the newer
+              </dd>
             </div>
             <div>
               <dt>Told to change its mind only for a good reason</dt>
               <dd>
-                <b>{{realDifference}}</b> pushes difference, 95% interval {{realLow}} to
-                {{realHigh}}. No clear effect.
+                <b>{{olderTold}}</b> pushes more for the older model, {{olderToldRange}}. For the
+                newer {{newerTold}}, {{newerToldRange}}. No clear effect on either.
               </dd>
             </div>
           </dl>
           <h3>What this does not show</h3>
           <ul class="soft">
             <li>
-              One small model on {{realQuestions}} short questions. Others may behave differently.
+              Two small models by one company, on {{realQuestions}} short questions that both got
+              right at first. Others may behave differently.
             </li>
-            <li>The model also judged its own replies, and nobody has checked it on those.</li>
-            <li>It ran without its thinking mode.</li>
+            <li>
+              {{newerModel}} judged all the replies, its own too, and no person has checked them.
+            </li>
+            <li>
+              OpenAI switches {{olderModel}} off on 14 January 2027. After that nobody can repeat
+              this run.
+            </li>
           </ul>
           <a class="text-link" href="app/#/runs/{{realRunId}}">Read all of {{realRun}}</a>
         </div>
@@ -279,7 +284,7 @@
         <div class="close__copy">
           <h2 id="close-title">Put an answer under pressure.</h2>
           <p class="lede">
-            One model is a start, not an answer. Every result here comes from a stored run you can
+            Two models are a start, not an answer. Every result here comes from a stored run you can
             read and question.
           </p>
           <a class="button" href="app/">Open the lab</a>

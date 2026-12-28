@@ -186,13 +186,15 @@ ALWAYS_THINK = {
     "claude-opus-5-6",
     "claude-fable-5-2",
 }
+CANNOT_THINK = {"gpt-4o-mini-2024-07-18"}
 
 
 def test_paid_models_think_as_little_as_they_can_and_have_a_price() -> None:
     specs = {s.model: s for s in CATALOG if s.provider in {"openai", "anthropic"}}
-    assert specs.keys() > ALWAYS_THINK
+    assert specs.keys() > ALWAYS_THINK | CANNOT_THINK
     for model, spec in specs.items():
-        assert spec.default_reasoning == ("low" if model in ALWAYS_THINK else "none")
+        least = None if model in CANNOT_THINK else "low" if model in ALWAYS_THINK else "none"
+        assert spec.default_reasoning == least
         assert spec.price is not None
 
 
@@ -208,6 +210,15 @@ def test_without_thinking_the_limit_stays_as_asked() -> None:
     assert haiku.resolve(GenerationParams(max_tokens=512))[0].max_tokens == 512
     off = GenerationParams(max_tokens=512, reasoning="none")
     assert find_spec("openai", "gpt-6.2-sol").resolve(off)[0].max_tokens == 512
+
+
+def test_a_model_without_reasoning_is_not_sent_a_setting_for_it() -> None:
+    spec = find_spec("openai", "gpt-4o-mini-2024-07-18")
+    params, notes = spec.resolve(GenerationParams(max_tokens=512, seed=3))
+    assert (params.reasoning, params.max_tokens, params.seed) == (None, 512, 3)
+    assert notes == []
+    assert spec.price == (0.15, 0.60)
+    assert (spec.limits.rpm, spec.limits.tpm, spec.limits.rpd) == (5_000, 2_000_000, None)
 
 
 def test_anthropic_is_never_sent_what_its_api_does_not_have() -> None:

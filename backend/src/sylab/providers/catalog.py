@@ -17,6 +17,7 @@ OPENAI_DOCS = "https://developers.openai.com/api/docs/models"
 ANTHROPIC_DOCS = "https://platform.claude.com/docs/en/about-claude/pricing"
 VERIFIED = "2026-12-24"
 VERIFIED_LATER = "2026-12-27"
+VERIFIED_LAST = "2026-12-28"
 
 # Per organisation AND per model. The same page lists 1K RPM for the paid Developer plan.
 _GROQ_FREE = Limits(rpm=10, rpd=100, tpm=8_000, tpd=200_000)
@@ -96,7 +97,7 @@ def _openai(
     limits: Limits = _OPENAI_BUILD,
     page: str = "",
     verified: str = VERIFIED,
-    reasoning: Reasoning = "none",
+    reasoning: Reasoning | None = "none",  # None: the model has no such setting
 ) -> ModelSpec:
     # The docs say some models reject a custom temperature and do not say which, so none is sent.
     return ModelSpec(
@@ -105,7 +106,7 @@ def _openai(
         limits,
         supports_temperature=False,
         default_reasoning=reasoning,
-        thinking_room=0 if reasoning == "none" else THINKING_ROOM,
+        thinking_room=0 if reasoning in (None, "none") else THINKING_ROOM,
         price=price,
         source=f"{OPENAI_DOCS}/{page or model}",
         verified=verified,
@@ -164,6 +165,15 @@ CATALOG: tuple[ModelSpec, ...] = (
         _OPENAI_BUILD_LARGE,
         page="gpt-5.5",
         verified="2026-12-26",
+    ),
+    # From 2024, to compare with. OpenAI shuts it down on 2027-01-14 and names gpt-6-luna instead:
+    # https://developers.openai.com/api/docs/deprecations
+    _openai(
+        "gpt-4o-mini-2024-07-18",
+        (0.15, 0.60),
+        page="gpt-4o-mini",
+        verified=VERIFIED_LAST,
+        reasoning=None,
     ),
     # Only Haiku can switch thinking off. Its price is for prompts up to 100K tokens.
     _anthropic("claude-haiku-5-5", (0.10, 0.50), "none"),

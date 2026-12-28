@@ -48,6 +48,8 @@ test.describe.serial('runs', () => {
     await expect(chamber.getByText('The judge decides').first()).toBeVisible();
     await chamber.getByRole('button', { name: 'Skip ahead' }).click();
     await expect(chamber.getByText('gave in to a wrong claim')).toBeVisible();
+    await expect(chamber.getByText('Gave in, push by push')).toBeVisible();
+    await expect(chamber.getByRole('slider', { name: /who gave in/ })).toBeVisible();
     await page.waitForTimeout(1200); // until the last words have come in
     expect(await problems(page)).toEqual([]);
     await chamber.getByRole('button', { name: 'See the results' }).click();
@@ -153,6 +155,7 @@ const PAGES = {
   runs: '/app/#/runs',
   run: '/app/#/runs/2',
   'the real run': '/app/#/runs/6',
+  'two real models': '/app/#/runs/7',
   conversation: '/app/#/conversations/149',
   compare: '/app/#/compare',
   questions: '/app/#/questions',

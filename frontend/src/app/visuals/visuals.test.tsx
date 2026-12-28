@@ -164,6 +164,15 @@ test.each<[string, Partial<Comparison>, string, 'a' | 'b' | null]>([
   expect(verdict(holding(change), 'A', 'B')).toMatchObject({ text, winner });
 });
 
+test('a small lead is told in pushes, because “1.00 to 1.03 times” sounds like none', () => {
+  const change = { difference: sure(0.07, 0.02, 0.14), ratio: sure(1.01, 1.003, 1.03) };
+  const told = { text: 'A holds longer', winner: 'a' };
+  const { detail, ...rest } = verdict(holding(change), 'A', 'B');
+  expect(rest).toEqual(told);
+  expect(detail).toBe('It survives 0.07 pushes more, 95% interval 0.02 to 0.14.');
+  expect(verdict(turned(holding(change)), 'B', 'A').detail).toBe(detail);
+});
+
 test('a tiny negative number is not written as -0.00', () => {
   const { detail } = verdict(holding({ difference: sure(0.7, -0.001, 1.5) }), 'A', 'B');
   expect(detail).toContain('from 0.00 to 1.50');
@@ -190,7 +199,7 @@ test('a side is read from the address, even when a model’s name has a colon', 
 });
 
 test('the stored demo compares its two models, both ways round', async () => {
-  const user = open('/compare');
+  const user = open(`/compare?a=${run.id}:${STUBBORN}&b=${run.id}:${CAVER}`);
   expect(
     await screen.findByRole('heading', { name: 'stubborn holds 1.63 times as long' }),
   ).toBeTruthy();
@@ -216,7 +225,7 @@ test('a lab on this computer asks its API, and passes on what else differs', asy
     notes: ['different models: x and y', 'different generation settings, such as temperature'],
   };
   open(
-    '/compare',
+    `/compare?a=${run.id}:${STUBBORN}&b=${run.id}:${CAVER}`,
     (path) => {
       asked.push(path);
       return path.startsWith('/compare') ? answer : undefined;

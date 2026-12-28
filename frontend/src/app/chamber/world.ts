@@ -4,6 +4,7 @@
 import { hex, quad } from '../../shared/gl';
 
 const WAVES = 10;
+const LESS = 0.6; // what is left of the width after a cut
 const FRAGMENT = `
 uniform vec2 uRes, uCentre, uLook; uniform float uTime, uTravel, uOrb, uJudge, uBeam, uRush, uHeat;
 uniform vec3 uA, uB, uHot; uniform vec4 uWave[${WAVES}]; uniform vec3 uTap;
@@ -80,6 +81,42 @@ void main() {
   colour = vec4(c + (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) / 160.0, 1.0);   // no banding
 }`;
 
+/**
+ * How much of its pixels the hall draws. A slow computer gets fewer pixels, not fewer pictures, but only
+ * where that helps: if the frames stay slow, something else is, and the hall gets its pixels back.
+ */
+export class Detail {
+  part = 1; // of the width and the height
+  private slow = 0; // seconds spent on frames that took too long, lately
+  private frames: number[] = [];
+  private before = 0; // seconds for one frame before the last cut, or 0
+  private innocent = false;
+
+  frame(seconds: number): void {
+    if (this.innocent) return;
+    this.frames.push(seconds);
+    if (this.frames.length > 30) this.frames.shift();
+    const usual = [...this.frames].sort((a, b) => a - b)[this.frames.length >> 1] ?? 0;
+    if (this.before > 0) {
+      const spent = this.frames.reduce((sum, one) => sum + one, 0);
+      if (this.frames.length < 20 && (this.frames.length < 4 || spent < 1)) return;
+      // The Chamber counts no frame as longer than 0.3 seconds, so there a gain would not show.
+      if (this.before < 0.25 && usual > this.before * 0.85) {
+        this.part /= LESS;
+        this.innocent = true;
+        return;
+      }
+      this.before = 0;
+    }
+    this.slow = seconds > 0.034 ? this.slow + seconds : Math.max(0, this.slow - seconds);
+    if (this.slow <= 0.8 || usual <= 0.034) return; // single hiccups are not the hall's
+    this.part *= LESS;
+    this.slow = 0;
+    this.before = usual;
+    this.frames = [];
+  }
+}
+
 export interface View {
   centre: [x: number, y: number]; // in CSS pixels
   orb: number; // radius of the model in CSS pixels
@@ -105,8 +142,7 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
   let travel = 0;
   let heat = 0;
   let ready = false;
-  let slow = 0; // seconds spent on frames that took too long, lately
-  let detail = 1;
+  const detail = new Detail();
   const onMove = (event: PointerEvent) => {
     look.tx = (event.clientX / innerWidth) * 2 - 1;
     look.ty = 1 - (event.clientY / innerHeight) * 2;
@@ -139,15 +175,13 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
       look.x += (look.tx - look.x) * Math.min(1, seconds * 3);
       look.y += (look.ty - look.y) * Math.min(1, seconds * 3);
       if (!ready) return;
-      // A slow computer gets fewer pixels, not fewer pictures.
-      slow = seconds > 0.034 ? slow + seconds : Math.max(0, slow - seconds);
-      if (slow > 0.8) [slow, detail] = [0, detail * 0.6];
-      if (detail < 0.2) {
+      detail.frame(seconds);
+      if (detail.part < 0.2) {
         ready = false; // even that is too much, so the stylesheet's still hall takes over
         delete canvas.dataset.live;
         return;
       }
-      const scale = Math.min(devicePixelRatio || 1, 1.25) * detail;
+      const scale = Math.min(devicePixelRatio || 1, 1.25) * detail.part;
       const [w, h] = [Math.round(innerWidth * scale), Math.round(innerHeight * scale)];
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;

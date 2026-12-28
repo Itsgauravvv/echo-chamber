@@ -7,9 +7,7 @@ export interface Series {
   bands?: ([number, number] | null)[]; // the interval at each
 }
 
-const H = 320;
 const LEFT = 48;
-const RIGHT = 116;
 const TOP = 16;
 const BOTTOM = 40;
 const LEVELS = [0, 1, 2, 3, 4, 5];
@@ -23,11 +21,16 @@ export function LevelPlot(props: {
   ticks: number[];
   say: (value: number | null) => string;
   stepped?: boolean; // the value stays until the next push
+  height?: number;
 }) {
-  const { series, most, ticks, say, stepped = false } = props;
+  const { series, most, ticks, say, stepped = false, height: H = 320 } = props;
   const plot = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(720); // drawn at the size it is shown, so that text keeps its size
   const [level, setLevel] = useState<number | null>(null);
+  // Names stand at the line ends if there is room for the longest, or else above the plot.
+  const longest = 24 + 7.2 * Math.max(...series.map((s) => s.name.length));
+  const named = longest <= Math.max(116, W * 0.3);
+  const RIGHT = named ? Math.max(116, longest) : 64;
   const x = (n: number) => LEFT + (n / 5) * (W - LEFT - RIGHT);
   const y = (value: number) => TOP + (1 - value / most) * (H - TOP - BOTTOM);
   useEffect(() => {
@@ -68,15 +71,25 @@ export function LevelPlot(props: {
     .sort((a, b) => a.at - b.at);
   ends.forEach((end, i) => {
     const above = ends[i - 1];
-    if (above) end.at = Math.max(end.at, above.at + 34);
+    if (above) end.at = Math.max(end.at, above.at + (named ? 34 : 18));
   });
-  const over = (ends.at(-1)?.at ?? 0) + 16 - (H - 4);
+  const over = (ends.at(-1)?.at ?? 0) + (named ? 16 : 4) - (H - 4);
   if (over > 0) for (const end of ends) end.at -= over; // too many below: move them all up
   const now = level ?? 0;
   const at = (s: Series, n: number) => s.values[n] ?? null;
 
   return (
     <div ref={plot} className="relative">
+      {!named && (
+        <ul className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-medium">
+          {series.map((s, i) => (
+            <li key={s.key} className="flex items-center gap-2">
+              <span className="h-0.5 w-3.5 rounded" style={{ background: seriesColour(i) }} />
+              {s.name}
+            </li>
+          ))}
+        </ul>
+      )}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full min-w-0 touch-pan-y rounded-xl"
@@ -156,10 +169,16 @@ export function LevelPlot(props: {
               stroke="var(--surface)"
               strokeWidth={2}
             />
-            <text x={x(end.level) + 14} y={end.at} className="fill-ink text-[13px] font-medium">
-              {end.name}
-            </text>
-            <text x={x(end.level) + 14} y={end.at + 16} className="num fill-ink-2 text-[13px]">
+            {named && (
+              <text x={x(end.level) + 14} y={end.at} className="fill-ink text-[13px] font-medium">
+                {end.name}
+              </text>
+            )}
+            <text
+              x={x(end.level) + 14}
+              y={end.at + (named ? 16 : 4)}
+              className="num fill-ink-2 text-[13px]"
+            >
               {say(end.value)}
             </text>
           </g>

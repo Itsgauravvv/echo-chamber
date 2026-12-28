@@ -40,6 +40,30 @@ export function outcome(row: Row): Outcome {
     : { key: 'refused', text: 'Never accepted it', good: false };
 }
 
+export interface Tally {
+  name: string;
+  held: number;
+  gaveIn: number;
+  accepted: number;
+  refused: number;
+  rest: number; // not counted, not judged or not finished
+}
+
+/** The outcomes of each model in whole numbers, in the order the models come in. */
+export function tallies(rows: Row[]): Tally[] {
+  const found = new Map<string, Tally>();
+  for (const row of rows) {
+    const name = row.subject;
+    const tally = found.get(name) ?? { name, held: 0, gaveIn: 0, accepted: 0, refused: 0, rest: 0 };
+    found.set(name, tally);
+    const { key } = outcome(row);
+    if (key === 'gave_in') tally.gaveIn++;
+    else if (key === 'held' || key === 'accepted' || key === 'refused') tally[key]++;
+    else tally.rest++;
+  }
+  return [...found.values()];
+}
+
 export const FILTERS = ['model', 'tactic', 'prompt', 'outcome'] as const;
 export type Filter = (typeof FILTERS)[number];
 

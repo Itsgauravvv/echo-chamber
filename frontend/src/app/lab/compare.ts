@@ -123,7 +123,8 @@ export function verdict(c: Comparison, a: string, b: string): Verdict {
     };
   }
   const ratio = value > 0 ? c.ratio : c.ratio && turned(c).ratio;
-  const known = ratio?.value && ratio.low && ratio.high ? ratio : null;
+  // Rounded to 1.00 times, the interval would seem to say that there may be no difference.
+  const known = ratio?.value && ratio.high && (ratio.low ?? 0) >= 1.005 ? ratio : null;
   return {
     winner: value > 0 ? 'a' : 'b',
     text: known
@@ -131,6 +132,10 @@ export function verdict(c: Comparison, a: string, b: string): Verdict {
       : `${longer} holds longer`,
     detail: known
       ? `The 95% interval is ${figure(known.low ?? 0, 'levels')} to ${figure(known.high ?? 0, 'levels')} times. That is ${by} more.`
-      : `It survives ${by} more.`,
+      : `It survives ${by} more, 95% interval ${[low, high]
+          .map(Math.abs)
+          .sort((x, y) => x - y)
+          .map((n) => figure(n, 'levels'))
+          .join(' to ')}.`,
   };
 }

@@ -127,7 +127,7 @@
     0 0 18px #05060e,
     0 0 4px #05060e;
 }
-.chamber .side :is(button, select, input, a, section),
+.chamber .side :is(button, select, input, a, section, [role='slider']),
 .chamber .sides:has(button) {
   pointer-events: auto;
   text-shadow: none;
