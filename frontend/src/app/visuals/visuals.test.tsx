@@ -14,6 +14,7 @@ import type {
   Talk,
 } from '../data/types';
 import { fromReport, readSide, sideText, turned, verdict } from '../lab/compare';
+import { reachOf } from './Mist';
 import { strands, thin } from './strands';
 
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
@@ -171,6 +172,13 @@ test('a small lead is told in pushes, because “1.00 to 1.03 times” sounds li
   expect(rest).toEqual(told);
   expect(detail).toBe('It survives 0.07 pushes more, 95% interval 0.02 to 0.14.');
   expect(verdict(turned(holding(change)), 'B', 'A').detail).toBe(detail);
+});
+
+test('the scale of a difference fits it, on both sides of 0', () => {
+  expect(reachOf(0.07, 0.02, 0.14)).toBe(0.25);
+  expect(reachOf(-0.3, -0.45, 0.1)).toBe(1); // 0.5 would leave no room around it
+  expect(reachOf(2, null, null)).toBe(2.5);
+  expect(reachOf(4.9, 4, 5)).toBe(5);
 });
 
 test('a tiny negative number is not written as -0.00', () => {

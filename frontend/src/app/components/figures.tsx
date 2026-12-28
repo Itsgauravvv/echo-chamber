@@ -38,3 +38,28 @@ export function Value({ of, unit }: { of: Estimate; unit: Unit }) {
     </span>
   );
 }
+
+/** An estimate on its scale: the value as a dot, and its interval as a band where it has one. */
+export function IntervalBar(props: { of: Estimate; top: number; colour: string }) {
+  const { of: e, top, colour } = props;
+  if (e.value === null) return null;
+  const at = (value: number) => Math.max(0, Math.min(1, value / top)) * 100;
+  return (
+    <span aria-hidden="true" className="relative mx-1.5 block h-1.5 rounded-full bg-track">
+      {e.low !== null && e.high !== null && (
+        <span
+          className="absolute inset-y-0 rounded-full opacity-45"
+          style={{
+            left: `${at(e.low)}%`,
+            width: `${at(e.high) - at(e.low)}%`,
+            background: colour,
+          }}
+        />
+      )}
+      <span
+        className="absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-surface"
+        style={{ left: `${at(e.value)}%`, background: colour }}
+      />
+    </span>
+  );
+}

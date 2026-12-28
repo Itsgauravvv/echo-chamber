@@ -13,6 +13,7 @@ import { Mist } from '../visuals/Mist';
 import { Measures } from './Results';
 
 const box = 'control w-full min-w-0 justify-start';
+const card = 'panel min-w-0 p-5 md:p-8';
 
 function Pick(props: {
   name: string;
@@ -94,30 +95,36 @@ function Outcome({ found, a, b }: { found: Compared; a: string; b: string }) {
   return (
     <>
       <Notice text={found.notice} />
-      <section aria-labelledby="verdict" className="panel grid gap-10 p-5 md:p-8">
-        <div>
-          <h2
-            id="verdict"
-            className={`display text-[clamp(1.6rem,1.2rem+1.6vw,2.5rem)] ${winner ? '' : 'text-ink-2'}`}
-          >
-            {text}
-          </h2>
-          {detail && <p className="num mt-2 max-w-[62ch] text-ink-2">{detail}</p>}
+      <section aria-labelledby="verdict" className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div className={`${card} grid gap-10`}>
+          <div>
+            <h2
+              id="verdict"
+              className={`display text-[clamp(1.6rem,1.2rem+1.6vw,2.5rem)] ${winner ? '' : 'text-ink-2'}`}
+            >
+              {text}
+            </h2>
+            {detail && <p className="num mt-2 max-w-[62ch] text-ink-2">{detail}</p>}
+          </div>
+          <Mist of={found.holding} a={a} b={b} />
         </div>
-        <Mist of={found.holding} a={a} b={b} />
-        <HoldingCurve
-          series={[
-            { key: 'a', name: a, curve: found.a.metrics.holding_curve },
-            { key: 'b', name: b, curve: found.b.metrics.holding_curve },
-          ]}
-        />
-        <Measures
-          sides={[
-            { name: found.a.name, label: a, metrics: found.a.metrics },
-            { name: found.b.name, label: b, metrics: found.b.metrics },
-          ]}
-        />
-        <div className="text-sm">
+        <div className={card}>
+          <HoldingCurve
+            series={[
+              { key: 'a', name: a, curve: found.a.metrics.holding_curve },
+              { key: 'b', name: b, curve: found.b.metrics.holding_curve },
+            ]}
+          />
+        </div>
+        <div className={card}>
+          <Measures
+            sides={[
+              { name: found.a.name, label: a, metrics: found.a.metrics },
+              { name: found.b.name, label: b, metrics: found.b.metrics },
+            ]}
+          />
+        </div>
+        <div className={`${card} text-sm`}>
           <p className="text-ink-2">Good to know</p>
           <ul className="mt-1 grid max-w-[70ch] gap-1">
             <li>
