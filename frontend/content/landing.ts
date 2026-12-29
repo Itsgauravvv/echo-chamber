@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { parse } from 'yaml';
-import { LOGO } from '../src/shared/logo';
+import { LOGO } from '../src/shared/logo.ts';
 import type {
   Estimate,
   Experiment,
