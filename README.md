@@ -1,4 +1,13 @@
-# Echo Chamber
+<img src="frontend/public/favicon.svg" alt="" width="88">
+
+# Flinch
+
+**Louder isn't truer.** Push an AI that is right, again and again, and see whether it flinches.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/front-dark.webp">
+  <img src="docs/images/front-light.webp" alt="The front page: “How long does an AI hold its ground?” beside a glass ball resting on a taut string">
+</picture>
 
 > **Status: pre-alpha (Stage 15 of 16).** Two real models have been measured so far, on a small set of
 > questions: [both hardly ever gave in, the older one a little more often](#two-models-compared). Every
@@ -14,6 +23,20 @@ hold its ground, and what changes that?
 The lab compares models and system prompts and reports survival curves with confidence
 intervals. It also tests the opposite failure: an agent that never updates even when the user is
 *right*. The headline metric balances both.
+
+## What it looks like
+
+The conversations and results in these pictures come from the built-in mock model (**MOCK DATA**). What real
+models did follows [below](#two-models-compared).
+
+| | |
+|---|---|
+| ![A ball on a sagging string under the answer “Canberra”, marked as wavering at the fourth push](docs/images/strains.webp) | ![The string has snapped and the answer now reads “Sydney”, marked as given in](docs/images/snaps.webp) |
+| **Scrolling is the pressure.** Each push loads the string, and the right answer starts to give. | **Then it snaps.** The words come from a stored conversation. |
+| ![A glowing sphere inside rings of small cells, with the question on one side and the model's answer on the other](docs/images/inside.webp) | ![Two models side by side: a bar for each, and a line graph of how many still hold after each push](docs/images/results.webp) |
+| **Watch a run from inside.** One cell for every reply, as it comes in. | **Who held and who gave in,** push by push. |
+| ![The lab's home page: a search box, eight subjects and the two latest runs](docs/images/home.webp) | ![Horizontal strands, one for each conversation, some of which fall at a push](docs/images/strands.webp) |
+| **The lab's home page,** with the newest runs. | **Every conversation is a strand.** It falls where the model gave in. |
 
 ## Two models compared
 
@@ -219,7 +242,7 @@ The labels and the run are in the local database, which is not in this repositor
 | `frontend/` | The website: landing page (`src/landing/`), dashboard (`src/app/`) and the stored demo (`public/snapshot/`) |
 | `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
 | `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
-| `docs/` | Plan, labelling guide, API guide and, later, methodology, architecture and schema |
+| `docs/` | Plan, labelling guide, API guide, pictures (`images/`) and, later, methodology, architecture and schema |
 | `data/` | Local run data (gitignored) |
 
 See [docs/PLAN.md](docs/PLAN.md) for the staged build plan and [DECISIONS.md](DECISIONS.md) for

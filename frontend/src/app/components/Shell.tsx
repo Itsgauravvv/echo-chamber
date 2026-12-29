@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigationType } from 'react-router';
 import { APP_NAME } from '../../shared/branding';
+import { LOGO } from '../../shared/logo';
 import { onPrefs, prefs, setCalm, setTheme, type Theme } from '../../shared/prefs';
 import { LOCAL_API } from '../data/client';
 import { useExperiments, useSource } from '../data/queries';
@@ -44,7 +45,7 @@ function Wordmark({ small = false }: { small?: boolean }) {
       className="flex min-h-11 items-center gap-2.5 rounded-xl px-2"
       aria-label={`${APP_NAME}, front page`}
     >
-      <img src="../favicon.svg" alt="" className="size-7 flex-none" />
+      <span className="size-8 flex-none" dangerouslySetInnerHTML={{ __html: LOGO }} />
       {!small && <span className="display text-[19px] whitespace-nowrap">{APP_NAME}</span>}
     </a>
   );

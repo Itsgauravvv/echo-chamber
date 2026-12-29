@@ -74,6 +74,44 @@
   background: none;
 }
 
+/* The logo flinches when the pointer comes to its link: pressed, back, and at rest again. */
+.logo {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.logo path {
+  fill: var(--hold-mark);
+  transform-origin: 6px 32px;
+}
+.logo circle {
+  fill: var(--cave-mark);
+}
+:is(a:hover, a:focus-visible) > .logo path,
+:is(a:hover, a:focus-visible) > * > .logo path {
+  animation: logo-give 620ms var(--ease);
+}
+:is(a:hover, a:focus-visible) > .logo circle,
+:is(a:hover, a:focus-visible) > * > .logo circle {
+  animation: logo-press 620ms var(--ease);
+}
+@keyframes logo-give {
+  30% {
+    transform: translateX(-3px) scale(0.86, 1.05);
+  }
+  60% {
+    transform: translateX(1px) scale(1.03, 0.98);
+  }
+}
+@keyframes logo-press {
+  30% {
+    transform: translateX(-11px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
 ::selection {
   background: var(--ink);
   color: var(--bg);

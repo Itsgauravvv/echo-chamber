@@ -1,6 +1,6 @@
 # Build plan
 
-Staged build of Echo Chamber. Each stage ends with small Conventional Commits, passing lint and
+Staged build of Flinch. Each stage ends with small Conventional Commits, passing lint and
 tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 
 ## Stages

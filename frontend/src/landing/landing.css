@@ -152,6 +152,9 @@ p {
   letter-spacing: -0.02em;
   text-decoration: none;
 }
+.mark .logo {
+  width: 36px;
+}
 .bar__end {
   display: flex;
   gap: 0.5rem;

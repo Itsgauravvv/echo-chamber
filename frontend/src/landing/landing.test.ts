@@ -4,6 +4,7 @@ import { fill } from '../../content/landing.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
 import { choose } from '../app/lab/outcome';
 import { Rope } from './rope';
+import { LOGO } from '../shared/logo';
 import { Letters } from './echoes';
 import { balance, positionOf, stateAt, STARTS } from './score';
 
@@ -106,6 +107,13 @@ test('a pressed letter gives way, its echoes follow later, and all of it comes t
 });
 
 const html = fill(readFileSync('index.html', 'utf8'));
+
+test('the logo in the pages and the one in the browser tab are the same drawing', () => {
+  const shapes = (svg: string) =>
+    [...svg.matchAll(/ (?:d|cx|cy|r|viewBox)="([^"]+)"/g)].map((m) => m[1]);
+  expect(shapes(LOGO)).toEqual(shapes(readFileSync('public/favicon.svg', 'utf8')));
+  expect(html).toContain(LOGO);
+});
 
 test('the page is complete before any script runs', () => {
   expect(html).not.toMatch(/\{\{|undefined|NaN/);

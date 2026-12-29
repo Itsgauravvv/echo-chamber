@@ -8,7 +8,7 @@ def test_package_exposes_version() -> None:
 
 
 def test_branding_constants_are_single_source_of_truth() -> None:
-    assert APP_NAME == "Echo Chamber"
+    assert APP_NAME == "Flinch"
     assert APP_TAGLINE.endswith("?")
 
 

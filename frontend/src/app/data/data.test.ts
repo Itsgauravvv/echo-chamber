@@ -3,7 +3,7 @@ import { connect, DataError, LOCAL_API } from './client';
 import { estimateText, words } from './format';
 import type { Estimate } from './types';
 
-const health = { name: 'Echo Chamber', version: '0', read_only: true };
+const health = { name: 'Flinch', version: '0', read_only: true };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const local = { hostname: 'localhost', href: 'http://localhost:5173/app/#/runs' };
 const abroad = { hostname: 'example.org', href: 'https://example.org/lab/app/?x=1#/runs' };
