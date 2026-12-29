@@ -29,7 +29,7 @@ changes only grammar and world will fail it.
 | Build | Grammar | Nav treatment | Hero device | Act-sequence shape | Close pattern | Signature move | World | Port |
 |---|---|---|---|---|---|---|---|---|
 
-| landing (Echo Chamber) | Load test (new): one specimen under load; no photographs, card grids, section numbers or second pin | Pressure gauge, levels 0 to 5, shown only during the test and clickable | Headline behind a glass orb on a string that can be plucked | flow, pin (5.4), then five flow sections; 11.8 viewport heights at 1440 x 900 | The broken string is whole again above one button | Scrolling loads a simulated string until a stored AI answer breaks | Rendered live: contour field and glass orb, light and dark | 5173 |
+| landing (Flinch, first called Echo Chamber) | Load test (new): one specimen under load; no photographs, card grids, section numbers or second pin | Pressure gauge, levels 0 to 5, shown only during the test and clickable | Headline behind a glass orb on a string that can be plucked | flow, pin (5.4), then five flow sections; 11.8 viewport heights at 1440 x 900 | The broken string is whole again above one button, then two lines, the last in letters that give way and echo | Scrolling loads a simulated string until a stored AI answer breaks | Rendered live: contour field and glass orb, light and dark | 5173 |
 
 ---
 

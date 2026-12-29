@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Echo Chamber is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website (landing page, dashboard, starting runs and reading conversations) exist. The first real model has been measured (README, First finding).
+Flinch is a lab that measures when LLM agents cave under social pressure (sycophancy). It is built in stages: [docs/PLAN.md](docs/PLAN.md) lists them, and README's status line says which one is done. The scenario bank, provider layer, database, experiment runner, judge, judge validation, metrics, embeddings, API and the website (landing page, dashboard, starting runs and reading conversations) exist. The first real model has been measured (README, First finding).
 
 ## Commands
 
@@ -134,6 +134,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - `src/app/data/types.ts` mirrors `backend/src/sylab/api/views.py`: change both together. Page tests run on the committed snapshot.
 - Show an `Estimate` only through `Value` or `estimateText` (`IntervalBar` may stand beside them, never alone), and `notice` with everything that rests on mock replies.
 - `src/app/live/`: `watch.ts` (notices runs and judging) or `replay.ts` (stored runs) → `Act`s → `stage.ts` (orbs) and `NowPlaying.tsx` (the same in words). Only the API decides who gave in (`moved_at`).
+- `src/app/home/` holds Home's sections. A run's card has to say what state it is in (running, being judged, not judged), and Home shows no quoted replies.
 - `src/app/lab/` is what the pages Lab, Run and Talk share: `draft.ts` (choices → experiment, `obstacle`), `Permit.tsx` (the second yes), `outcome.ts` (row → words) and `Marks.tsx`.
 - `src/app/chamber/` is the full-screen live view of a run or judgement: `feed.ts` (event stream or stored rows) → `score.ts` (pace, seats, searchlight; pure and tested) → `Chamber.tsx`, drawn by `world.ts` (the hall) and `crown.ts` (the ring, as pictures that `still.ts` says when to repaint: a big run has thousands of cells, so never paint them all in every frame). Every movement must stand for a stored reply or label (E-100). It opens only after the second yes, and never for `prefs().calm`.
 - `src/app/visuals/` has one file per picture. `Figure.tsx` gives each a title, a note and a table; `canvas.tsx` runs the moving ones and stops them when nobody can see them; `LevelPlot.tsx` is the line chart. A new picture needs a table and keyboard access.
@@ -145,7 +146,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - To see it live, start the API and the website on a temporary `DATABASE_URL`, then start a mock run in the Lab.
 - Text that stands on the background needs a calm one: keep `setPressure` at 0.2 or less on pages to read.
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
-- Physics in `rope.ts` runs in equal time steps. Steps that follow the frame rate make the string thrash.
+- Physics in `rope.ts` and `echoes.ts` (the last line of the landing page) runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
 
 ## Project rules
