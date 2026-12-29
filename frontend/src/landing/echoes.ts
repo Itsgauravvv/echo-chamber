@@ -1,4 +1,4 @@
-// The name at the end of the page. Its letters give way under the pointer and stand up again, and
+// The last line of the page. Its letters give way under the pointer and stand up again, and
 // each echo repeats that a little later.
 import type { Field } from '../shared/field';
 import { onPrefs, prefs } from '../shared/prefs';
@@ -59,18 +59,18 @@ export class Letters {
   }
 }
 
-export function signName(name: HTMLElement, field: Field) {
-  const text = name.textContent.trim();
+export function echoLine(line: HTMLElement, field: Field) {
+  const text = line.textContent.trim();
   const layer = (hidden: boolean) => {
-    const line = document.createElement('span');
-    if (hidden) line.className = 'echo';
-    line.setAttribute('aria-hidden', 'true');
-    line.append(
+    const row = document.createElement('span');
+    if (hidden) row.className = 'echo';
+    row.setAttribute('aria-hidden', 'true');
+    row.append(
       ...[...text].map((letter) =>
         Object.assign(document.createElement('b'), { textContent: letter }),
       ),
     );
-    return line;
+    return row;
   };
   const spoken = Object.assign(document.createElement('span'), {
     className: 'unseen',
@@ -79,9 +79,9 @@ export function signName(name: HTMLElement, field: Field) {
   // The furthest echo first, so that nearer ones lie over it.
   const echoes = Array.from({ length: ECHOES }, () => layer(true));
   const front = layer(false);
-  name.replaceChildren(...echoes, front, spoken);
-  const layers = [front, ...echoes.toReversed()].map((line) => [
-    ...line.querySelectorAll<HTMLElement>('b'),
+  line.replaceChildren(...echoes, front, spoken);
+  const layers = [front, ...echoes.toReversed()].map((row) => [
+    ...row.querySelectorAll<HTMLElement>('b'),
   ]);
   const letters = new Letters(text.length);
   let frame = 0;
@@ -89,8 +89,8 @@ export function signName(name: HTMLElement, field: Field) {
   let seen = false;
 
   function draw() {
-    layers.forEach((line, echo) =>
-      line.forEach((letter, i) => {
+    layers.forEach((row, echo) =>
+      row.forEach((letter, i) => {
         const p = letters.of(i, echo);
         letter.style.transform = `translateY(${(echo * (0.1 + p * 0.05)).toFixed(4)}em) scale(${(1 + p * 0.07).toFixed(4)}, ${(1 - p * 0.42).toFixed(4)})`;
       }),
@@ -111,7 +111,7 @@ export function signName(name: HTMLElement, field: Field) {
     cancelAnimationFrame(frame);
     frame = 0;
     letters.release();
-    for (const line of layers) for (const letter of line) letter.style.transform = '';
+    for (const row of layers) for (const letter of row) letter.style.transform = '';
   }
 
   /** The pointer leans on the letters around it. */
@@ -124,17 +124,17 @@ export function signName(name: HTMLElement, field: Field) {
     });
     run();
   }
-  name.addEventListener('pointermove', (event) => lean(event.clientX), { passive: true });
-  name.addEventListener('pointerdown', (event) => {
+  line.addEventListener('pointermove', (event) => lean(event.clientX), { passive: true });
+  line.addEventListener('pointerdown', (event) => {
     if (prefs().calm) return;
     lean(event.clientX);
     field.ripple(event.clientX, event.clientY, 1.6);
   });
   for (const over of ['pointerleave', 'pointerup', 'pointercancel']) {
-    name.addEventListener(over, () => letters.release());
+    line.addEventListener(over, () => letters.release());
   }
 
-  /** Once, as it comes into view: a push that runs through the whole name. */
+  /** Once, as it comes into view: a push that runs through the whole line. */
   function wave() {
     if (prefs().calm) return;
     [...text].forEach((_, i) => {
@@ -155,7 +155,7 @@ export function signName(name: HTMLElement, field: Field) {
       } else run();
     },
     { threshold: 0.4 },
-  ).observe(name);
+  ).observe(line);
   document.addEventListener('visibilitychange', run);
   onPrefs(() => (prefs().calm ? rest() : run()));
 }

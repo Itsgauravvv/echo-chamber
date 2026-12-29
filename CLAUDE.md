@@ -146,7 +146,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - To see it live, start the API and the website on a temporary `DATABASE_URL`, then start a mock run in the Lab.
 - Text that stands on the background needs a calm one: keep `setPressure` at 0.2 or less on pages to read.
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
-- Physics in `rope.ts` and `signature.ts` (the name at the end of the landing page) runs in equal time steps. Steps that follow the frame rate make the string thrash.
+- Physics in `rope.ts` and `echoes.ts` (the last line of the landing page) runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
 
 ## Project rules

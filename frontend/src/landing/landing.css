@@ -156,6 +156,39 @@ p {
   display: flex;
   gap: 0.5rem;
 }
+.github {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding-inline: 0.95rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--surface) 80%, transparent);
+  backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    border-color 150ms,
+    transform 160ms var(--ease);
+}
+.github:hover {
+  border-color: var(--line-2);
+}
+.github:active {
+  transform: scale(0.97);
+}
+.github svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+/* A phone has no room for it in the bar, so there it stands at the end of the page. */
+.foot .github {
+  display: none;
+}
 .round {
   display: grid;
   place-items: center;
@@ -1046,7 +1079,7 @@ p {
   text-underline-offset: 0.25em;
 }
 
-/* ------------------------------------------------------------------ the end, signed */
+/* ------------------------------------------------------------------ the end */
 .end {
   position: relative;
   z-index: 1;
@@ -1094,33 +1127,25 @@ p {
 .louder i:nth-child(6) {
   --n: 5;
 }
-.signed {
-  margin-top: clamp(4rem, 14vh, 9rem);
-  text-align: center;
-}
-.signed__by {
-  display: block;
-  color: var(--ink-2);
-  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.35rem);
-}
-.signed__name {
+.ground {
   position: relative;
-  display: inline-block;
+  width: max-content;
+  margin: clamp(0.75rem, 3vh, 2rem) auto clamp(2rem, 8vh, 5rem);
   padding-bottom: 0.46em; /* room for the echoes */
   font-family: var(--font-display);
-  font-size: 17.6vw;
+  font-size: 12vw;
   font-weight: 640;
   letter-spacing: -0.045em;
   line-height: 1;
   white-space: nowrap;
   cursor: default;
 }
-.signed__name > span {
+.ground > span {
   position: relative;
   display: block;
 }
-/* Each echo repeats what the name does, a little later, lower and fainter. */
-.signed__name > .echo {
+/* Each echo repeats what the line does, a little later, lower and fainter. */
+.ground > .echo {
   position: absolute;
   inset: 0 0 auto;
   color: transparent;
@@ -1140,7 +1165,7 @@ p {
   --e: 1;
   --echo: var(--hold-mark);
 }
-.signed__name b {
+.ground b {
   display: inline-block;
   font-weight: inherit;
   white-space: pre;
@@ -1149,6 +1174,7 @@ p {
 }
 .foot {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   padding-block: 1.4rem;
   border-top: 1px solid var(--line);
@@ -1208,6 +1234,12 @@ p {
   }
   .bar .mark {
     font-size: 0;
+  }
+  .bar .github {
+    display: none;
+  }
+  .foot .github {
+    display: inline-flex;
   }
   .hero {
     padding-top: 5.8rem;

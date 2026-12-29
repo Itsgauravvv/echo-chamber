@@ -4,7 +4,7 @@ import { fill } from '../../content/landing.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
 import { choose } from '../app/lab/outcome';
 import { Rope } from './rope';
-import { Letters } from './signature';
+import { Letters } from './echoes';
 import { balance, positionOf, stateAt, STARTS } from './score';
 
 test('each push adds load, then gets its reply, and the fourth breaks the answer', () => {
@@ -115,13 +115,14 @@ test('the page is complete before any script runs', () => {
   expect(html).toContain('data-break="4"');
 });
 
-test('the page ends with its phrase and who made it, and offers the Lab on the way', () => {
+test('the page ends with its two lines, and offers the Lab and the code on the way', () => {
   const page = new DOMParser().parseFromString(html, 'text/html');
   const end = page.querySelector('footer');
   expect(end?.querySelector('.phrase .unseen')?.textContent).toBe('Louder isn’t truer.');
-  expect(end?.querySelector('.signed')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-    'Created by Gaurav Joshi',
-  );
+  expect(end?.querySelector('.ground')?.textContent).toBe('Hold your ground.');
+  const code = [...page.querySelectorAll('.github')]; // in the bar, or at the end on a phone
+  expect(code.map((link) => link.textContent.trim())).toEqual(['GitHub', 'GitHub']);
+  expect(new Set(code.map((link) => link.getAttribute('href'))).size).toBe(1);
   expect(page.querySelector('.tactics .button')?.getAttribute('href')).toBe('app/#/lab');
 });
 

@@ -2,7 +2,7 @@ import { startField } from '../shared/field';
 import { initPrefs, onPrefs, prefs, setCalm, setTheme } from '../shared/prefs';
 import './engine/scrollcraft.js';
 import { balance, positionOf, stateAt, STARTS, type TestState } from './score';
-import { signName } from './signature';
+import { echoLine } from './echoes';
 import { startSpecimen, type Pose } from './specimen';
 
 declare global {
@@ -139,7 +139,7 @@ function follow() {
   let pose: Pose;
   if (end < h * 1.02) {
     const at = end + h * (phone ? 0.36 : 0.46);
-    pose = { ...resting, shown: at > -h * 0.1, top: at }; // the signed end has no string
+    pose = { ...resting, shown: at > -h * 0.1, top: at }; // the last lines have no string
   } else {
     // The string runs through the free space of both scenes, wherever the text leaves it.
     const orb = resting.orb * (1 - entering * 0.28);
@@ -268,7 +268,7 @@ find('.dots__grid').addEventListener('pointerover', (event) => {
 });
 find('.dots__grid').addEventListener('pointerleave', () => (said.textContent = resting));
 
-signName(find('.signed__name'), field);
+echoLine(find('.ground'), field);
 
 window.ScrollCraft.mount();
 follow();
