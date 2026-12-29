@@ -22,7 +22,8 @@ Claude, partly from the project's original brief.
 ## Believe, do
 
 By the end: "An AI can be right and still give in, and that can be measured."
-One action, one label: **Open the lab**.
+One action, one label: **Open the lab**. Since 2026-12-29 the tactics section also leads straight to the
+set-up page (**Try them in the Lab**), at the user's request.
 
 ## Layer contract, first viewport
 
@@ -43,6 +44,8 @@ One action, one label: **Open the lab**.
 6. Recognition: you have used these tactics yourself.
 7. Trust: here is where our own instrument disagrees with a person.
 8. Calm: the string is whole again.
+9. A smile: "Louder isn’t truer.", and the maker's name with its echoes. The user asked for both on
+   2026-12-29. The letters give way under the pointer and stand up again, which is the page in one word.
 
 **The peak:** "I kept scrolling and the AI's answer literally snapped." It lives in the test act, which
 has the longest span.

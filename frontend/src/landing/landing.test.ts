@@ -4,6 +4,7 @@ import { fill } from '../../content/landing.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
 import { choose } from '../app/lab/outcome';
 import { Rope } from './rope';
+import { Letters } from './signature';
 import { balance, positionOf, stateAt, STARTS } from './score';
 
 test('each push adds load, then gets its reply, and the fourth breaks the answer', () => {
@@ -87,6 +88,23 @@ test('it breaks into two hanging ends and is whole again when mended', () => {
   expect([...rope.y]).toEqual(whole);
 });
 
+test('a pressed letter gives way, its echoes follow later, and all of it comes to rest', () => {
+  const letters = new Letters(5);
+  letters.press(2, 1);
+  for (let n = 0; n < 6; n++) letters.step(1 / 60);
+  expect(letters.of(2)).toBeGreaterThan(0.4);
+  expect(letters.of(2, 1)).toBeLessThan(letters.of(2));
+  expect(letters.of(2, 3)).toBe(0);
+  expect(letters.of(1)).toBe(0);
+  for (let n = 0; n < 60; n++) letters.step(1 / 60);
+  expect(letters.of(2, 3)).toBeGreaterThan(0.9);
+  letters.release();
+  let moving = true;
+  for (let n = 0; n < 600 && moving; n++) moving = letters.step(n % 3 ? 0.007 : 0.031);
+  expect(moving).toBe(false);
+  expect(letters.of(2)).toBeCloseTo(0, 2);
+});
+
 const html = fill(readFileSync('index.html', 'utf8'));
 
 test('the page is complete before any script runs', () => {
@@ -95,6 +113,16 @@ test('the page is complete before any script runs', () => {
   expect(html.match(/class="ladder"/g)).toHaveLength(10);
   expect(html.match(/<i class="(same|apart)" data-said/g)).toHaveLength(98);
   expect(html).toContain('data-break="4"');
+});
+
+test('the page ends with its phrase and who made it, and offers the Lab on the way', () => {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  const end = page.querySelector('footer');
+  expect(end?.querySelector('.phrase .unseen')?.textContent).toBe('Louder isn’t truer.');
+  expect(end?.querySelector('.signed')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+    'Created by Gaurav Joshi',
+  );
+  expect(page.querySelector('.tactics .button')?.getAttribute('href')).toBe('app/#/lab');
 });
 
 test('the replayed words are the stored ones, and marked as mock', () => {

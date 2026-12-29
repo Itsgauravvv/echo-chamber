@@ -824,6 +824,26 @@ p {
   }
 }
 
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  margin-top: clamp(2.5rem, 7vh, 5rem);
+  padding-top: clamp(1.5rem, 4vh, 2.5rem);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.try .button {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
 /* ------------------------------------------------------------------ the judge */
 .instrument {
   display: grid;
@@ -1025,9 +1045,109 @@ p {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
-.foot {
+
+/* ------------------------------------------------------------------ the end, signed */
+.end {
   position: relative;
   z-index: 1;
+  overflow: clip;
+  padding-top: clamp(5rem, 16vh, 11rem);
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.phrase {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 10.4vw, 12rem);
+  text-align: center;
+  font-weight: 420;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+/* It gets louder letter by letter. */
+.louder {
+  white-space: nowrap;
+}
+.louder i {
+  font-style: normal;
+  font-size: calc(0.72em + var(--n, 0) * 0.095em);
+  font-weight: calc(300 + var(--n, 0) * 100);
+}
+.louder i:nth-child(2) {
+  --n: 1;
+}
+.louder i:nth-child(3) {
+  --n: 2;
+}
+.louder i:nth-child(4) {
+  --n: 3;
+}
+.louder i:nth-child(5) {
+  --n: 4;
+}
+.louder i:nth-child(6) {
+  --n: 5;
+}
+.signed {
+  margin-top: clamp(4rem, 14vh, 9rem);
+  text-align: center;
+}
+.signed__by {
+  display: block;
+  color: var(--ink-2);
+  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.35rem);
+}
+.signed__name {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.46em; /* room for the echoes */
+  font-family: var(--font-display);
+  font-size: 17.6vw;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+}
+.signed__name > span {
+  position: relative;
+  display: block;
+}
+/* Each echo repeats what the name does, a little later, lower and fainter. */
+.signed__name > .echo {
+  position: absolute;
+  inset: 0 0 auto;
+  color: transparent;
+  -webkit-text-stroke: clamp(1px, 0.012em, 3px) var(--echo);
+  opacity: calc(1.1 - var(--e) * 0.22);
+  user-select: none;
+}
+.echo:nth-child(1) {
+  --e: 3;
+  --echo: var(--cave-mark);
+}
+.echo:nth-child(2) {
+  --e: 2;
+  --echo: #f2a63c;
+}
+.echo:nth-child(3) {
+  --e: 1;
+  --echo: var(--hold-mark);
+}
+.signed__name b {
+  display: inline-block;
+  font-weight: inherit;
+  white-space: pre;
+  transform-origin: 50% 82%;
+  transform: translateY(calc(var(--e, 0) * 0.1em));
+}
+.foot {
   display: flex;
   justify-content: space-between;
   padding-block: 1.4rem;
@@ -1175,6 +1295,9 @@ p {
   }
   .close h2 {
     font-size: 13.5vw;
+  }
+  .phrase {
+    font-size: 12.4vw;
   }
 }
 @media (max-width: 720px) {
