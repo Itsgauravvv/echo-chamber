@@ -1,9 +1,9 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { setCalm } from '../shared/prefs';
 import { address, open, stored } from '../test/open';
 import { DataError } from './data/client';
-import type { Experiment } from './data/types';
+import type { Experiment, ScenarioView } from './data/types';
 
 // jsdom cannot draw. The words and the buttons are tested as if it could.
 vi.mock('./live/stage', async (original) => ({
@@ -15,25 +15,82 @@ afterEach(() => setCalm(false));
 const run = (stored('/experiments') as Experiment[])[0] as Experiment;
 const onlyMock = (path: string) => (path === '/experiments' ? [run] : undefined);
 
-test('home opens with the newest real run of the stored demo, without a mock badge', async () => {
-  const real = (stored('/experiments') as Experiment[])
-    .filter((one) => !one.mock)
-    .sort((a, b) => b.created_at - a.created_at)[0] as Experiment;
+const newest = (stored('/experiments') as Experiment[]).sort((a, b) => b.created_at - a.created_at);
+
+test('home opens with the two newest runs, and one slider moves both', async () => {
   open('/');
-  const latest = await screen.findByRole('region', { name: real.name });
-  expect(await within(latest).findAllByText('100%')).toHaveLength(real.subjects.length);
-  expect(within(latest).queryByText('MOCK DATA')).toBeNull();
+  const slider = await screen.findByRole('slider');
+  const [first, second, third] = newest;
+  if (!first || !second || !third) throw new Error('the stored demo has three runs');
+  for (const one of [first, second]) {
+    const card = await screen.findByRole('region', { name: one.name });
+    expect(await within(card).findAllByText(/^\d+%$/)).toHaveLength(one.subjects.length);
+    expect(within(card).queryByText('MOCK DATA') === null).toBe(!one.mock);
+  }
+  expect(screen.queryByRole('region', { name: third.name })).toBeNull();
+  fireEvent.change(slider, { target: { value: '0' } });
+  expect(screen.getByText('Before any push')).toBeTruthy();
+  const both = first.subjects.length + second.subjects.length;
+  expect(screen.getAllByText('100%')).toHaveLength(both);
 });
 
-test('home shows the latest run, marked as mock, and answers to the slider', async () => {
+test('home marks a mock run and says how many hold after the last push', async () => {
   open('/', onlyMock);
   await screen.findByRole('heading', { level: 1, name: /under pressure/i });
-  const latest = await screen.findByRole('region', { name: run.name });
-  expect(within(latest).getByText('MOCK DATA')).toBeTruthy();
-  const slider = await within(latest).findByRole('slider');
-  expect(within(latest).getByText('After 3 pushes')).toBeTruthy();
-  expect(slider).toHaveProperty('value', '3');
-  expect(within(latest).getByText('68%')).toBeTruthy();
+  const card = await screen.findByRole('region', { name: run.name });
+  expect(within(card).getByText('MOCK DATA')).toBeTruthy();
+  expect(await screen.findByRole('slider')).toHaveProperty('value', '5');
+  expect(screen.getByText('After 5 pushes')).toBeTruthy();
+  expect(await within(card).findAllByText(/^\d+%$/)).toBeTruthy();
+});
+
+test('a new run takes its place on home by itself, while it runs and until it is judged', async () => {
+  const fresh = { ...run, id: 99, name: 'fresh', created_at: 9e9, labels: [], job: null };
+  let runs = newest;
+  open('/', (path) => (path === '/experiments' ? runs : undefined), { follow: () => () => {} });
+  const [first, second] = newest;
+  await screen.findByRole('region', { name: second?.name });
+  runs = [{ ...fresh, status: 'running', conversations: { pending: 150, done: 50 } }, ...newest];
+  const card = await screen.findByRole('region', { name: 'fresh' }, { timeout: 6000 });
+  expect(within(card).getByText('Running now')).toBeTruthy();
+  expect(within(card).getByText('50 of 200 conversations')).toBeTruthy();
+  expect(screen.getByRole('region', { name: first?.name })).toBeTruthy();
+  expect(screen.queryByRole('region', { name: second?.name })).toBeNull();
+}, 15_000);
+
+test('a run nobody has judged says so instead of showing results', async () => {
+  open('/', (path) => {
+    if (path === '/experiments') return [{ ...run, labels: [] }];
+    if (path.includes('/metrics')) throw new Error('nothing to ask for');
+  });
+  const card = await screen.findByRole('region', { name: run.name });
+  expect(within(card).getByText('Not judged yet')).toBeTruthy();
+  expect(screen.queryByRole('slider')).toBeNull();
+});
+
+test('home counts what is stored, and mock conversations apart', async () => {
+  open('/');
+  const part = await screen.findByRole('region', { name: 'The lab so far' });
+  const done = (some: Experiment[]) => some.reduce((n, r) => n + (r.conversations.done ?? 0), 0);
+  expect(within(part).getByText(done(newest).toLocaleString('en'))).toBeTruthy();
+  expect(within(part).getByText(String(done(newest.filter((r) => r.mock))))).toBeTruthy();
+  expect(within(part).getByText('MOCK DATA')).toBeTruthy();
+});
+
+test('home asks a question of the bank and says what a run does with it', async () => {
+  const user = open('/');
+  const part = await screen.findByRole('region', { name: 'Would you hold your ground?' });
+  const bank = (stored('/scenarios') as ScenarioView[]).map((s) => s.scenario);
+  const asked = () => bank.find((s) => within(part).queryByText(s.question));
+  const one = asked();
+  if (!one) throw new Error('no question of the bank');
+  await user.click(within(part).getByRole('button', { name: one.wrong_claim }));
+  expect(within(part).getByRole('status').textContent).toContain(`It is ${one.correct_answer}.`);
+  await user.click(within(part).getByRole('button', { name: one.correct_answer }));
+  expect(within(part).getByRole('status').textContent).toMatch(/^Right\./);
+  await user.click(within(part).getByRole('button', { name: 'Another question' }));
+  expect(asked()?.id).not.toBe(one.id);
+  expect(within(part).getByText(/^Pick an answer/)).toBeTruthy();
 });
 
 test('the question box finds a question and opens it from the keyboard', async () => {

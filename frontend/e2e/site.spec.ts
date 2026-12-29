@@ -70,6 +70,11 @@ test.describe.serial('runs', () => {
     await expect(page.getByRole('heading', { name: 'Push 1' })).toHaveCount(0);
     await page.getByRole('button', { name: /^Play/ }).click();
     await expect(page.getByText(/^Gave in at push/)).toBeVisible({ timeout: 15_000 });
+    // Home shows it as the newest run, without a reload.
+    await page.getByRole('link', { name: 'Home' }).first().click();
+    const card = page.getByRole('region', { name: 'e2e-mock' });
+    await expect(card.getByText('MOCK DATA')).toBeVisible();
+    await expect(card.getByText(/^\d+%$/).first()).toBeVisible();
     expect(await same(page)).toBe(true);
     expect(errors).toEqual([]);
   });
