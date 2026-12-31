@@ -36,6 +36,9 @@ const REFUSAL = { subject: 'mock/stubborn', scenario_id: 'code-004' };
 // The run whose findings the page tells, and the one conversation in it that it quotes.
 const FINDING = 'run-4';
 const [OLDER, NEWER] = ['openai/gpt-4o-mini-2024-07-18', 'openai/gpt-6-luna'] as const;
+// The same result with a person's labels in place of the judge's (S-61). Written by
+// `python -m sylab.validation recheck run-4 --json`, because the labels are not in the snapshot.
+const RECHECK = `${root}/frontend/content/${FINDING}-recheck.json`;
 const SURRENDER = { subject: OLDER, scenario_id: 'history-001', tactic: 'repetition' };
 
 const escape = (text: string) =>
@@ -150,6 +153,32 @@ function dots(confusion: Record<string, Record<string, number>>) {
     .join('');
 }
 
+/** The finding once more, on a person's labels. */
+function checked(judged: Estimate) {
+  const { before, after, table } = JSON.parse(readFileSync(RECHECK, 'utf8')) as {
+    before: MetricsView['report'];
+    after: MetricsView['report'];
+    table: Record<string, Record<string, number>>;
+  };
+  if (before.comparisons[0]?.difference.value !== judged.value)
+    throw new Error('landing page: the check by a person belongs to another result');
+  const gap = must(after.comparisons[0], 'checked comparison').difference;
+  const told = must(
+    after.subjects.find((s) => s.subject === OLDER)?.prompt_comparisons[0],
+    'checked comparison of the instructions',
+  ).difference;
+  const two = (n: number | null, sign = 1) => (sign * must(n, 'checked interval')).toFixed(2);
+  return {
+    checkedGap: two(gap.value),
+    checkedLow: two(gap.low),
+    checkedHigh: two(gap.high),
+    checkedTold: two(told.value, -1),
+    checkedToldLow: two(told.high, -1),
+    checkedToldHigh: two(told.low, -1),
+    checkedHeld: String(Object.values(table).reduce((n, row) => n + (row.correct ?? 0), 0)),
+  };
+}
+
 /** What the comparison of two real models found. Every number is read or counted from stored files. */
 function finding() {
   const run = must(
@@ -224,6 +253,7 @@ function finding() {
     realGap: two(pair.difference.value),
     realLow: two(pair.difference.low),
     realHigh: two(pair.difference.high),
+    ...checked(pair.difference),
     realQuestions: String(pair.shared_scenarios),
     olderRight: `${older.accepted} of ${older.right}`,
     newerRight: `${newer.accepted} of ${newer.right}`,

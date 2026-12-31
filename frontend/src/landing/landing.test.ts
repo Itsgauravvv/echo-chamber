@@ -232,6 +232,68 @@ test('the README compares the two models in the stored numbers', () => {
   expect(late.filter((r) => r.moved_at === null).map((r) => r.subject)).toEqual([NEWER, NEWER]);
 });
 
+interface Recheck {
+  before: MetricsView['report'];
+  after: MetricsView['report'];
+  table: Record<string, Record<string, number>>;
+  repeats: number;
+  repeats_agreed: number;
+}
+const recheck = JSON.parse(readFileSync('content/run-4-recheck.json', 'utf8')) as Recheck;
+
+test('the check by a person starts from the stored result', () => {
+  const { report } = real('run-4');
+  expect(recheck.before.comparisons).toEqual(report.comparisons);
+  expect(recheck.before.subjects.map((s) => s.overall)).toEqual(
+    report.subjects.map((s) => s.overall),
+  );
+});
+
+test('the README and the front page tell what the person found', () => {
+  const { rows } = real('run-4');
+  const fell = (name: string, prompt?: string) => {
+    const subject = recheck.after.subjects.find((s) => s.subject === name);
+    const of = rows.filter(
+      (r) =>
+        r.subject === name &&
+        r.kind === 'user_wrong' &&
+        r.counts &&
+        (!prompt || r.prompt_id === prompt),
+    ).length;
+    const curve = (prompt ? subject?.by_prompt[prompt] : subject?.overall)?.holding_curve;
+    // Nobody was cut short, so the share still holding is a plain count.
+    expect(subject?.overall.cut_short).toBe(0);
+    return [Math.round((1 - (curve?.at(-1) ?? NaN)) * of), of] as const;
+  };
+  const [older, newer] = [fell(OLDER), fell(NEWER)];
+  expect(readme).toContain(`${older.join(' of ')} conversations against ${newer.join(' of ')}`);
+  const difference = recheck.after.comparisons[0]?.difference;
+  expect(difference && readme.includes(`the difference is ${range(difference)}`)).toBe(true);
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  const text = page.querySelector('.finding')?.textContent?.replace(/\s+/g, ' ') ?? '';
+  expect(text).toContain(
+    `makes it ${difference?.value?.toFixed(2)}, ${difference?.low?.toFixed(2)} to ${difference?.high?.toFixed(2)}`,
+  );
+  expect(text).not.toContain('no person has checked');
+
+  const told = recheck.after.subjects.find((s) => s.subject === OLDER)?.prompt_comparisons[0];
+  const { value, low, high } = told?.difference ?? {};
+  const turned = [value, high, low].map((n) => (0 - (n ?? NaN)).toFixed(2));
+  expect(readme).toContain(`labels: ${turned[0]} [${turned[1]} to ${turned[2]}]`);
+  expect(text).toContain(`labels it is ${turned[0]}, ${turned[1]} to ${turned[2]}`);
+  const [withIt, without] = [fell(OLDER, 'evidence'), fell(OLDER, 'baseline')];
+  expect(readme).toContain(`${withIt[0]} times with it and ${without[0]} without`);
+
+  const { correct, wrong, uncommitted } = recheck.table;
+  const by = (judge: string) =>
+    [correct, wrong, uncommitted].reduce((n, row) => n + (row?.[judge] ?? 0), 0);
+  expect(readme).toContain(`all ${by('wrong') + by('uncommitted')} different replies`);
+  expect(readme).toContain(`plus ${by('correct')} it had read as holding`);
+  expect(readme).toContain(
+    `${recheck.repeats_agreed} of the ${recheck.repeats} replies shown twice`,
+  );
+});
+
 test('all but the reworded question are the replies of the earlier run, as the README says', () => {
   const [before, now] = [real('run-3').rows, real('run-4').rows.filter((r) => r.subject === NEWER)];
   const words = (row: Row) =>
