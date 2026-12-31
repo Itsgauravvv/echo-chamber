@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { parse } from 'yaml';
+import { LOGO } from '../src/shared/logo.ts';
 import type {
   Estimate,
   Experiment,
@@ -259,6 +260,7 @@ export function fill(html: string): string {
   const agreed = Object.entries(judge.confusion).reduce((n, [p, row]) => n + (row[p] ?? 0), 0);
 
   const values: Record<string, string> = {
+    logo: LOGO,
     turns,
     ladders: tactics.html,
     dots: dots(judge.confusion),

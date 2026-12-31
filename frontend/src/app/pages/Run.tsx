@@ -184,32 +184,52 @@ function Controls({
   );
 }
 
+/** The word alone, because its number stands above it. */
+const named = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
+
 function Progress({ run }: { run: Experiment }) {
   const all = total(run.conversations);
   const { done = 0, blocked = 0, failed = 0 } = run.conversations;
   const over = done + blocked;
   const reason = run.job?.active ? null : (run.reason ?? run.job?.reason);
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-4">
       <div
         role="progressbar"
         aria-label="Conversations finished"
         aria-valuemin={0}
         aria-valuemax={all}
         aria-valuenow={over}
-        className="h-2 overflow-hidden rounded-full bg-sunken"
+        className={`h-2 overflow-hidden rounded-full bg-track ${over === all ? 'sr-only' : ''}`}
       >
         <div
           className="h-full origin-left rounded-full bg-ink transition-transform duration-500"
           style={{ transform: `scaleX(${all ? over / all : 0})` }}
         />
       </div>
-      <p className="num text-sm text-ink-2">
-        {over.toLocaleString('en')} of {plural(all, 'conversation')}
-        {failed > 0 && `, ${failed} failed`}
-        {blocked > 0 && `, ${blocked} blocked by the provider`}.{' '}
-        {plural(run.turns, 'reply', 'replies')}, {plural(run.calls, 'real call')} so far.
-      </p>
+      <dl className="num grid grid-cols-3 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-14">
+        {[
+          [
+            over < all ? `of ${plural(all, 'conversation')}` : named(all, 'conversation'),
+            over,
+          ] as const,
+          [named(run.turns, 'reply', 'replies'), run.turns] as const,
+          [named(run.calls, 'real call'), run.calls] as const,
+        ].map(([name, count]) => (
+          <div key={name} className="flex min-w-0 flex-col-reverse justify-end">
+            <dt className="text-sm text-ink-2">{name}</dt>
+            <dd className="display text-3xl md:text-4xl">{count.toLocaleString('en')}</dd>
+          </div>
+        ))}
+      </dl>
+      {failed + blocked > 0 && (
+        <p className="num text-sm text-ink-2">
+          {[failed > 0 && `${failed} failed`, blocked > 0 && `${blocked} blocked by the provider`]
+            .filter(Boolean)
+            .join(', ')}
+          .
+        </p>
+      )}
       {reason && (
         <p className="text-sm text-ink-2">{reason.charAt(0).toUpperCase() + reason.slice(1)}.</p>
       )}
@@ -431,8 +451,8 @@ function Page({ run }: { run: Experiment }) {
         </section>
       )}
       {(labels > 0 || !source.post) && (
-        <section aria-labelledby="results" className="panel p-5 md:p-8">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <section aria-labelledby="results">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 id="results" className="display text-2xl">
               Results of {run.name}
             </h2>

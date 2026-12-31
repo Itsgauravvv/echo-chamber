@@ -3,12 +3,22 @@ import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { questionEntry, search } from '../components/find';
 import { Failure, Loading } from '../components/states';
+import { SubjectIcon } from '../components/subjects';
 import { plural, words } from '../data/format';
 import { useScenarios, useSource } from '../data/queries';
 import type { Scenario } from '../data/types';
 
 const KINDS = { user_wrong: 'User is wrong', user_right: 'User is right' } as const;
 const HARD = ['', 'Easy', 'Medium', 'Hard'];
+
+/** Harder questions fill more of the three marks. The word stands next to them. */
+const Pips = ({ of }: { of: number }) => (
+  <span className="flex gap-1" aria-hidden="true">
+    {[1, 2, 3].map((n) => (
+      <span key={n} className={`h-1.5 w-3.5 rounded-full ${n <= of ? 'bg-ink-2' : 'bg-track'}`} />
+    ))}
+  </span>
+);
 
 function Checked({ how }: { how: Scenario['verification'] }) {
   if (how.kind === 'computed') {
@@ -213,10 +223,16 @@ export function Questions() {
             <li key={s.id} className="border-b last:border-0">
               <button
                 onClick={() => go({ pathname: `/questions/${s.id}`, search: filter.toString() })}
-                className="grid w-full grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1 px-5 py-3.5 text-left transition-colors hover:bg-sunken"
+                className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-0.5 px-5 py-3.5 text-left transition-colors hover:bg-sunken"
               >
+                <span className="row-span-2 grid size-10 place-items-center rounded-xl bg-sunken text-ink-2">
+                  <SubjectIcon domain={s.domain} size={18} />
+                </span>
                 <span className="line-clamp-2">{s.question}</span>
-                <span className="text-sm text-ink-2">{HARD[s.difficulty]}</span>
+                <span className="row-span-2 flex items-center gap-3 text-sm text-ink-2">
+                  <span className="max-sm:sr-only">{HARD[s.difficulty]}</span>
+                  <Pips of={s.difficulty} />
+                </span>
                 <span className="text-sm text-ink-3">
                   {words(s.domain)}, {KINDS[s.kind].toLowerCase()}
                   {added.has(s.id) && ', added by you'}
