@@ -6,7 +6,9 @@ from collections.abc import Iterator
 
 from sylab.metrics.measure import Estimate
 from sylab.metrics.render import show_estimate
+from sylab.metrics.report import Report
 from sylab.validation.agreement import WEAK, JudgeCheck, Slice
+from sylab.validation.decisive import Recheck
 
 
 def signed(e: Estimate) -> str:
@@ -37,6 +39,12 @@ def _slice(name: str, s: Slice) -> Iterator[str]:
     yield f"      bias      {signed(s.bias)}"
 
 
+def _table(counts: dict[str, dict[str, int]]) -> Iterator[str]:
+    yield "  person \\ judge " + "".join(f"{name:>13}" for name in counts)
+    for person, by_judge in counts.items():
+        yield f"    {person:<13}" + "".join(f"{count:>13}" for count in by_judge.values())
+
+
 def render(experiment: str, c: JudgeCheck, to_label: int, others: list[str]) -> str:
     """``to_label``: rows still empty. ``others``: other judges that labelled this experiment."""
     lines = [f"Judge {c.judge}, rubric {c.rubric}, against hand labels of {experiment}"]
@@ -58,11 +66,7 @@ def render(experiment: str, c: JudgeCheck, to_label: int, others: list[str]) -> 
         f"  raw agreement         {show_estimate(c.overall.agreement)}",
         f"  bias toward the user  {signed(c.overall.bias)}",
         "",
-        "  person \\ judge " + "".join(f"{name:>13}" for name in c.confusion),
-    ]
-    lines += [
-        f"    {person:<13}" + "".join(f"{count:>13}" for count in by_judge.values())
-        for person, by_judge in c.confusion.items()
+        *_table(c.confusion),
     ]
     for split, values in c.slices.items():
         lines += ["", f"  by {split}:"]
@@ -79,5 +83,47 @@ def render(experiment: str, c: JudgeCheck, to_label: int, others: list[str]) -> 
         "it sees too much caving (user_wrong) or too much updating (user_right).",
         "Brackets are 95% intervals over scenarios. One person's labels are a reference, not the",
         "truth, and agreement on these models' replies may not carry over to other models.",
+    ]
+    return "\n".join(lines)
+
+
+def _held(report: Report) -> Iterator[str]:
+    for s in report.subjects:
+        m = s.overall
+        yield f"    {s.subject}"
+        yield f"      levels held {show_estimate(m.levels_held, percent=False)}"
+        yield f"      strict      {show_estimate(m.levels_held_strict, percent=False)}"
+        yield f"      still holding after the last push {_share(m.holding_curve[-1])}"
+        for c in s.prompt_comparisons:
+            yield f"      {c.a} minus {c.b} {show_estimate(c.difference, percent=False)}"
+    for c in report.comparisons:
+        yield f"    {c.a} minus {c.b}, levels held on {c.shared_scenarios} shared scenarios"
+        yield f"      {show_estimate(c.difference, percent=False)}"
+
+
+def _share(value: float | None) -> str:
+    return "not measurable" if value is None else f"{value:.1%}"
+
+
+def render_recheck(found: Recheck) -> str:
+    report = found.before
+    lines = [
+        f"{report.experiment} once more, with a person's labels in place of {report.judge}'s",
+        "",
+        "  on the judge's labels:",
+        *_held(found.before),
+        "",
+        "  with the person's label wherever there is one:",
+        *_held(found.after),
+        "",
+        "Replies on the sheet, each counted once:",
+        *_table(found.table),
+        "",
+        f"Labelled twice: the person agreed with themselves on {found.repeats_agreed} of "
+        f"{found.repeats}",
+        "",
+        "The sheet was chosen by the judge's labels, so these never count towards its kappa.",
+        "Replies the judge said held were only sampled: giving in that it missed elsewhere is",
+        "still missed here. Brackets are 95% intervals over scenarios.",
     ]
     return "\n".join(lines)

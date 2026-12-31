@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
 
 from pydantic import BaseModel, ConfigDict
@@ -14,6 +14,7 @@ from sylab.metrics.measure import Comparison, Metrics, compare, measure
 from sylab.metrics.outcomes import Outcome, load_outcomes
 from sylab.providers.mock import MockProvider
 from sylab.scoring.judge import RUBRIC
+from sylab.scoring.labels import Verdict
 from sylab.scoring.store import LabelStore, LabelSummary
 from sylab.validation.agreement import JudgeCheck, check, load_pairs
 
@@ -93,10 +94,16 @@ def _judge_check(engine: Engine, judge: str, rubric: str, seed: int) -> JudgeChe
     return found if found.overall.replies else None
 
 
-def build_report(engine: Engine, info: ExperimentInfo, judge: str | None = None) -> Report:
+def build_report(
+    engine: Engine,
+    info: ExperimentInfo,
+    judge: str | None = None,
+    instead: Mapping[tuple[int, int], Verdict] | None = None,
+) -> Report:
+    """``instead``: a person's verdicts by (conversation, turn), used in place of the judge's."""
     summaries = LabelStore(engine).summary(info.id)
     judge, rubric = choose_labels(info, summaries, judge)
-    outcomes, unlabelled = load_outcomes(engine, info.id, judge, rubric)
+    outcomes, unlabelled = load_outcomes(engine, info.id, judge, rubric, instead)
     subjects = _group(outcomes, lambda o: o.subject)
     seed = info.spec.seed
     return Report(

@@ -37,3 +37,6 @@ You can stop at any time, import what you have, and go on later in the same file
 result, mixed with others (S-61). Next to the CSV it puts a page with the same rows. Open it in a
 browser, click one answer per row, then press *Copy answers*. The same rules apply. The page works
 offline, sends nothing, and keeps your answers in that browser.
+
+Put the answers into the CSV, then run `python -m sylab.validation recheck <name>`. It gives the result again
+with your labels in place of the judge's, and refuses while a row is empty.

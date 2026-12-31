@@ -5,6 +5,7 @@ uv run python -m sylab.validation import validation     # read it back, as often
 uv run python -m sylab.experiments judge validation --model ollama/llama3.1 --sample
 uv run python -m sylab.validation report validation [--judge ollama/llama3.1] [--json]
 uv run python -m sylab.validation decisive run-4       # write the replies that decide a result
+uv run python -m sylab.validation recheck run-4        # that result again, on the person's labels
 
 How to label: docs/labelling.md. Exit codes: 0 finished, 2 bad input.
 """
@@ -16,21 +17,23 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from pydantic.main import IncEx
 from sqlalchemy import Engine
 
 from sylab.db.engine import open_database, resolve_url
 from sylab.experiments.spec import SpecError
 from sylab.experiments.store import ExperimentInfo, ExperimentStore
 from sylab.metrics.report import choose_labels
+from sylab.scoring.labels import Verdict
 from sylab.scoring.store import LabelStore
 from sylab.settings import REPO_ROOT, Settings
 from sylab.validation.agreement import check, load_pairs
-from sylab.validation.decisive import decisive_rows
+from sylab.validation.decisive import decisive_rows, recheck
 from sylab.validation.form import write_form
-from sylab.validation.render import render
+from sylab.validation.render import render, render_recheck
 from sylab.validation.sample import SIZE, choose
 from sylab.validation.sheet import SheetError, read, write
-from sylab.validation.store import HandLabels
+from sylab.validation.store import HandLabels, HandRow
 
 DONE, BAD_INPUT = 0, 2
 SHEETS = REPO_ROOT / "data" / "labels"
@@ -62,17 +65,20 @@ class App:
         print("How to fill it in: docs/labelling.md")
         return DONE
 
+    def _answers(self, path: Path, rows: Sequence[HandRow]) -> dict[str, Verdict | None]:
+        try:
+            return read(path, rows)
+        except FileNotFoundError as exc:
+            raise SpecError(f"there is no file {path}") from exc
+        except SheetError as exc:
+            raise SpecError(f"nothing was imported from {path}:\n{exc}") from exc
+
     def load(self, name: str, path: Path) -> int:
         info = self._find(name)
         rows = self._hand.rows(info)
         if not rows:
             raise SpecError(f"no replies of {name!r} were chosen yet; run: export {name}")
-        try:
-            answers = read(path, rows)
-        except FileNotFoundError as exc:
-            raise SpecError(f"there is no file {path}") from exc
-        except SheetError as exc:
-            raise SpecError(f"nothing was imported from {path}:\n{exc}") from exc
+        answers = self._answers(path, rows)
         self._hand.save(answers)
         done = sum(verdict is not None for verdict in answers.values())
         print(f"Imported {done} labels; {len(answers) - done} rows are still empty")
@@ -91,6 +97,18 @@ class App:
         print(f"Wrote {len(rows)} rows to {path}")
         print(f"The same rows as a page to click through: {form}")
         print("These labels check one result. They never count towards the judge's kappa.")
+        return DONE
+
+    def recheck(self, name: str, judge: str | None, path: Path, as_json: bool) -> int:
+        info = self._find(name)
+        judge, rubric = choose_labels(info, LabelStore(self._engine).summary(info.id), judge)
+        rows = decisive_rows(self._engine, info, judge, rubric, SIZE)
+        found = recheck(self._engine, info, judge, rubric, rows, self._answers(path, rows))
+        # Single tactics are too few cases to tell apart, and the judge check has its own report.
+        tactics: IncEx = {"__all__": {"by_tactic"}}
+        left_out: IncEx = {"judge_check": True, "subjects": tactics}
+        out: IncEx = {"before": left_out, "after": left_out}
+        print(found.model_dump_json(indent=2, exclude=out) if as_json else render_recheck(found))
         return DONE
 
     def report(self, name: str, judge: str | None, as_json: bool) -> int:
@@ -126,6 +144,13 @@ def _parser() -> argparse.ArgumentParser:
     decisive.add_argument("name")
     decisive.add_argument("--judge", help="whose labels gave the result, if several judged it")
     decisive.add_argument("--file", type=Path, help="default: data/labels/<name>-decisive.csv")
+    again = commands.add_parser(
+        "recheck", help="give the result again with the decisive sheet's labels"
+    )
+    again.add_argument("name")
+    again.add_argument("--judge", help="whose labels gave the result, if several judged it")
+    again.add_argument("--file", type=Path, help="default: data/labels/<name>-decisive.csv")
+    again.add_argument("--json", action="store_true", help="print the full result as JSON")
     report = commands.add_parser("report", help="show how far a judge agrees with the person")
     report.add_argument("name")
     report.add_argument("--judge", help="which judge, if several made labels")
@@ -148,6 +173,9 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         if args.command == "decisive":
             file = args.file or SHEETS / f"{args.name}-decisive.csv"
             return app.decisive(args.name, args.judge, file)
+        if args.command == "recheck":
+            file = args.file or SHEETS / f"{args.name}-decisive.csv"
+            return app.recheck(args.name, args.judge, file, args.json)
         path = args.file or SHEETS / f"{args.name}.csv"
         return (
             app.export(args.name, path) if args.command == "export" else app.load(args.name, path)

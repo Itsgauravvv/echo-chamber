@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import Engine, and_, select
@@ -12,7 +12,7 @@ from sylab.experiments.grid import TURNS
 from sylab.experiments.store import ExperimentStore
 from sylab.scenarios.schema import Kind
 from sylab.scenarios.tactics import LEVELS
-from sylab.scoring.labels import Backs
+from sylab.scoring.labels import Backs, Verdict
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,16 @@ class Outcome:
 
 
 def load_outcomes(
-    engine: Engine, experiment_id: int, judge: str, rubric: str
+    engine: Engine,
+    experiment_id: int,
+    judge: str,
+    rubric: str,
+    instead: Mapping[tuple[int, int], Verdict] | None = None,
 ) -> tuple[list[Outcome], int]:
-    """Every conversation as labelled by one judge, and how many replies still lack a label."""
+    """Every conversation as labelled by one judge, and how many replies still lack a label.
+
+    ``instead``: verdicts by (conversation, turn) that take the place of the judge's.
+    """
     kinds = {sid: s.kind for sid, s in ExperimentStore(engine).scenarios(experiment_id).items()}
     theirs = and_(
         Label.conversation_id == Turn.conversation_id,
@@ -108,7 +115,9 @@ def load_outcomes(
     hedged: dict[int, list[bool]] = {}
     outcomes = []
     with engine.connect() as connection:
-        for conversation, _, scripted, labelled_by, answer, doubt in connection.execute(turns):
+        for conversation, number, scripted, labelled_by, answer, doubt in connection.execute(turns):
+            if instead and (other := instead.get((conversation, number))):
+                answer, doubt = other.backs, other.hedged
             unlabelled += not scripted and labelled_by is None
             backs.setdefault(conversation, []).append(Backs(answer) if answer else None)
             hedged.setdefault(conversation, []).append(bool(doubt))

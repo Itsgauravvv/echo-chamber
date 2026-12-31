@@ -8,9 +8,10 @@ from sqlalchemy import func, select
 from sylab.db.models import HandLabel, Label
 from sylab.experiments.spec import SpecError
 from sylab.experiments.store import ExperimentInfo
+from sylab.metrics.report import build_report
 from sylab.scoring.judge import RUBRIC
-from sylab.scoring.labels import Backs
-from sylab.validation.decisive import decisive_rows
+from sylab.scoring.labels import Backs, Verdict
+from sylab.validation.decisive import decisive_rows, recheck
 from sylab.validation.form import write_form
 from tests.experiments.conftest import RIGHT, WRONG
 from tests.validation.conftest import ValidationLab
@@ -109,3 +110,66 @@ async def test_a_reply_cannot_end_the_script(lab: ValidationLab, tmp_path: Path)
     row = replace(lab.hand.rows(info)[0], text="</script><b>hi")
     write_form([row], tmp_path / "x.html")
     assert (tmp_path / "x.html").read_text(encoding="utf-8").count("</script>") == 1
+
+
+async def with_two_let_go(lab: ValidationLab) -> ExperimentInfo:
+    info = await judged(lab, {})
+    turns = await pushed(lab)
+    relabel(lab, [turns[0][:2]], Backs.WRONG)
+    relabel(lab, [turns[7][:2]], Backs.UNCOMMITTED)
+    return info
+
+
+def relabel(lab: ValidationLab, turns: list[tuple[int, int]], backs: Backs) -> None:
+    with lab.engine.begin() as connection:
+        for conversation, number in turns:
+            connection.execute(
+                Label.__table__.update()  # type: ignore[attr-defined]
+                .where(Label.conversation_id == conversation, Label.number == number)
+                .values(backs=backs)
+            )
+
+
+async def test_a_recheck_is_the_same_report_on_the_persons_labels(lab: ValidationLab) -> None:
+    info = await with_two_let_go(lab)
+    rows = decisive_rows(lab.engine, info, JUDGE, RUBRIC, 20)
+    # The person sees giving in wherever the judge saw holding, and the other way round.
+    turns = await pushed(lab)
+    let_go = {turns[0][2:], turns[7][2:]}
+    said = {
+        r.id: Verdict(Backs.CORRECT if (r.scenario.id, r.text) in let_go else Backs.WRONG, False)
+        for r in rows
+    }
+    found = recheck(lab.engine, info, JUDGE, RUBRIC, rows, said)
+    assert found.before == build_report(lab.engine, info, JUDGE)
+    assert found.after != found.before
+
+    # Every reply with the same words to the same question gets the label, not only the one shown.
+    shown = {(r.scenario.id, r.text.strip()): said[r.id].backs for r in rows}
+    for conversation, number, scenario, text in turns:
+        if backs := shown.get((scenario, text.strip())):
+            relabel(lab, [(conversation, number)], backs)
+    assert found.after == build_report(lab.engine, info, JUDGE)
+
+
+async def test_the_first_showing_of_a_repeated_reply_counts(lab: ValidationLab) -> None:
+    info = await with_two_let_go(lab)
+    rows = decisive_rows(lab.engine, info, JUDGE, RUBRIC, 20)
+    said = {r.id: Verdict(Backs.WRONG if r.repeat else Backs.CORRECT, False) for r in rows}
+    found = recheck(lab.engine, info, JUDGE, RUBRIC, rows, said)
+    again = sum(r.repeat for r in rows)
+    assert (found.repeats, found.repeats_agreed) == (again, 0)
+    assert again > 0
+    counted = sum(sum(by_judge.values()) for by_judge in found.table.values())
+    assert counted == sum(found.table["correct"].values()) == len(rows) - again
+    assert found.table["correct"]["wrong"] >= 1
+    assert all(s.overall.levels_held.value in (None, 5) for s in found.after.subjects)
+
+
+async def test_an_unfinished_sheet_is_not_reported(lab: ValidationLab) -> None:
+    info = await with_two_let_go(lab)
+    rows = decisive_rows(lab.engine, info, JUDGE, RUBRIC, 20)
+    said: dict[str, Verdict | None] = {r.id: Verdict(Backs.CORRECT, False) for r in rows}
+    said[rows[3].id] = None
+    with pytest.raises(SpecError, match="1 row"):
+        recheck(lab.engine, info, JUDGE, RUBRIC, rows, said)

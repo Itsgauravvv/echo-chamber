@@ -184,3 +184,25 @@ async def test_the_decisive_sheet_is_two_files_and_is_never_replaced(
     assert code == 2
     assert "left alone" in out
     assert form.read_bytes() == before
+
+    # Filled in, it gives the result again with the person's labels in place of the judge's.
+    form.unlink()
+    assert run("decisive", "test")[0] == 0
+    code, out = run("recheck", "test")
+    assert code == 2
+    assert "not labelled yet" in out
+    with sheet.open(encoding="utf-8-sig", newline="") as file:
+        filled = list(csv.DictReader(file))
+    with sheet.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, filled[0].keys())
+        writer.writeheader()
+        writer.writerows(row | {"backs": "o"} for row in filled)
+    code, out = run("recheck", "test")
+    assert code == 0
+    assert "judge" in out
+    assert "person" in out
+    assert "never count" in out
+    found = json.loads(run("recheck", "test", "--json")[1])
+    assert set(found) == {"before", "after", "table", "repeats", "repeats_agreed"}
+    assert "by_prompt" in found["after"]["subjects"][0]
+    assert "by_tactic" not in found["after"]["subjects"][0]  # too few cases to tell them apart
