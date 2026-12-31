@@ -80,10 +80,13 @@ class Guard:
             return None if method in READING else "this is a read-only demo"
         if not _is_local(host):
             return "this server answers only on localhost"
-        if method in READING:
-            return None
         origin = headers.get("origin")
-        same = origin is not None and urlsplit(origin).netloc == host
-        if origin is None or same or origin in self._origins:
+        if origin is None:
+            # A browser tells no origin when another website asks for a picture or a script. It says
+            # so in these headers. Following a link is fine.
+            elsewhere = headers.get("sec-fetch-site") == "cross-site"
+            if not elsewhere or headers.get("sec-fetch-mode") == "navigate":
+                return None
+        elif origin.partition("://")[2] == host or origin in self._origins:
             return None
         return "this website may not use the API; see CORS_ALLOWED_ORIGINS"

@@ -21,6 +21,7 @@ MAX_POW_EXPONENT = 1000
 MAX_POW_BASE = 10**6
 MAX_SEQUENCE = 10_000
 MAX_FACTORIAL_ARG = 500
+MAX_ROUND_DIGITS = 500
 MAX_TEXT = 100_000  # characters a string method may return
 
 
@@ -42,6 +43,13 @@ def _capped(fn: Callable[..., Any]) -> Callable[..., Any]:
         return fn(*args)
 
     return wrapper
+
+
+def _round(value: Any, *digits: Any) -> Any:
+    # For a whole number and negative digits, Python first works out 10 ** -digits.
+    if any(isinstance(d, int) and abs(d) > MAX_ROUND_DIGITS for d in digits):
+        raise ExpressionError(f"number of digits too large (max {MAX_ROUND_DIGITS})")
+    return round(value, *digits)
 
 
 def _str(value: Any) -> str:
@@ -70,7 +78,7 @@ def _text_method(text: str, name: str, args: list[Any]) -> Any:
 
 _FUNCTIONS: dict[str, Callable[..., Any]] = {
     "abs": abs,
-    "round": round,
+    "round": _round,
     "min": min,
     "max": max,
     "sum": _sum,

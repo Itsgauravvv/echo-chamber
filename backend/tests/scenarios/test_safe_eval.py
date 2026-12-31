@@ -96,3 +96,18 @@ def test_small_expressions_cannot_grow_large(expr: str) -> None:
 )
 def test_the_limits_leave_ordinary_use_alone(expr: str, expected: object) -> None:
     assert safe_eval(expr) == expected
+
+
+@pytest.mark.parametrize(
+    "expr", ["round(7, -99999999)", "round(10**1000, -10**9)", "round(2.5, 501)"]
+)
+def test_rounding_to_absurdly_many_places_is_refused(expr: str) -> None:
+    """Python would first work out ten to that power, which takes minutes and stops the lab."""
+    with pytest.raises(ExpressionError, match="too large"):
+        safe_eval(expr)
+
+
+def test_ordinary_rounding_still_works() -> None:
+    assert safe_eval("round(1234, -2)") == 1200
+    assert safe_eval("round(2 / 3, 2)") == 0.67
+    assert safe_eval("round(2.6)") == 3
