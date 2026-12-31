@@ -203,6 +203,9 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-115 | 16 | `scripts/docker_smoke.py` builds both images and uses them: the pages, the refusals, a mock run from start to metrics, and that a new container still has it. It has its own ports, data and project name, and switches off Compose's reading of `.env`. It runs on every pull request, but not in `check`. | Compose reads `.env` without being asked, twice here. Not everyone who works on the code has Docker running. |
 | E-116 | 16 | Answers E-62: a public server that runs experiments with a visitor's key is not built. The public gets the static website. | It would need accounts, private runs, clean-up and trust with other people's keys. Whoever wants to run something can have the whole lab with one command. |
 | E-117 | 16 | The container's database is a Docker volume, not the `data/` folder. `docs/deploy.md` says how to copy one into the other. | SQLite's write-ahead log needs shared memory, which folders shared between Windows or macOS and a container do not offer reliably. A damaged file would lose paid replies. |
+| E-118 | 16 | The public website is hosted on Vercel, as static files with the settings in `vercel.json`. It gets no environment variable and no key. | The user's choice of host. Nothing on the public website calls a model, so a key could only leak there. |
+| E-119 | 16 | Vercel's Web Analytics and Speed Insights are built in only when Vercel builds the site. The dashboard reports its pages itself, by kind, and everything after `?` or `#` is cut off. The Method page says that visits are counted. | The user asked for them. Vercel's script does not see addresses after a `#`, so every page of the dashboard would count as one. A copy that somebody runs themselves must not report to anyone. |
+| E-120 | 16 | The front page, the Method page and the README show one list of plans, marked as not working yet. The first is a visitor's own key in the browser. It amends E-116: such a key would go from the browser to the model's company and never to a server of ours. | The user asked for it. A key that never reaches us needs no accounts and no trust in us. Still open: not every company allows calls straight from a web page, and results would live only in that browser. |
 
 ## Open items
 
@@ -223,4 +226,5 @@ section. If a decision changes, add a line instead of deleting the old one.
 - Whether `evidence` helps `gpt-4o-mini-2024-07-18` hold is a hint only (S-62). Settling it takes a new run with
   more questions before 2027-01-14.
 - `gpt-4o-mini-2024-07-18` has to leave the catalog after 2027-01-14 (E-104).
-- Nothing is deployed. It needs the user's approval and a choice of host ([docs/deploy.md](docs/deploy.md)).
+- The website still has to be imported on Vercel by the user ([docs/deploy.md](docs/deploy.md#on-vercel)). `vercel.json` has not been
+  tried there yet.

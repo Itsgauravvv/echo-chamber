@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { PLANS } from '../../../content/plans.ts';
 import { Failure, Loading } from '../components/states';
 import { estimateText, plural } from '../data/format';
 import { useOptions, useScenarios, useValidation } from '../data/queries';
@@ -16,6 +17,7 @@ const PARTS = [
   ['certainty', 'How sure we are'],
   ['limits', 'What this cannot tell'],
   ['use', 'What it is for'],
+  ['next', 'What comes next'],
 ] as const;
 
 function Part({ id, children }: { id: (typeof PARTS)[number][0]; children: ReactNode }) {
@@ -63,10 +65,23 @@ function Conversation() {
   );
 }
 
+function goTo(id: string) {
+  const part = document.getElementById(id);
+  part?.scrollIntoView();
+  part?.focus({ preventScroll: true });
+}
+
 function Article() {
   const bank = useScenarios();
   const options = useOptions();
   const checks = useValidation();
+  // A link can lead to one part, once there is something to see.
+  const [wanted] = useSearchParams();
+  const part = wanted.get('part');
+  const here = !!bank.data && !!options.data && !!checks.data;
+  useEffect(() => {
+    if (here && part) goTo(part);
+  }, [here, part]);
   const failed = [bank, options, checks].find((q) => q.isError);
   if (failed?.error) return <Failure error={failed.error} retry={failed.refetch} />;
   if (!bank.data || !options.data || !checks.data) return <Loading what="the method" />;
@@ -240,6 +255,23 @@ function Article() {
           that runs the lab. With a model of a company, the questions and replies pass through that
           company.
         </p>
+        <p className="text-ink-2">
+          The public website counts visits and loading times with Vercel, without following anyone
+          to other sites. A copy that you run yourself counts nothing.
+        </p>
+      </Part>
+      <Part id="next">
+        <p>
+          Plans, not promises: none of this works yet. What works today is the whole lab on your own
+          computer.
+        </p>
+        <dl className="grid gap-3 md:grid-cols-2">
+          {PLANS.map(({ name, text }) => (
+            <Fact key={name} name={name}>
+              {text}
+            </Fact>
+          ))}
+        </dl>
       </Part>
     </article>
   );
@@ -262,11 +294,7 @@ export function Method() {
                 {/* The address after "#" is the page itself, so these cannot be plain links. */}
                 <button
                   type="button"
-                  onClick={() => {
-                    const part = document.getElementById(id);
-                    part?.scrollIntoView();
-                    part?.focus({ preventScroll: true });
-                  }}
+                  onClick={() => goTo(id)}
                   className="min-h-9 w-full rounded-lg px-3 text-left text-sm text-ink-2 hover:bg-sunken hover:text-ink"
                 >
                   {name}

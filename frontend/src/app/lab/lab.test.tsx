@@ -299,6 +299,10 @@ test('a name that is taken or malformed is refused in words', async () => {
 test('the stored demo explains the Lab and has nothing to press', async () => {
   open('/lab');
   expect(await screen.findByText(/only on your own computer/)).toBeTruthy();
+  expect(screen.getByText('docker compose up --build')).toBeTruthy();
+  expect(screen.getByRole('link', { name: /What comes next/ }).getAttribute('href')).toMatch(
+    /\/method\?part=next$/,
+  );
   expect(screen.queryByRole('button', { name: /start/i })).toBeNull();
 });
 
