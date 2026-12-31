@@ -1,0 +1,10 @@
+# The build steps are pinned to exact versions, so somebody has to say when there are newer ones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

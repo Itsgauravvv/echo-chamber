@@ -189,3 +189,24 @@ for (const [name, path] of Object.entries({ ...PAGES, ...LIVE })) {
       .toBeLessThanOrEqual(0);
   });
 }
+
+test('code that somebody got into a page does not run, and sends nothing away', async ({
+  page,
+}) => {
+  for (const path of ['/', '/app/']) {
+    await page.goto(path);
+    const ran = await page.evaluate(async () => {
+      const script = document.createElement('script');
+      script.textContent = 'window.name = "ran"';
+      document.body.append(script);
+      document.body.insertAdjacentHTML('beforeend', '<img src="x" onerror="window.name=\'ran\'">');
+      const away = await fetch('https://example.com/', { mode: 'no-cors' }).then(
+        () => 'sent',
+        () => 'blocked',
+      );
+      await new Promise((done) => setTimeout(done, 300));
+      return [window.name, away];
+    });
+    expect(ran).toEqual(['', 'blocked']);
+  }
+});

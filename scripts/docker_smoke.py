@@ -84,6 +84,7 @@ def check_site() -> None:
     status, headers, page = ask(f"{SITE}/")
     must(status == 200 and b"<h1" in page and b"{{" not in page, "the front page is filled in")
     must(headers.get("x-content-type-options") == "nosniff", "it sends the safety headers", headers)
+    must(f"connect-src 'self' {API};".encode() in page, "it may load only itself and the lab")
     must(ask(f"{SITE}/app/")[0] == 200, "the dashboard is there")
     must(ask(f"{SITE}/app")[0] == 200, "also without the last slash")
     stored = json.loads(ask(f"{SITE}/snapshot/experiments.json")[2])

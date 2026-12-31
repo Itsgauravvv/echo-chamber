@@ -25,7 +25,7 @@ async def test_other_names_for_this_computer_are_refused(api: Api, host: str) ->
     assert "localhost" in reply.json()["error"]
 
 
-@pytest.mark.parametrize("origin", [STRANGER, "null", "http://localhost:9999", ""])
+@pytest.mark.parametrize("origin", [STRANGER, "null", "http://localhost:9999", "", "http://["])
 async def test_other_websites_cannot_change_anything(api: Api, origin: str) -> None:
     reply = await api.http.post("/experiments", json=SPEC, headers={"Origin": origin})
     assert reply.status_code == 403
@@ -159,3 +159,28 @@ def test_a_container_may_listen_openly_if_its_port_is_published_here_only(
     monkeypatch.setenv("DEMO_MODE", "false")
     serve_api(["--host", "0.0.0.0", "--published-on-localhost"])  # noqa: S104
     assert served == ["0.0.0.0"]  # noqa: S104
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [
+        {"Origin": STRANGER, "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "cors"},
+        {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors"},  # as a picture or a script
+    ],
+)
+async def test_other_websites_cannot_make_the_lab_work(api: Api, sent: dict[str, str]) -> None:
+    """They could not read the answer anyway, but a long calculation would still be done."""
+    assert (await api.http.get("/experiments", headers=sent)).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [
+        {"Origin": FRIEND, "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "cors"},
+        {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate"},  # a link to /docs
+        {"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors"},  # the docs page itself
+        {},  # not a browser
+    ],
+)
+async def test_reading_still_works_for_everyone_else(api: Api, sent: dict[str, str]) -> None:
+    assert (await api.http.get("/experiments", headers=sent)).status_code == 200
