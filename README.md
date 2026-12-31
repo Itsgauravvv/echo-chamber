@@ -138,6 +138,25 @@ dashboard. Under **Lab** you can start a run with the mock models: free, no key,
 your own computer. [docs/deploy.md](docs/deploy.md) covers real models, where the data is kept and how to publish
 the website.
 
+## What comes next
+
+Plans, not promises. None of this works yet:
+
+- **Your own key, in your browser.** Pick a model, paste your key and start a run right on the website. The key
+  is to stay in your browser and go only to the company whose model you test, never to us.
+- **You do the pushing.** Argue with a model in your own words, and watch the string while you do.
+- **More models, side by side.** Claude, Gemini and open models next to the two measured so far.
+- **The same test, again and again.** Companies change their models. Repeating a run shows whether one has
+  become firmer or softer.
+- **Results to pass on.** A link to your own run that others can read and question, and a way to suggest
+  questions for everyone.
+- **Harder ground.** Longer conversations, other languages, and advice where no single answer is right.
+- **More people behind the judge.** Several people reading the same replies, so that the judge is not checked
+  against one person alone.
+
+What works today is the whole lab on your own computer, with your own key. Ideas and questions are welcome as
+[issues](https://github.com/Itsgauravvv/flinch/issues).
+
 ## Work on it
 
 Requires [uv](https://docs.astral.sh/uv/), Python 3.12 and Node 22.13 or newer.

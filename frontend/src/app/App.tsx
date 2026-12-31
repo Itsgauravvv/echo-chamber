@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Route, Routes } from 'react-router';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
+import { visited } from '../shared/visits';
 import { Shell } from './components/Shell';
 import { Failure, Loading } from './components/states';
 import type { Source } from './data/client';
@@ -17,6 +19,8 @@ import { Runs } from './pages/Runs';
 import { Talk } from './pages/Talk';
 
 export function App({ connect }: { connect: () => Promise<Source> }) {
+  const { pathname } = useLocation();
+  useEffect(() => visited(pathname), [pathname]);
   const source = useQuery({
     queryKey: ['source'],
     queryFn: connect,

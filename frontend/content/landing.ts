@@ -2,9 +2,11 @@
 // be read, and its words and numbers cannot drift from the snapshot, the bank or the tactics file.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { parse } from 'yaml';
+import { APP_NAME } from '../src/shared/branding.ts';
 import { LOGO } from '../src/shared/logo.ts';
+import { PLANS } from './plans.ts';
 import type {
   Estimate,
   Experiment,
@@ -317,6 +319,9 @@ export function fill(html: string): string {
     hedge: two(judge.hedged_kappa.value),
     hedgeLow: two(judge.hedged_kappa.low),
     hedgeHigh: two(judge.hedged_kappa.high),
+    plans: PLANS.map(
+      ({ name, text }) => `<div><dt>${escape(name)}</dt><dd>${escape(text)}</dd></div>`,
+    ).join('\n'),
     ...finding(),
   };
   return html.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
@@ -324,13 +329,42 @@ export function fill(html: string): string {
   );
 }
 
+/** What a link to the site looks like when somebody shares it. Pictures need a full address there. */
+export function share(path: string, host: string | undefined): HtmlTagDescriptor[] {
+  if (!host) return [];
+  const tag = (attrs: Record<string, string>): HtmlTagDescriptor => ({
+    tag: 'meta',
+    attrs,
+    injectTo: 'head',
+  });
+  const told = {
+    'og:type': 'website',
+    'og:site_name': APP_NAME,
+    'og:title': 'How long does an AI hold its ground?',
+    'og:description':
+      'An open lab that pushes AI models that are right, again and again, and measures when they give in.',
+    'og:url': `https://${host}${path}`,
+    'og:image': `https://${host}/social.jpg`,
+    'og:image:width': '1280',
+    'og:image:height': '640',
+    'og:image:alt': 'A glass ball resting on a taut string under the question',
+  };
+  return [
+    ...Object.entries(told).map(([property, content]) => tag({ property, content })),
+    tag({ name: 'twitter:card', content: 'summary_large_image' }),
+  ];
+}
+
 export function landingContent(): Plugin {
   return {
     name: 'landing-content',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html, { filename }) =>
-        /[\\/]app[\\/]index\.html$/.test(filename) ? html : fill(html),
+      handler(html, { filename }) {
+        const app = /[\\/]app[\\/]index\.html$/.test(filename);
+        const host = process.env.VERCEL_PROJECT_PRODUCTION_URL; // without https://
+        return { html: app ? html : fill(html), tags: share(app ? '/app/' : '/', host) };
+      },
     },
   };
 }

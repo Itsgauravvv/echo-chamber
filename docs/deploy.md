@@ -47,12 +47,26 @@ docker compose up --detach api
 
 - [ ] **Look at what goes out.** `frontend/public/snapshot/` holds every reply of the runs in it, in full.
       [api.md](api.md#a-site-without-a-server) says how to write it again with other runs.
-- [ ] **Check the link to the code.** Both ends of the front page link to the repository on GitHub. While that is
-      private, visitors get a "not found" page.
 - [ ] **Links that people share.** GitHub shows a picture beside the repository's address if you upload
-      `docs/images/social.png` under Settings, General, Social preview. The website itself has none yet: that needs its
-      final address.
+      `frontend/public/social.jpg` under Settings, General, Social preview. The website has the same picture when Vercel
+      builds it, because a preview needs the full address of the site and Vercel tells it to the build.
 - [ ] **Nothing else goes along.** The files hold no keys, no database and no hand labels.
+
+### On Vercel
+
+[vercel.json](../vercel.json) holds the settings, so there is nothing to fill in:
+
+1. On Vercel choose **Add New, Project** and import the repository. Leave the root directory as it is.
+2. **Add no environment variables.** The website is plain files and never calls a model. A key there would be of no
+   use, and one whose name starts with `VITE_` could be built into the files that everyone can read.
+3. Deploy. From then on, every change to `main` is published.
+4. In the project, open **Analytics** and **Speed Insights** and enable both, then deploy once more. The code for
+   them is in the website already. **Observability** needs neither code nor a switch.
+
+What is counted: which page, from which site and country, with what kind of device, and how fast it loaded. Search
+terms are cut off first ([visits.ts](../frontend/src/shared/visits.ts)). Copies that Vercel did not build, such as the
+containers, count nothing. On the free plan, counting pauses for a while after 50,000 page views in a month or 10,000
+measurements of speed in 30 days. The website itself keeps running.
 
 ### As files
 

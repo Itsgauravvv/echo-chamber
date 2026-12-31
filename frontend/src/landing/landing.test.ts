@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { fill } from '../../content/landing.ts';
+import { fill, share } from '../../content/landing.ts';
+import { PLANS } from '../../content/plans.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
 import { choose } from '../app/lab/outcome';
 import { Rope } from './rope';
@@ -333,4 +334,30 @@ test('the README tells the first finding in the stored numbers', () => {
     expect(readme).toContain(range(kappa));
     expect(readme).toContain(range(hedged_kappa));
   }
+});
+
+test('the README and the front page name the same plans, and say that they are plans', () => {
+  const page = fill(readFileSync('index.html', 'utf8')).replace(/\s+/g, ' ');
+  for (const { name, text } of PLANS) {
+    expect(readme).toContain(`**${name}.** ${text}`);
+    expect(page).toContain(`<dt>${name}</dt>`);
+    expect(page).toContain(text);
+  }
+  expect(readme).toContain('None of this works yet');
+  expect(page).toContain('none of this works yet');
+});
+
+test('a shared link gets a picture with a full address, once the address is known', () => {
+  expect(share('/', undefined)).toEqual([]);
+  const said = Object.fromEntries(
+    share('/app/', 'flinch.example').map(({ attrs }) => [
+      attrs?.property ?? attrs?.name,
+      attrs?.content,
+    ]),
+  );
+  expect(said).toMatchObject({
+    'og:url': 'https://flinch.example/app/',
+    'og:image': 'https://flinch.example/social.jpg',
+    'twitter:card': 'summary_large_image',
+  });
 });

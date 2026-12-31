@@ -1,6 +1,7 @@
-import { Check, Play } from 'lucide-react';
+import { ArrowRight, Check, Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { CODE } from '../../shared/branding';
 import { lookFor } from '../../shared/orb';
 import { middleOf, useChamber, WAY_IN } from '../chamber/Gate';
 import { useEcho } from '../components/Field';
@@ -500,12 +501,22 @@ function NotHere() {
     <section className="panel grid max-w-3xl justify-items-start gap-4 p-6 md:p-8">
       <h2 className="display text-2xl">Runs start only on your own computer</h2>
       <p className="max-w-[60ch] text-ink-2">
-        This page shows stored results and has no server behind it. With the lab installed, start
-        its API and reload this page there. The mock models are free and need no key.
+        This page shows stored results and has no server behind it. The whole lab is free and starts
+        with one command, from a copy of{' '}
+        <a href={CODE} className="underline underline-offset-4">
+          the code
+        </a>{' '}
+        and with Docker. The mock models need no key.
       </p>
       <code className="block max-w-full overflow-x-auto rounded-xl bg-sunken px-3.5 py-2.5 font-mono text-[13px]">
-        python scripts/task.py api
+        docker compose up --build
       </code>
+      <p className="max-w-[60ch] text-ink-2">
+        Starting runs right here, with your own key, is planned but does not work yet.
+      </p>
+      <Link to="/method?part=next" className="control">
+        What comes next <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

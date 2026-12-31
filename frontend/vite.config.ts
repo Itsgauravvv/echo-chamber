@@ -9,6 +9,8 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   base: './', // works from any folder of any static host
   plugins: [react(), tailwindcss(), landingContent()],
+  // Vercel sets VERCEL while it builds. Everywhere else, visits are not counted.
+  define: { 'import.meta.env.ON_VERCEL': JSON.stringify(process.env.VERCEL ? 'yes' : '') },
   server: { port: 5173, strictPort: true }, // the API lets this address in
   build: {
     rollupOptions: { input: { landing: here('index.html'), app: here('app/index.html') } },

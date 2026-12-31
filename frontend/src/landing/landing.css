@@ -1050,6 +1050,40 @@ p {
   padding-left: 1.1rem;
 }
 
+/* ------------------------------------------------------------------ what comes next */
+.ahead {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(2rem, 6vh, 4.5rem) 2rem;
+  align-items: start;
+  padding-block: clamp(4rem, 10vh, 8rem);
+}
+.ahead__head {
+  grid-column: 1 / span 5;
+}
+.ahead .button {
+  margin-top: 1.8rem;
+}
+.plans {
+  grid-column: 7 / -1;
+  margin: 0;
+}
+.plans > div {
+  padding-block: 1.15rem;
+  border-top: 1px solid var(--line);
+}
+.plans dt {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.plans dd {
+  max-width: 52ch;
+  margin: 0.35rem 0 0;
+  color: var(--ink-2);
+}
+
 /* ------------------------------------------------------------------ close */
 .close {
   min-height: 100svh;
@@ -1194,10 +1228,12 @@ p {
   .instrument {
     grid-template-columns: minmax(0, 1fr); /* twelve columns' gaps alone are wider than a phone */
   }
-  .finding {
+  .finding,
+  .ahead {
     grid-template-columns: minmax(0, 1fr);
   }
   .finding > *,
+  .ahead > *,
   .instrument > :first-child,
   .dots,
   .verdicts {

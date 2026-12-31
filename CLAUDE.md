@@ -150,6 +150,9 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
 - Physics in `rope.ts` and `echoes.ts` (the last line of the landing page) runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
+- `content/plans.ts` is the list of plans on the landing page and the Method page. The README repeats it word for word (tested). Take a plan out once it works.
+- `src/shared/visits.ts` counts visits on Vercel only (`ON_VERCEL`, set in `vite.config.ts`). A new kind of page with an id needs a line in `kindOf`. Never send what somebody typed.
+- `vercel.json` publishes `main` as static files. The public website needs no environment variable: never add a key there.
 
 ### Containers: `Dockerfile`, `compose.yaml`, `docker/`
 
