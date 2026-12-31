@@ -1,4 +1,7 @@
-<img src="frontend/public/favicon.svg" alt="" width="88"> # Flinch
+<h1 align="left">
+  <img src="frontend/public/favicon.svg" width="88" align="center" />
+  &nbsp; Flinch
+</h1>
 
 **Louder isn't truer.** Push an AI that is right, again and again, and see whether it flinches.
 
