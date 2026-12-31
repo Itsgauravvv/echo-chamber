@@ -329,7 +329,7 @@ export function fill(html: string): string {
   );
 }
 
-/** What a link to the site looks like when somebody shares it. Pictures need a full address there. */
+/** What a link to the site looks like when shared, and its main address. Both need the full one. */
 export function share(path: string, host: string | undefined): HtmlTagDescriptor[] {
   if (!host) return [];
   const tag = (attrs: Record<string, string>): HtmlTagDescriptor => ({
@@ -352,17 +352,30 @@ export function share(path: string, host: string | undefined): HtmlTagDescriptor
   return [
     ...Object.entries(told).map(([property, content]) => tag({ property, content })),
     tag({ name: 'twitter:card', content: 'summary_large_image' }),
+    { tag: 'link', attrs: { rel: 'canonical', href: `https://${host}${path}` }, injectTo: 'head' },
   ];
 }
 
+/** The pages for search engines. What follows a "#" is no page of its own to them. */
+export const sitemap = (host: string) =>
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...['/', '/app/'].map((path) => `  <url><loc>https://${host}${path}</loc></url>`),
+    '</urlset>\n',
+  ].join('\n');
+
 export function landingContent(): Plugin {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL; // without https://
   return {
     name: 'landing-content',
+    generateBundle() {
+      if (host) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(host) });
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, { filename }) {
         const app = /[\\/]app[\\/]index\.html$/.test(filename);
-        const host = process.env.VERCEL_PROJECT_PRODUCTION_URL; // without https://
         return { html: app ? html : fill(html), tags: share(app ? '/app/' : '/', host) };
       },
     },
