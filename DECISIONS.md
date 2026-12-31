@@ -210,6 +210,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-122 | 16 | The lab also refuses to read for other websites, not only to change things. | They could not see the answer, but could make it calculate. |
 | E-123 | 16 | `round` in the calculator takes at most 500 digits. | `round(7, -99999999)` in an added question stopped the lab for minutes. Found by attacking it. 275,000 random formulas found nothing else. |
 | E-124 | 16 | The build steps on GitHub are pinned to commits, and Dependabot proposes newer ones once a month. | A tag can be moved to other code by whoever takes over an account. |
+| E-125 | 16 | The website's address is `flinch-lab.vercel.app`, chosen by the user on 2026-12-31. The first one, `flinch-pied.vercel.app`, redirects to it for good. | Vercel had made up the first name, and `flinch` alone is taken. Links that were already shared go on working. |
 
 ## Open items
 
@@ -232,5 +233,3 @@ section. If a decision changes, add a line instead of deleting the old one.
 - `gpt-4o-mini-2024-07-18` has to leave the catalog after 2027-01-14 (E-104).
 - The lab's own page at `/docs` loads its scripts from a public server (FastAPI's default). If that were taken over while
   somebody has the page open, it could start runs. Serving them from the lab would close this.
-- The website still has to be imported on Vercel by the user ([docs/deploy.md](docs/deploy.md#on-vercel)). `vercel.json` has not been
-  tried there yet.
