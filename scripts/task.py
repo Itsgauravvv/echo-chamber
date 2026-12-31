@@ -97,8 +97,12 @@ TASKS: dict[str, tuple[str, list[Step | str]]] = {
         "Click through the website in Chrome, with an API and database of its own",
         [npm("run", "e2e")],
     ),
+    "docker": (
+        "Build the containers and try them out, with data and ports of their own (needs Docker)",
+        [Step((sys.executable, "scripts/docker_smoke.py"), ROOT)],
+    ),
     "check": (
-        "Everything CI runs: lint, typecheck, test, scenarios, web-check, e2e",
+        "Everything CI runs except docker: lint, typecheck, test, scenarios, web-check, e2e",
         ["lint", "typecheck", "test", "scenarios", "web-check", "e2e"],
     ),
 }

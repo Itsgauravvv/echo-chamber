@@ -147,3 +147,15 @@ def test_only_a_read_only_server_may_be_reached_from_elsewhere(
     monkeypatch.setenv("DEMO_MODE", "true")
     serve_api(["--host", "0.0.0.0"])  # noqa: S104
     assert served == ["127.0.0.1", "0.0.0.0"]  # noqa: S104
+
+
+def test_a_container_may_listen_openly_if_its_port_is_published_here_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Inside a container, "this computer" is the container. compose.yaml limits the port."""
+    served: list[str] = []
+    monkeypatch.setattr("uvicorn.run", lambda *_, host, **__: served.append(host))
+    monkeypatch.setattr("sylab.api.__main__.set_up", lambda _: None)
+    monkeypatch.setenv("DEMO_MODE", "false")
+    serve_api(["--host", "0.0.0.0", "--published-on-localhost"])  # noqa: S104
+    assert served == ["0.0.0.0"]  # noqa: S104

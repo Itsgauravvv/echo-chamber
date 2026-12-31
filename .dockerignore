@@ -1,0 +1,15 @@
+# Nothing gets in unless it is named here, so .env, data/ and hand labels never can.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/src
+!docker
+!experiments
+!frontend
+!scenarios
+**/__pycache__
+frontend/node_modules
+frontend/dist
+frontend/e2e
+**/.env*
+**/*.db*
