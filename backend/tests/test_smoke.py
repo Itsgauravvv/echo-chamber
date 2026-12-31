@@ -4,7 +4,7 @@ from sylab.settings import Settings
 
 
 def test_package_exposes_version() -> None:
-    assert sylab.__version__ == "0.3.0"
+    assert sylab.__version__ == "1.0.0"
 
 
 def test_branding_constants_are_single_source_of_truth() -> None:
