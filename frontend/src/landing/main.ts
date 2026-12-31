@@ -3,6 +3,7 @@ import { initPrefs, onPrefs, prefs, setCalm, setTheme } from '../shared/prefs';
 import './engine/scrollcraft.js';
 import { balance, positionOf, stateAt, STARTS, type TestState } from './score';
 import { echoLine } from './echoes';
+import { countVisits } from '../shared/visits';
 import { startSpecimen, type Pose } from './specimen';
 
 declare global {
@@ -22,6 +23,7 @@ const all = <T extends Element = HTMLElement>(selector: string, inside: ParentNo
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 initPrefs();
+countVisits();
 const field = startField(find<HTMLCanvasElement>('#field'), {
   lines: 0.36,
   tint: 0.42,
