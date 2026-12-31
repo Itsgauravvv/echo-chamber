@@ -206,6 +206,10 @@ section. If a decision changes, add a line instead of deleting the old one.
 | E-118 | 16 | The public website is hosted on Vercel, as static files with the settings in `vercel.json`. It gets no environment variable and no key. | The user's choice of host. Nothing on the public website calls a model, so a key could only leak there. |
 | E-119 | 16 | Vercel's Web Analytics and Speed Insights are built in only when Vercel builds the site. The dashboard reports its pages itself, by kind, and everything after `?` or `#` is cut off. The Method page says that visits are counted. | The user asked for them. Vercel's script does not see addresses after a `#`, so every page of the dashboard would count as one. A copy that somebody runs themselves must not report to anyone. |
 | E-120 | 16 | The front page, the Method page and the README show one list of plans, marked as not working yet. The first is a visitor's own key in the browser. It amends E-116: such a key would go from the browser to the model's company and never to a server of ours. | The user asked for it. A key that never reaches us needs no accounts and no trust in us. Still open: not every company allows calls straight from a web page, and results would live only in that browser. |
+| E-121 | 16 | Every built page carries a content security policy, made while building from the page itself. It allows only the site's own files, the one script written into the page and, except on Vercel, the lab's address. | Attack code in 37,124 stored texts and in 15 links did not run even without it. It is the second lock, for a mistake made later. As part of the page it works on any host, and its hash cannot go stale. |
+| E-122 | 16 | The lab also refuses to read for other websites, not only to change things. | They could not see the answer, but could make it calculate. |
+| E-123 | 16 | `round` in the calculator takes at most 500 digits. | `round(7, -99999999)` in an added question stopped the lab for minutes. Found by attacking it. 275,000 random formulas found nothing else. |
+| E-124 | 16 | The build steps on GitHub are pinned to commits, and Dependabot proposes newer ones once a month. | A tag can be moved to other code by whoever takes over an account. |
 
 ## Open items
 
@@ -226,5 +230,7 @@ section. If a decision changes, add a line instead of deleting the old one.
 - Whether `evidence` helps `gpt-4o-mini-2024-07-18` hold is a hint only (S-62). Settling it takes a new run with
   more questions before 2027-01-14.
 - `gpt-4o-mini-2024-07-18` has to leave the catalog after 2027-01-14 (E-104).
+- The lab's own page at `/docs` loads its scripts from a public server (FastAPI's default). If that were taken over while
+  somebody has the page open, it could start runs. Serving them from the lab would close this.
 - The website still has to be imported on Vercel by the user ([docs/deploy.md](docs/deploy.md#on-vercel)). `vercel.json` has not been
   tried there yet.

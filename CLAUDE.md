@@ -152,6 +152,7 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
 - `content/plans.ts` is the list of plans on the landing page and the Method page. The README repeats it word for word (tested). Take a plan out once it works.
 - `src/shared/visits.ts` counts visits on Vercel only (`ON_VERCEL`, set in `vite.config.ts`). A new kind of page with an id needs a line in `kindOf`. Never send what somebody typed.
+- `content/guard.ts` writes the content security policy into each built page. A new source (a font server, an inline style or script, another API) is blocked until it is allowed there, and `npm run dev` does not show it: only a build or `e2e` does.
 - `vercel.json` publishes `main` as static files. The public website needs no environment variable: never add a key there.
 
 ### Containers: `Dockerfile`, `compose.yaml`, `docker/`
