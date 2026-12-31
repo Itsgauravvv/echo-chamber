@@ -92,5 +92,13 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  # Added in later stages (kept out until they can pass):
-  #   docker     - multi-stage image build               (Stage 16)
+  docker:
+    name: Docker (build the images and use them)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke test
+        run: python scripts/docker_smoke.py

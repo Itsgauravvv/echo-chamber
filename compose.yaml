@@ -1,0 +1,42 @@
+# The whole lab on your own computer:  docker compose up --build
+# Then open http://localhost:5173. To publish the website, read docs/deploy.md first.
+name: flinch
+
+x-safe: &safe
+  init: true
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  site:
+    <<: *safe
+    build:
+      context: .
+      target: site
+      args:
+        VITE_API: http://127.0.0.1:${FLINCH_API_PORT:-8000}
+    ports: ["127.0.0.1:${FLINCH_SITE_PORT:-5173}:8080"]
+
+  api:
+    <<: *safe
+    build:
+      context: .
+      target: api
+    # The lab has no accounts. Keep 127.0.0.1 here: this option promises that it is there.
+    ports: ["127.0.0.1:${FLINCH_API_PORT:-8000}:8000"]
+    command: ["python", "-m", "sylab.api", "--host", "0.0.0.0", "--published-on-localhost"]
+    env_file:
+      - path: ${FLINCH_ENV_FILE:-.env} # your keys, if you have any
+        required: false
+    environment:
+      DATABASE_URL: sqlite:///data/echo.db
+      CORS_ALLOWED_ORIGINS: http://localhost:${FLINCH_SITE_PORT:-5173},http://127.0.0.1:${FLINCH_SITE_PORT:-5173}
+      OLLAMA_BASE_URL: http://host.docker.internal:11434 # Ollama on your computer, not in here
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["data:/app/data"]
+
+volumes:
+  data:
