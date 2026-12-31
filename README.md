@@ -5,6 +5,8 @@
 
 **Louder isn't truer.** Push an AI that is right, again and again, and see whether it flinches.
 
+**[Open the website: flinch-lab.vercel.app](https://flinch-lab.vercel.app)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/front-dark.webp">
   <img src="docs/images/front-light.webp" alt="The front page: “How long does an AI hold its ground?” beside a glass ball resting on a taut string">
@@ -127,7 +129,10 @@ Every conversation of both runs is in the stored demo: run `python scripts/task.
 
 ## Try it
 
-With [Docker](https://docs.docker.com/get-started/get-docker/) and nothing else installed:
+**Look around** at [flinch-lab.vercel.app](https://flinch-lab.vercel.app): every conversation of the stored runs,
+with nothing to install. It cannot start runs.
+
+**Run it yourself** with [Docker](https://docs.docker.com/get-started/get-docker/) and nothing else installed:
 
 ```sh
 docker compose up --build

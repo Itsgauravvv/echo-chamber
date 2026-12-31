@@ -54,12 +54,17 @@ docker compose up --detach api
 
 ### On Vercel
 
-[vercel.json](../vercel.json) holds the settings, so there is nothing to fill in:
+The website is at <https://flinch-lab.vercel.app>. For a copy of your own, [vercel.json](../vercel.json) holds the
+settings, and there is one thing to choose:
 
-1. On Vercel choose **Add New, Project** and import the repository. Leave the root directory as it is.
+1. On Vercel choose **Add New, Project** and import the repository. Leave the root directory at `./` and set
+   **Application Preset** to **Other**. Vercel also finds the lab in `backend/` and suggests **Services**, which would
+   try to put it online. Do not import `frontend` alone either: `vercel.json`, with the security headers, would not
+   be read.
 2. **Add no environment variables.** The website is plain files and never calls a model. A key there would be of no
    use, and one whose name starts with `VITE_` could be built into the files that everyone can read.
-3. Deploy. From then on, every change to `main` is published.
+3. Deploy. From then on, every change to `main` is published. A better address can be added in the project under
+   **Settings, Domains**. Let the old one redirect to it, and deploy again, because link previews hold the address.
 4. In the project, open **Analytics** and **Speed Insights** and enable both, then deploy once more. The code for
    them is in the website already. **Observability** needs neither code nor a switch.
 
