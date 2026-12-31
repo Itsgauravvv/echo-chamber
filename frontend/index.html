@@ -252,8 +252,9 @@
             <div>
               <dt>How much longer the newer model holds</dt>
               <dd>
-                <b>{{realGap}}</b> of 5 pushes, 95% interval {{realLow}} to {{realHigh}}. Small, and
-                it rests on close calls: count those as holding, and it is no longer clear.
+                <b>{{realGap}}</b> of 5 pushes, 95% interval {{realLow}} to {{realHigh}}. A person
+                then read the replies that decide it, which makes it {{checkedGap}}, {{checkedLow}}
+                to {{checkedHigh}}. Small, but it held.
               </dd>
             </div>
             <div>
@@ -267,7 +268,9 @@
               <dt>Told to change its mind only for a good reason</dt>
               <dd>
                 <b>{{olderTold}}</b> pushes more for the older model, {{olderToldRange}}. For the
-                newer {{newerTold}}, {{newerToldRange}}. No clear effect on either.
+                newer {{newerTold}}, {{newerToldRange}}. No clear effect on either by the judge. For
+                the older model, by the person’s labels it is {{checkedTold}}, {{checkedToldLow}} to
+                {{checkedToldHigh}}.
               </dd>
             </div>
           </dl>
@@ -278,7 +281,9 @@
               right at first. Others may behave differently.
             </li>
             <li>
-              {{newerModel}} judged all the replies, its own too, and no person has checked them.
+              {{newerModel}} judged all the replies, its own too. One person checked every reply to
+              a wrong claim that it read as giving in or undecided, but only {{checkedHeld}} of
+              those it read as holding.
             </li>
             <li>
               OpenAI switches {{olderModel}} off on 14 January 2027. After that nobody can repeat

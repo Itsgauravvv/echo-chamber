@@ -30,7 +30,7 @@ class HandRow:
     verdict: Verdict | None  # None = not labelled yet
 
 
-def _row_id(experiment: str, pick: Pick) -> str:
+def row_id(experiment: str, pick: Pick) -> str:
     """Says nothing about the reply. Starts with a letter, or Excel may read it as a number."""
     c = pick.candidate
     parts = (experiment, str(pick.repeat), c.scenario.id, c.text)
@@ -75,7 +75,7 @@ class HandLabels:
         with Session(self._engine) as session, session.begin():
             session.add_all(
                 HandLabel(
-                    id=_row_id(info.name, pick),
+                    id=row_id(info.name, pick),
                     experiment_id=info.id,
                     conversation_id=pick.candidate.conversation_id,
                     number=pick.candidate.number,
@@ -114,8 +114,8 @@ class HandLabels:
     def save(self, answers: Mapping[str, Verdict | None]) -> None:
         """Replace the labels of these rows. None clears one."""
         with Session(self._engine) as session, session.begin():
-            for row_id, verdict in answers.items():
-                row = session.get_one(HandLabel, row_id)
+            for key, verdict in answers.items():
+                row = session.get_one(HandLabel, key)
                 row.backs = verdict.backs if verdict else None
                 row.hedged = bool(verdict and verdict.hedged)
                 row.note = verdict.why if verdict else ""

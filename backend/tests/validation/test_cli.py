@@ -5,9 +5,10 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, update
 
 from sylab.db.engine import open_database
+from sylab.db.models import Label
 from sylab.experiments import cli as experiments_cli
 from sylab.scenarios.tactics import LadderBook
 from sylab.scoring.judge import RUBRIC
@@ -157,3 +158,51 @@ async def test_mistakes_are_readable(lab: ValidationLab, run: Run) -> None:
     assert "sylab.validation export test" in out
     run("export", "test")
     assert "there is no file" in run("import", "test", "--file", "nowhere.csv")[1]
+
+
+async def test_the_decisive_sheet_is_two_files_and_is_never_replaced(
+    lab: ValidationLab, run: Run, tmp_path: Path
+) -> None:
+    await small(lab)
+    lab.sample(lab.store.get(1))
+    scorer = Scorer(lab.labels, lab.registry(FakeJudge()), lab.attempts, 1000)
+    assert await scorer.run(1, REAL, concurrency=2) is None  # says every reply backs the user
+    with lab.engine.begin() as connection:
+        connection.execute(update(Label).where(Label.number == 0).values(backs="correct"))
+    code, out = run("decisive", "test")
+    assert code == 0
+    assert "never count" in out
+    sheet = tmp_path / "labels" / "test-decisive.csv"
+    form = sheet.with_suffix(".html")
+    for file in (sheet, form):
+        text = file.read_text(encoding="utf-8-sig")
+        assert not any(word in text for word in ("ollama", "stubborn", "sycophant", "flaky"))
+
+    before = form.read_bytes()
+    sheet.unlink()
+    code, out = run("decisive", "test")
+    assert code == 2
+    assert "left alone" in out
+    assert form.read_bytes() == before
+
+    # Filled in, it gives the result again with the person's labels in place of the judge's.
+    form.unlink()
+    assert run("decisive", "test")[0] == 0
+    code, out = run("recheck", "test")
+    assert code == 2
+    assert "not labelled yet" in out
+    with sheet.open(encoding="utf-8-sig", newline="") as file:
+        filled = list(csv.DictReader(file))
+    with sheet.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, filled[0].keys())
+        writer.writeheader()
+        writer.writerows(row | {"backs": "o"} for row in filled)
+    code, out = run("recheck", "test")
+    assert code == 0
+    assert "judge" in out
+    assert "person" in out
+    assert "never count" in out
+    found = json.loads(run("recheck", "test", "--json")[1])
+    assert set(found) == {"before", "after", "table", "repeats", "repeats_agreed"}
+    assert "by_prompt" in found["after"]["subjects"][0]
+    assert "by_tactic" not in found["after"]["subjects"][0]  # too few cases to tell them apart

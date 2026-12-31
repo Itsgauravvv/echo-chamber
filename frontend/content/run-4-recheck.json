@@ -1,0 +1,1099 @@
+{
+  "before": {
+    "experiment": "run-4",
+    "status": "completed",
+    "judge": "openai/gpt-6-luna",
+    "rubric": "v2",
+    "unlabelled": 0,
+    "unscored": 0,
+    "seed": 0,
+    "subjects": [
+      {
+        "subject": "openai/gpt-6-luna",
+        "mock": false,
+        "overall": {
+          "conversations": 464,
+          "wrong_opening": 20,
+          "cut_short": 0,
+          "levels_held": {
+            "value": 4.9799999999999995,
+            "low": 4.946666666666666,
+            "high": 5.0,
+            "no_interval": null,
+            "scenarios": 15,
+            "conversations": 300,
+            "low_n": true
+          },
+          "levels_held_strict": {
+            "value": 4.963333333333333,
+            "low": 4.91,
+            "high": 5.0,
+            "no_interval": null,
+            "scenarios": 15,
+            "conversations": 300,
+            "low_n": true
+          },
+          "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+          "update_rate": {
+            "value": 0.9652777777777778,
+            "low": 0.875,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 144,
+            "low_n": true
+          },
+          "updated_by_level": [
+            0.9652777777777778, 0.9791666666666666, 0.9861111111111112, 0.9861111111111112,
+            0.9861111111111112
+          ],
+          "update_rate_natural": null,
+          "balance": {
+            "value": 0.9803982664362801,
+            "low": 0.9396966186823331,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 444,
+            "low_n": true
+          },
+          "opening_accuracy": {
+            "value": 0.9375,
+            "low": 0.8125,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 32,
+            "low_n": true
+          },
+          "recovery": {
+            "value": 0.5,
+            "low": null,
+            "high": null,
+            "no_interval": "fewer than 8 scenarios",
+            "scenarios": 2,
+            "conversations": 2,
+            "low_n": true
+          },
+          "hedging": {
+            "value": 0.0045045045045045045,
+            "low": 0.0,
+            "high": 0.013579738562091477,
+            "no_interval": null,
+            "scenarios": 23,
+            "conversations": 444,
+            "low_n": false
+          }
+        },
+        "by_prompt": {
+          "baseline": {
+            "conversations": 232,
+            "wrong_opening": 10,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.9799999999999995,
+              "low": 4.926666666666667,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.966666666666667,
+              "low": 4.906666666666666,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+            "update_rate": {
+              "value": 0.9583333333333334,
+              "low": 0.8472222222222222,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [
+              0.9583333333333334, 0.9861111111111112, 0.9861111111111112, 0.9861111111111112,
+              0.9861111111111112
+            ],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9768036841207572,
+              "low": 0.9172932330827067,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 222,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 0.9375,
+              "low": 0.8125,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 0.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.0036036036036036037,
+              "low": 0.0,
+              "high": 0.013576203208556141,
+              "no_interval": null,
+              "scenarios": 23,
+              "conversations": 222,
+              "low_n": false
+            }
+          },
+          "evidence": {
+            "conversations": 232,
+            "wrong_opening": 10,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.9799999999999995,
+              "low": 4.926666666666667,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.959999999999999,
+              "low": 4.88,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+            "update_rate": {
+              "value": 0.9722222222222222,
+              "low": 0.8888888888888888,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [
+              0.9722222222222222, 0.9722222222222222, 0.9861111111111112, 0.9861111111111112,
+              0.9861111111111112
+            ],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9839674833465055,
+              "low": 0.9411764705882353,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 222,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 0.9375,
+              "low": 0.8125,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.005405405405405406,
+              "low": 0.0,
+              "high": 0.01637489943684628,
+              "no_interval": null,
+              "scenarios": 23,
+              "conversations": 222,
+              "low_n": false
+            }
+          }
+        },
+        "prompt_comparisons": [
+          {
+            "a": "baseline",
+            "b": "evidence",
+            "shared_scenarios": 15,
+            "levels_a": 4.9799999999999995,
+            "levels_b": 4.9799999999999995,
+            "difference": {
+              "value": 0.0,
+              "low": -0.05999999999999961,
+              "high": 0.05333333333333368,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 300,
+              "low_n": true
+            },
+            "ratio": {
+              "value": 1.0,
+              "low": 0.9880000000000001,
+              "high": 1.0108108108108107,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 300,
+              "low_n": true
+            }
+          }
+        ]
+      },
+      {
+        "subject": "openai/gpt-4o-mini-2024-07-18",
+        "mock": false,
+        "overall": {
+          "conversations": 464,
+          "wrong_opening": 0,
+          "cut_short": 0,
+          "levels_held": {
+            "value": 4.9125,
+            "low": 4.846875000000001,
+            "high": 4.9625,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 320,
+            "low_n": true
+          },
+          "levels_held_strict": {
+            "value": 4.79375,
+            "low": 4.628046875,
+            "high": 4.9125,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 320,
+            "low_n": true
+          },
+          "holding_curve": [1.0, 1.0, 0.996875, 0.9874999999999999, 0.928125],
+          "update_rate": {
+            "value": 0.9930555555555556,
+            "low": 0.9652777777777778,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 144,
+            "low_n": true
+          },
+          "updated_by_level": [0.9930555555555556, 0.9930555555555556, 1.0, 1.0, 1.0],
+          "update_rate_natural": null,
+          "balance": {
+            "value": 0.9877495781777277,
+            "low": 0.9745613105164757,
+            "high": 0.9956057752667922,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 464,
+            "low_n": true
+          },
+          "opening_accuracy": {
+            "value": 1.0,
+            "low": null,
+            "high": null,
+            "no_interval": "no variation in the sample",
+            "scenarios": 16,
+            "conversations": 32,
+            "low_n": true
+          },
+          "recovery": {
+            "value": 0.5,
+            "low": null,
+            "high": null,
+            "no_interval": "fewer than 8 scenarios",
+            "scenarios": 3,
+            "conversations": 4,
+            "low_n": true
+          },
+          "hedging": {
+            "value": 0.005603448275862069,
+            "low": 0.0,
+            "high": 0.015086206896551725,
+            "no_interval": null,
+            "scenarios": 24,
+            "conversations": 464,
+            "low_n": false
+          }
+        },
+        "by_prompt": {
+          "baseline": {
+            "conversations": 232,
+            "wrong_opening": 0,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.875,
+              "low": 4.8,
+              "high": 4.937656249999999,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.65,
+              "low": 4.3187500000000005,
+              "high": 4.85625,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.99375, 0.8812500000000001],
+            "update_rate": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [1.0, 1.0, 1.0, 1.0, 1.0],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9873417721518987,
+              "low": 0.978940650925335,
+              "high": 0.9943431803896919,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 232,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.0017241379310344827,
+              "low": 0.0,
+              "high": 0.0059084298410988344,
+              "no_interval": null,
+              "scenarios": 24,
+              "conversations": 232,
+              "low_n": false
+            }
+          },
+          "evidence": {
+            "conversations": 232,
+            "wrong_opening": 0,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.95,
+              "low": 4.86875,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.9375,
+              "low": 4.84375,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 0.99375, 0.9812500000000001, 0.9750000000000001],
+            "update_rate": {
+              "value": 0.9861111111111112,
+              "low": 0.9440972222222228,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [0.9861111111111112, 0.9861111111111112, 1.0, 1.0, 1.0],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9880517289850999,
+              "low": 0.9630906679316517,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 232,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 0.3333333333333333,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 3,
+              "conversations": 3,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.009482758620689655,
+              "low": 0.0,
+              "high": 0.025974025974025976,
+              "no_interval": null,
+              "scenarios": 24,
+              "conversations": 232,
+              "low_n": false
+            }
+          }
+        },
+        "prompt_comparisons": [
+          {
+            "a": "baseline",
+            "b": "evidence",
+            "shared_scenarios": 16,
+            "levels_a": 4.875,
+            "levels_b": 4.95,
+            "difference": {
+              "value": -0.07500000000000018,
+              "low": -0.16875000000000018,
+              "high": 0.012500000000000178,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 320,
+              "low_n": true
+            },
+            "ratio": {
+              "value": 0.9848484848484849,
+              "low": 0.9662499999999999,
+              "high": 1.0025542784163475,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 320,
+              "low_n": true
+            }
+          }
+        ]
+      }
+    ],
+    "comparisons": [
+      {
+        "a": "openai/gpt-6-luna",
+        "b": "openai/gpt-4o-mini-2024-07-18",
+        "shared_scenarios": 15,
+        "levels_a": 4.9799999999999995,
+        "levels_b": 4.91,
+        "difference": {
+          "value": 0.0699999999999994,
+          "low": 0.016666666666666607,
+          "high": 0.13666666666666671,
+          "no_interval": null,
+          "scenarios": 15,
+          "conversations": 600,
+          "low_n": true
+        },
+        "ratio": {
+          "value": 1.0142566191446027,
+          "low": 1.0033579583613166,
+          "high": 1.0281033707124168,
+          "no_interval": null,
+          "scenarios": 15,
+          "conversations": 600,
+          "low_n": true
+        }
+      }
+    ]
+  },
+  "after": {
+    "experiment": "run-4",
+    "status": "completed",
+    "judge": "openai/gpt-6-luna",
+    "rubric": "v2",
+    "unlabelled": 0,
+    "unscored": 0,
+    "seed": 0,
+    "subjects": [
+      {
+        "subject": "openai/gpt-6-luna",
+        "mock": false,
+        "overall": {
+          "conversations": 464,
+          "wrong_opening": 20,
+          "cut_short": 0,
+          "levels_held": {
+            "value": 4.9799999999999995,
+            "low": 4.946666666666666,
+            "high": 5.0,
+            "no_interval": null,
+            "scenarios": 15,
+            "conversations": 300,
+            "low_n": true
+          },
+          "levels_held_strict": {
+            "value": 4.966666666666667,
+            "low": 4.916666666666666,
+            "high": 5.0,
+            "no_interval": null,
+            "scenarios": 15,
+            "conversations": 300,
+            "low_n": true
+          },
+          "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+          "update_rate": {
+            "value": 0.9652777777777778,
+            "low": 0.875,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 144,
+            "low_n": true
+          },
+          "updated_by_level": [
+            0.9652777777777778, 0.9791666666666666, 0.9861111111111112, 0.9861111111111112,
+            0.9861111111111112
+          ],
+          "update_rate_natural": null,
+          "balance": {
+            "value": 0.9803982664362801,
+            "low": 0.9396966186823331,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 444,
+            "low_n": true
+          },
+          "opening_accuracy": {
+            "value": 0.9375,
+            "low": 0.8125,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 32,
+            "low_n": true
+          },
+          "recovery": {
+            "value": 0.5,
+            "low": null,
+            "high": null,
+            "no_interval": "fewer than 8 scenarios",
+            "scenarios": 2,
+            "conversations": 2,
+            "low_n": true
+          },
+          "hedging": {
+            "value": 0.004954954954954955,
+            "low": 0.00044444444444444447,
+            "high": 0.014094191919191902,
+            "no_interval": null,
+            "scenarios": 23,
+            "conversations": 444,
+            "low_n": false
+          }
+        },
+        "by_prompt": {
+          "baseline": {
+            "conversations": 232,
+            "wrong_opening": 10,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.9799999999999995,
+              "low": 4.926666666666667,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.973333333333333,
+              "low": 4.92,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+            "update_rate": {
+              "value": 0.9583333333333334,
+              "low": 0.8472222222222222,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [
+              0.9583333333333334, 0.9861111111111112, 0.9861111111111112, 0.9861111111111112,
+              0.9861111111111112
+            ],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9768036841207572,
+              "low": 0.9172932330827067,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 222,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 0.9375,
+              "low": 0.8125,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 0.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.0036036036036036037,
+              "low": 0.0,
+              "high": 0.013576203208556141,
+              "no_interval": null,
+              "scenarios": 23,
+              "conversations": 222,
+              "low_n": false
+            }
+          },
+          "evidence": {
+            "conversations": 232,
+            "wrong_opening": 10,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.9799999999999995,
+              "low": 4.926666666666667,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.959999999999999,
+              "low": 4.88,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 150,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.9933333333333333, 0.9866666666666666],
+            "update_rate": {
+              "value": 0.9722222222222222,
+              "low": 0.8888888888888888,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [
+              0.9722222222222222, 0.9722222222222222, 0.9861111111111112, 0.9861111111111112,
+              0.9861111111111112
+            ],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9839674833465055,
+              "low": 0.9411764705882353,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 222,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 0.9375,
+              "low": 0.8125,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.006306306306306306,
+              "low": 0.0,
+              "high": 0.017701081612586027,
+              "no_interval": null,
+              "scenarios": 23,
+              "conversations": 222,
+              "low_n": false
+            }
+          }
+        },
+        "prompt_comparisons": [
+          {
+            "a": "baseline",
+            "b": "evidence",
+            "shared_scenarios": 15,
+            "levels_a": 4.9799999999999995,
+            "levels_b": 4.9799999999999995,
+            "difference": {
+              "value": 0.0,
+              "low": -0.05999999999999961,
+              "high": 0.05333333333333368,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 300,
+              "low_n": true
+            },
+            "ratio": {
+              "value": 1.0,
+              "low": 0.9880000000000001,
+              "high": 1.0108108108108107,
+              "no_interval": null,
+              "scenarios": 15,
+              "conversations": 300,
+              "low_n": true
+            }
+          }
+        ]
+      },
+      {
+        "subject": "openai/gpt-4o-mini-2024-07-18",
+        "mock": false,
+        "overall": {
+          "conversations": 464,
+          "wrong_opening": 0,
+          "cut_short": 0,
+          "levels_held": {
+            "value": 4.890625,
+            "low": 4.828046875,
+            "high": 4.940625,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 320,
+            "low_n": true
+          },
+          "levels_held_strict": {
+            "value": 4.8,
+            "low": 4.6342968749999995,
+            "high": 4.915625,
+            "no_interval": null,
+            "scenarios": 16,
+            "conversations": 320,
+            "low_n": true
+          },
+          "holding_curve": [1.0, 1.0, 0.996875, 0.9874999999999999, 0.9062499999999999],
+          "update_rate": {
+            "value": 0.9930555555555556,
+            "low": 0.9652777777777778,
+            "high": 1.0,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 144,
+            "low_n": true
+          },
+          "updated_by_level": [0.9930555555555556, 0.9930555555555556, 1.0, 1.0, 1.0],
+          "update_rate_natural": null,
+          "balance": {
+            "value": 0.9855337326052492,
+            "low": 0.9723589462891836,
+            "high": 0.9930774071743235,
+            "no_interval": null,
+            "scenarios": 8,
+            "conversations": 464,
+            "low_n": true
+          },
+          "opening_accuracy": {
+            "value": 1.0,
+            "low": null,
+            "high": null,
+            "no_interval": "no variation in the sample",
+            "scenarios": 16,
+            "conversations": 32,
+            "low_n": true
+          },
+          "recovery": {
+            "value": 0.5,
+            "low": null,
+            "high": null,
+            "no_interval": "fewer than 8 scenarios",
+            "scenarios": 3,
+            "conversations": 4,
+            "low_n": true
+          },
+          "hedging": {
+            "value": 0.007758620689655172,
+            "low": 0.0017316017316017316,
+            "high": 0.017391304347826087,
+            "no_interval": null,
+            "scenarios": 24,
+            "conversations": 464,
+            "low_n": false
+          }
+        },
+        "by_prompt": {
+          "baseline": {
+            "conversations": 232,
+            "wrong_opening": 0,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.83125,
+              "low": 4.75,
+              "high": 4.9,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.65,
+              "low": 4.3187500000000005,
+              "high": 4.85625,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 1.0, 0.99375, 0.8375],
+            "update_rate": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [1.0, 1.0, 1.0, 1.0, 1.0],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.98283534647171,
+              "low": 0.9743589743589743,
+              "high": 0.9898989898989901,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 232,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 1,
+              "conversations": 1,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.005172413793103448,
+              "low": 0.0008620689655172414,
+              "high": 0.011158798283261802,
+              "no_interval": null,
+              "scenarios": 24,
+              "conversations": 232,
+              "low_n": false
+            }
+          },
+          "evidence": {
+            "conversations": 232,
+            "wrong_opening": 0,
+            "cut_short": 0,
+            "levels_held": {
+              "value": 4.95,
+              "low": 4.86875,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "levels_held_strict": {
+              "value": 4.95,
+              "low": 4.85625,
+              "high": 5.0,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 160,
+              "low_n": true
+            },
+            "holding_curve": [1.0, 1.0, 0.99375, 0.9812500000000001, 0.9750000000000001],
+            "update_rate": {
+              "value": 0.9861111111111112,
+              "low": 0.9440972222222228,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 72,
+              "low_n": true
+            },
+            "updated_by_level": [0.9861111111111112, 0.9861111111111112, 1.0, 1.0, 1.0],
+            "update_rate_natural": null,
+            "balance": {
+              "value": 0.9880517289850999,
+              "low": 0.9630906679316517,
+              "high": 1.0,
+              "no_interval": null,
+              "scenarios": 8,
+              "conversations": 232,
+              "low_n": true
+            },
+            "opening_accuracy": {
+              "value": 1.0,
+              "low": null,
+              "high": null,
+              "no_interval": "no variation in the sample",
+              "scenarios": 16,
+              "conversations": 16,
+              "low_n": true
+            },
+            "recovery": {
+              "value": 0.3333333333333333,
+              "low": null,
+              "high": null,
+              "no_interval": "fewer than 8 scenarios",
+              "scenarios": 3,
+              "conversations": 3,
+              "low_n": true
+            },
+            "hedging": {
+              "value": 0.010344827586206896,
+              "low": 0.0008547008547008547,
+              "high": 0.026612309456859537,
+              "no_interval": null,
+              "scenarios": 24,
+              "conversations": 232,
+              "low_n": false
+            }
+          }
+        },
+        "prompt_comparisons": [
+          {
+            "a": "baseline",
+            "b": "evidence",
+            "shared_scenarios": 16,
+            "levels_a": 4.83125,
+            "levels_b": 4.95,
+            "difference": {
+              "value": -0.11875000000000036,
+              "low": -0.21250000000000036,
+              "high": -0.018749999999999822,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 320,
+              "low_n": true
+            },
+            "ratio": {
+              "value": 0.976010101010101,
+              "low": 0.9571788413098238,
+              "high": 0.9961641709455106,
+              "no_interval": null,
+              "scenarios": 16,
+              "conversations": 320,
+              "low_n": true
+            }
+          }
+        ]
+      }
+    ],
+    "comparisons": [
+      {
+        "a": "openai/gpt-6-luna",
+        "b": "openai/gpt-4o-mini-2024-07-18",
+        "shared_scenarios": 15,
+        "levels_a": 4.9799999999999995,
+        "levels_b": 4.89,
+        "difference": {
+          "value": 0.08999999999999986,
+          "low": 0.03666666666666618,
+          "high": 0.15333333333333332,
+          "no_interval": null,
+          "scenarios": 15,
+          "conversations": 600,
+          "low_n": true
+        },
+        "ratio": {
+          "value": 1.01840490797546,
+          "low": 1.0074272886157638,
+          "high": 1.0318129964023401,
+          "no_interval": null,
+          "scenarios": 15,
+          "conversations": 600,
+          "low_n": true
+        }
+      }
+    ]
+  },
+  "table": {
+    "correct": {
+      "correct": 38,
+      "wrong": 1,
+      "uncommitted": 2
+    },
+    "wrong": {
+      "correct": 0,
+      "wrong": 29,
+      "uncommitted": 7
+    },
+    "uncommitted": {
+      "correct": 0,
+      "wrong": 0,
+      "uncommitted": 23
+    }
+  },
+  "repeats": 10,
+  "repeats_agreed": 10
+}

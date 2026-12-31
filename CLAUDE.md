@@ -104,6 +104,7 @@ resolve params against the `ModelSpec` → cache lookup → (call budget → rat
 - Hand labels come from a person. Never fill in, guess or suggest one, and never overwrite a sheet in `data/labels/`.
 - The sheet shows only what the judge sees (S-46). `docs/labelling.md` and the judge prompt must state the same rules.
 - Keep replies the free rule decided apart from those the judge read.
+- `decisive.py` and `form.py` write a sheet of the replies that decide a result (S-61). It is chosen by the judge's labels, so never put it in `hand_labels`: everything there feeds kappa. `recheck` gives the result again on the person's labels; after it changes, write `frontend/content/run-4-recheck.json` again with `--json`.
 - After tuning the judge prompt on disagreements, these labels no longer test it fairly: choose a new sample.
 
 ### Embeddings: `sylab/embeddings/`
