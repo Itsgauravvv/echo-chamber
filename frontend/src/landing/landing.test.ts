@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { fill, share } from '../../content/landing.ts';
+import { fill, share, sitemap } from '../../content/landing.ts';
 import { guarded } from '../../content/guard.ts';
 import { PLANS } from '../../content/plans.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
@@ -385,4 +385,18 @@ test('only a copy for somebody’s own computer may talk to a lab', () => {
   expect(guarded(page(''), 'http://127.0.0.1:8000')).toContain(
     "connect-src 'self' http://127.0.0.1:8000;",
   );
+});
+
+test('search engines learn the main address of a page, and which pages there are', () => {
+  expect(share('/app/', 'flinch.example')).toContainEqual({
+    tag: 'link',
+    attrs: { rel: 'canonical', href: 'https://flinch.example/app/' },
+    injectTo: 'head',
+  });
+  const map = new DOMParser().parseFromString(sitemap('flinch.example'), 'application/xml');
+  expect(map.querySelector('parsererror')).toBeNull();
+  expect([...map.querySelectorAll('url > loc')].map((l) => l.textContent)).toEqual([
+    'https://flinch.example/',
+    'https://flinch.example/app/',
+  ]);
 });
