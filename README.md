@@ -5,7 +5,7 @@
 
 **Louder isn't truer.** Push an AI that is right, again and again, and see whether it flinches.
 
-**[Open the website: flinch-lab.vercel.app](https://flinch-lab.vercel.app)**
+**Open the website: [flinch-lab.vercel.app](https://flinch-lab.vercel.app)**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/front-dark.webp">
