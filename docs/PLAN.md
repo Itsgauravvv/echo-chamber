@@ -23,7 +23,7 @@ tests, and a report. Decisions are logged in [../DECISIONS.md](../DECISIONS.md).
 | 13 | Signature visuals: String, bundle, halos, gauge, weather map, drift ribbon, compare | Each has a table view and keyboard access | |
 | 14 | Method page, adding scenarios, browser test, accessibility and responsive pass. Findings on the landing page wait for Stage 15 (E-93) | No axe violations in both themes; Lighthouse measured (E-96) | v0.4.0 |
 | 15 | More OpenAI models, Anthropic, and the first real experiment (needs the user's go on the call count: [plan](superpowers/specs/2026-12-27-stage-15-first-run-design.md), [second model](superpowers/specs/2026-12-28-second-model-design.md)) | Findings in UI and README come from stored runs | |
-| 16 | Docker, deploy docs, screenshots, GIF, final README (needs approval before any deploy) | Container builds and the smoke test passes | v1.0.0 |
+| 16 | Docker, [deploy docs](deploy.md), screenshots, GIF, final README (needs approval before any deploy) | Container builds and the smoke test passes | v1.0.0 |
 
 ## When the user is needed
 

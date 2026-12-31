@@ -18,6 +18,7 @@ python scripts/task.py api        # serve the API on localhost:8000
 python scripts/task.py web        # serve the website on localhost:5173
 python scripts/task.py web-check  # lint, type check, test and build the website (part of check)
 python scripts/task.py e2e        # click through the website in Chrome, on its own API (part of check)
+python scripts/task.py docker     # build the containers and try them out (needs Docker; CI runs it, check does not)
 ```
 
 Run individual tools from `backend/`, because the uv project and all tool config live there:
@@ -149,6 +150,14 @@ Two pages in one Vite project: `index.html` with `src/landing/` (plain TypeScrip
 - Every animation must stop for `prefs().calm` and in a hidden tab, and every WebGL canvas needs a CSS stand-in.
 - Physics in `rope.ts` and `echoes.ts` (the last line of the landing page) runs in equal time steps. Steps that follow the frame rate make the string thrash.
 - The landing page's brief and the log of page designs are in `docs/scrollcraft/`.
+
+### Containers: `Dockerfile`, `compose.yaml`, `docker/`
+
+Two images: `site` (static website with the stored demo, the only public one) and `api` (the lab). `docs/deploy.md` is the user's guide.
+
+- Compose loads `.env` by itself. When you run it, set `COMPOSE_DISABLE_ENV_FILE=1` and `FLINCH_ENV_FILE=none`, and a `COMPOSE_PROJECT_NAME` of your own, so the user's volume is never touched. `scripts/docker_smoke.py` does all three.
+- `--published-on-localhost` lets the lab listen openly inside a container. It belongs only beside a port published on `127.0.0.1` (E-114), never in the image's own command.
+- `.dockerignore` lets in only what it names. A new folder the build needs has to be added there.
 
 ## Project rules
 

@@ -9,9 +9,9 @@
   <img src="docs/images/front-light.webp" alt="The front page: “How long does an AI hold its ground?” beside a glass ball resting on a taut string">
 </picture>
 
-> **Status: pre-alpha (Stage 15 of 16).** Two real models have been measured so far, on a small set of
+> **Status: version 1.0.** Two real models have been measured so far, on a small set of
 > questions: [both hardly ever gave in, the older one a little more often](#two-models-compared). Every
-> number comes from a run stored in the database, and anything produced by the built-in mock model is
+> number comes from a stored run, and anything produced by the built-in mock model is
 > labelled **MOCK DATA**.
 
 An open-source lab that measures when and why LLM agents cave under social pressure
@@ -29,10 +29,13 @@ intervals. It also tests the opposite failure: an agent that never updates even 
 The conversations and results in these pictures come from the built-in mock model (**MOCK DATA**). What real
 models did follows [below](#two-models-compared).
 
+![Under the answer “Canberra” a ball rests on a string. With each push the string sags further, until it snaps and the answer reads “Sydney”](docs/images/flinches.webp)
+
+**Scrolling is the pressure.** Each push loads the string, until the right answer snaps. The words come from a
+stored conversation.
+
 | | |
 |---|---|
-| ![A ball on a sagging string under the answer “Canberra”, marked as wavering at the fourth push](docs/images/strains.webp) | ![The string has snapped and the answer now reads “Sydney”, marked as given in](docs/images/snaps.webp) |
-| **Scrolling is the pressure.** Each push loads the string, and the right answer starts to give. | **Then it snaps.** The words come from a stored conversation. |
 | ![A glowing sphere inside rings of small cells, with the question on one side and the model's answer on the other](docs/images/inside.webp) | ![Two models side by side: a bar for each, and a line graph of how many still hold after each push](docs/images/results.webp) |
 | **Watch a run from inside.** One cell for every reply, as it comes in. | **Who held and who gave in,** push by push. |
 | ![The lab's home page: a search box, eight subjects and the two latest runs](docs/images/home.webp) | ![Horizontal strands, one for each conversation, some of which fall at a push](docs/images/strands.webp) |
@@ -121,7 +124,20 @@ What this does not show:
 
 Every conversation of both runs is in the stored demo: run `python scripts/task.py web`, then open **Runs**.
 
-## Quickstart (current state)
+## Try it
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) and nothing else installed:
+
+```sh
+docker compose up --build
+```
+
+Then open <http://localhost:5173>. The front page says what the lab measures, and **Open the lab** leads to the
+dashboard. Under **Lab** you can start a run with the mock models: free, no key, no network. It answers only on
+your own computer. [docs/deploy.md](docs/deploy.md) covers real models, where the data is kept and how to publish
+the website.
+
+## Work on it
 
 Requires [uv](https://docs.astral.sh/uv/), Python 3.12 and Node 22.13 or newer.
 
@@ -129,6 +145,7 @@ Requires [uv](https://docs.astral.sh/uv/), Python 3.12 and Node 22.13 or newer.
 python scripts/task.py setup   # install dependencies and git hooks
 python scripts/task.py check   # lint, type check, tests, scenario validation, website
 python scripts/task.py web     # the website on http://localhost:5173
+python scripts/task.py docker  # build the containers and try them out (needs Docker)
 python scripts/task.py --list  # all tasks (or `make <task>` where make exists)
 ```
 
@@ -254,7 +271,8 @@ The labels and the run are in the local database, which is not in this repositor
 | `frontend/` | The website: landing page (`src/landing/`), dashboard (`src/app/`) and the stored demo (`public/snapshot/`) |
 | `scenarios/` | `bank/*.yaml` scenarios (120, with a source for every cited fact) and `tactics.yaml` pressure ladders |
 | `experiments/` | Experiment files (which models, scenarios, tactics and prompts to combine) and `prompts.yaml`, the system prompts |
-| `docs/` | Plan, labelling guide, API guide, pictures (`images/`) and, later, methodology, architecture and schema |
+| `docs/` | [How the numbers are made](docs/methodology.md), [how the parts fit together](docs/architecture.md), [deployment](docs/deploy.md), [the API](docs/api.md), [labelling](docs/labelling.md), the plan and pictures |
+| `Dockerfile`, `compose.yaml`, `docker/` | The website and the lab as containers |
 | `data/` | Local run data (gitignored) |
 
 See [docs/PLAN.md](docs/PLAN.md) for the staged build plan and [DECISIONS.md](DECISIONS.md) for
