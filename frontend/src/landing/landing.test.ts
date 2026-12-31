@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fill, share } from '../../content/landing.ts';
+import { guarded } from '../../content/guard.ts';
 import { PLANS } from '../../content/plans.ts';
 import type { Estimate, Experiment, MetricsView, Row, Rows, Validation } from '../app/data/types';
 import { choose } from '../app/lab/outcome';
@@ -360,4 +362,27 @@ test('a shared link gets a picture with a full address, once the address is know
     'og:image': 'https://flinch.example/social.jpg',
     'twitter:card': 'summary_large_image',
   });
+});
+
+const page = (script: string) =>
+  `<!doctype html><html><head><meta charset="utf-8" /><script>${script}</script></head></html>`;
+
+test('a page runs only its own scripts, and the one written into it only unchanged', () => {
+  const hash = createHash('sha256').update('theme()').digest('base64');
+  const html = guarded(page('theme()'), undefined);
+  const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? '';
+  expect(policy).toContain(`script-src 'self' 'sha256-${hash}'`);
+  expect(policy).not.toMatch(/script-src[^;]*unsafe/);
+  for (const rule of ["default-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
+    expect(policy).toContain(rule);
+  }
+  expect(html.indexOf('charset')).toBeLessThan(html.indexOf('Content-Security-Policy'));
+  expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<script>'));
+});
+
+test('only a copy for somebody’s own computer may talk to a lab', () => {
+  expect(guarded(page(''), undefined)).toContain("connect-src 'self';");
+  expect(guarded(page(''), 'http://127.0.0.1:8000')).toContain(
+    "connect-src 'self' http://127.0.0.1:8000;",
+  );
 });
