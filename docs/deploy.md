@@ -73,6 +73,13 @@ terms are cut off first ([visits.ts](../frontend/src/shared/visits.ts)). Copies 
 containers, count nothing. On the free plan, counting pauses for a while after 50,000 page views in a month or 10,000
 measurements of speed in 30 days. The website itself keeps running.
 
+### Search engines
+
+`frontend/public/google30cef70b5da2063a.html` proves to Google Search Console who owns the site. Leave it there, or the
+proof is lost. A copy of your own needs its own file. The build on Vercel also writes `/sitemap.xml`, which has to be
+submitted once in Google Search Console and in Bing Webmaster Tools. Bing can take over a site from Google, without a
+second proof.
+
 ### As files
 
 ```sh
